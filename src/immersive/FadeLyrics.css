@@ -1,0 +1,164 @@
+/* ---------- Fade style (romantic songs) ---------- */
+
+/* Font pair (wedding-invitation practice): a formal copperplate script for the one focal word, a
+   refined high-contrast serif for everything else. Devanagari and Gurmukhi fall back to Tiro. */
+.kl-fade {
+  --fd-script: "Pinyon Script", "Tiro Devanagari Hindi", "Tiro Gurmukhi", cursive;
+  --fd-serif: "Cormorant Garamond", "Playfair Display", "Tiro Devanagari Hindi", "Tiro Gurmukhi", serif;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--fd-serif);
+}
+
+/* the leaving card and the new one overlap, so they cross-fade; every card sits dead centre */
+.fd-card {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2vmin;
+  /* room for overhanging letters while the leaving card is blurred (a clipped layer) */
+  padding: 3vmin 4vmin;
+  text-align: center;
+  color: rgb(var(--im-ink));
+}
+
+.fd-card.is-out {
+  animation: fd-out 0.45s ease-in forwards;
+}
+
+/* Rows are sized from their character count (as in Edit), so sizes differ row to row; --k is the
+   font's average glyph width in em, so a row never runs off the screen. */
+.fd-row {
+  --k: 0.5;
+  display: flex;
+  gap: 0.26em;
+  white-space: nowrap;
+  font-size: min(var(--max), calc(76vw / (var(--ch) * var(--k))));
+  line-height: 1.08;
+}
+
+.fd-row[data-tier="main"] {
+  --max: 12vmin;
+  font-style: italic;
+  font-weight: 500;
+}
+
+.fd-row[data-tier="main"][data-heavy] {
+  font-weight: 600;
+}
+
+/* the focal word: script, largest; its swashes need room above and below */
+.fd-row[data-tier="hero"] {
+  --max: 24vmin;
+  --k: 0.78;
+  font-family: var(--fd-script);
+  font-weight: 400;
+  line-height: 1.3;
+  padding: 0 0.15em;
+}
+
+/* function words: upright small capitals, widely tracked, quiet */
+.fd-row[data-tier="small"] {
+  --max: 4.2vmin;
+  --k: 0.9;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.32em;
+  /* tracking adds space after the last letter; pull it back so the row stays centred */
+  margin-right: -0.32em;
+  opacity: 0.78;
+}
+
+/* Indic scripts: no tracking or case changes, which break conjuncts */
+.fd-word.is-indic {
+  letter-spacing: 0;
+  text-transform: none;
+  font-style: normal;
+}
+
+/* the outer span dims sung words; the inner one fades each word in */
+.fd-word {
+  transition: opacity 0.35s ease;
+}
+
+.fd-word.is-past {
+  opacity: 0.8;
+}
+
+.fd-word.is-future .fd-in {
+  opacity: 0;
+}
+
+.fd-word:not(.is-future) .fd-in {
+  animation: fd-word-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Italic and script letters reach past their box; the blur turns the word into a layer clipped to
+   that box, so give the glyphs room on every side (and take it back, so spacing is unchanged). */
+.fd-in {
+  display: inline-block;
+  padding: 0.12em 0.3em;
+  margin: -0.12em -0.3em;
+  transition: text-shadow 0.4s ease;
+}
+
+/* the sung word glows in the cover's colour, breathing a little with the bass */
+.fd-word.is-on .fd-in {
+  text-shadow:
+    0 0 calc(1.6vmin + 1.4vmin * var(--fd-breath, 0)) var(--kl-accent, var(--im-accent)),
+    0 0 0.4vmin rgba(var(--im-ink), 0.35);
+}
+
+@keyframes fd-word-in {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(0.9vmin);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+@keyframes fd-out {
+  from {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translateY(-2.2vmin);
+  }
+}
+
+@keyframes fd-word-in-still {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fd-out-still {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Reduce motion: plain fades, no blur, drift or glow pulse */
+.kl-root.is-still .fd-word:not(.is-future) .fd-in {
+  animation-name: fd-word-in-still;
+}
+
+.kl-root.is-still .fd-card.is-out {
+  animation-name: fd-out-still;
+}

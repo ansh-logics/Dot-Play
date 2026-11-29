@@ -1,0 +1,87 @@
+/* "Lens" lyrics: a WebGL canvas filling the kinetic view. */
+
+.kl-lens-root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.kl-lens-root canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.kl-lens-root .kl-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Plain DOM stack, used only when WebGL is unavailable. */
+.kl-lens-fallback {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 50%;
+  margin: 0;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.12em;
+  font-size: min(16vh, 13vw);
+  line-height: 1.1;
+  text-align: center;
+  color: var(--kl-lens-accent, var(--kl-accent, var(--im-accent)));
+  transition: opacity 0.4s ease;
+}
+
+.kl-lens-fallback.is-dim {
+  opacity: 0.5;
+}
+
+.kl-lens-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
+  max-width: 100%;
+  font-size: calc(var(--kl-lens-tier, 1) * 1em);
+}
+
+.kl-lens-word {
+  padding: 0.12em 0.28em;
+  border-radius: 0.08em;
+  overflow-wrap: anywhere;
+}
+
+/* Indic scripts: spacing breaks the headline bar and conjuncts. */
+.kl-lens-word.is-indic {
+  letter-spacing: 0;
+}
+
+/* The sung word: near-black text on a solid accent box. */
+.kl-lens-word.is-active {
+  background: var(--kl-lens-accent, var(--kl-accent, var(--im-accent)));
+  color: #0b0b0d;
+}
+
+.kl-lens-icon {
+  flex: none;
+  display: block;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .kl-lens-fallback.is-dim {
+    opacity: 0.7;
+  }
+}

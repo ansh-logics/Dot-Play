@@ -480,12 +480,31 @@ async fn unison(client: &reqwest::Client, q: &Query) -> Outcome {
         return out;
     }
     let Ok(val) = res.json::<serde_json::Value>().await else { return out };
-    let synced = str_field(&val, "syncedLyrics");
-    let plain = str_field(&val, "lyrics");
-    if synced.is_some() || plain.is_some() {
-        out.payload = Some(payload("Unison", None, None, synced, plain));
-    }
+    out.payload = unison_payload(&val);
     out
+}
+
+/// Unison's answer as lyrics. It now nests everything under `data` (the old top-level shape
+/// still works), and its word-timed lyrics arrive as TTML in `lyrics`, which must go through
+/// the TTML path or the word timing is lost.
+fn unison_payload(val: &serde_json::Value) -> Option<LyricsPayload> {
+    let obj = val.get("data").filter(|d| d.is_object()).unwrap_or(val);
+    let filled = |s: &String| !s.trim().is_empty();
+    // The old shape's line-synced field wins over its plain `lyrics`.
+    if let Some(synced) = str_field(obj, "syncedLyrics").filter(filled) {
+        return Some(payload("Unison", None, None, Some(synced), None));
+    }
+    let text = str_field(obj, "lyrics").filter(filled)?;
+    let format = str_field(obj, "format").unwrap_or_default().to_ascii_lowercase();
+    if format == "ttml" || looks_like_ttml(&text) {
+        return Some(payload("Unison", None, Some(text), None, None));
+    }
+    let timed = format == "lrc" || text.trim_start().starts_with("[0");
+    Some(if timed {
+        payload("Unison", None, None, Some(text), None)
+    } else {
+        payload("Unison", None, None, None, Some(text))
+    })
 }
 
 /// 7. LRCLIB: the open, public lyrics database (https://lrclib.net). An exact lookup when the
@@ -687,6 +706,50 @@ mod provider_tests {
         let none = query("Song", "Artist", 200);
         none.isrc.send_replace(Some(None));
         assert_eq!(none.isrc().await, None);
+    }
+}
+
+#[cfg(test)]
+mod unison_tests {
+    use super::unison_payload;
+    use serde_json::json;
+
+    /// Trimmed from Unison's real answer for "Tum Se Tum Tak" by Niyam (2026-11-29).
+    const TTML: &str = r#"<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata" xmlns:itunes="http://music.apple.com/lyric-ttml-internal" itunes:timing="Word"><head><metadata><ttm:agent xml:id="v1" type="person"><ttm:name>Lead</ttm:name></ttm:agent></metadata></head><body dur="2:37.022"><div><p begin="0:10.670" end="0:12.451" itunes:key="L1" ttm:agent="v1"><span begin="0:10.670" end="0:11.086">Jogi</span> <span begin="0:11.086" end="0:11.280">tu</span> <span begin="0:11.280" end="0:11.996">musafir</span></p></div></body></tt>"#;
+
+    #[test]
+    fn reads_word_timed_ttml_from_the_data_wrapper() {
+        let val = json!({ "success": true, "data": { "song": "Tum Se Tum Tak", "lyrics": TTML, "format": "ttml", "syncType": "richsync" } });
+        let p = unison_payload(&val).expect("payload");
+        assert_eq!(p.ttml.as_deref(), Some(TTML));
+        assert!(p.synced_lyrics.is_none() && p.plain_lyrics.is_none());
+    }
+
+    #[test]
+    fn spots_ttml_even_without_a_format_field() {
+        let val = json!({ "data": { "lyrics": TTML } });
+        assert_eq!(unison_payload(&val).and_then(|p| p.ttml).as_deref(), Some(TTML));
+    }
+
+    #[test]
+    fn line_synced_and_plain_lyrics_still_work() {
+        let lrc = "[00:10.67] Jogi tu musafir";
+        let p = unison_payload(&json!({ "data": { "lyrics": lrc, "format": "lrc" } })).expect("lrc");
+        assert_eq!(p.synced_lyrics.as_deref(), Some(lrc));
+        let p = unison_payload(&json!({ "data": { "lyrics": "Jogi tu musafir", "format": "plain" } })).expect("plain");
+        assert_eq!(p.plain_lyrics.as_deref(), Some("Jogi tu musafir"));
+        // the old top-level shape
+        let p = unison_payload(&json!({ "syncedLyrics": lrc })).expect("old shape");
+        assert_eq!(p.synced_lyrics.as_deref(), Some(lrc));
+        let p = unison_payload(&json!({ "syncedLyrics": lrc, "lyrics": "Jogi tu musafir" })).expect("both");
+        assert_eq!(p.synced_lyrics.as_deref(), Some(lrc));
+        assert!(p.plain_lyrics.is_none());
+    }
+
+    #[test]
+    fn nothing_found_gives_none() {
+        assert!(unison_payload(&json!({ "success": false, "data": null })).is_none());
+        assert!(unison_payload(&json!({ "data": { "lyrics": "   " } })).is_none());
     }
 }
 

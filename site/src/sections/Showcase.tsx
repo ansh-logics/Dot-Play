@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
 import { FeatureBento } from "../demos/Bento";
 import { AlsoNew } from "./NewFeatures";
+import { Kinetic } from "./Kinetic";
 
 /**
  * A screenshot as WebP, with a 1000px copy for phones when the original is wider.
@@ -263,6 +264,7 @@ export function Showcase() {
       <Moods />
       <Features />
       <Immersive />
+      <Kinetic />
       <AlsoNew />
     </>
   );

@@ -1,4 +1,5 @@
-// Compiles swift/LyricAlternates.swift into a static library and links it (macOS only).
+// Compiles the Swift files in swift/ (lyric alternates, the audio tap probe and the live beat
+// tap) into one static library and links it (macOS only).
 // Included by build.rs. The Swift runtime comes from the OS (/usr/lib/swift); the toolchain's
 // directory supplies the small back-deployment libraries. Translation is linked weakly so the
 // app still starts on macOS versions without it (the code checks #available before using it).
@@ -13,8 +14,15 @@ fn xcrun(args: &[&str]) -> String {
 }
 
 pub fn build() {
-  let source = "swift/LyricAlternates.swift";
-  println!("cargo:rerun-if-changed={source}");
+  let sources = [
+    "swift/LyricAlternates.swift",
+    "swift/AudioTapShared.swift",
+    "swift/AudioTapProbe.swift",
+    "swift/BeatTap.swift",
+  ];
+  for source in sources {
+    println!("cargo:rerun-if-changed={source}");
+  }
 
   let arch = match std::env::var("CARGO_CFG_TARGET_ARCH").unwrap().as_str() {
     "aarch64" => "arm64",
@@ -32,10 +40,10 @@ pub fn build() {
     .args(["-target", &target, "-sdk", &sdk])
     .args(["-emit-library", "-static", "-module-name", "DotAlternates", "-o"])
     .arg(&lib)
-    .arg(source)
+    .args(sources)
     .status()
     .expect("failed to run swiftc");
-  assert!(status.success(), "swiftc failed to compile {source}");
+  assert!(status.success(), "swiftc failed to compile {sources:?}");
 
   let swiftc = xcrun(&["--find", "swiftc"]);
   let toolchain_lib = Path::new(&swiftc).parent().unwrap().parent().unwrap().join("lib/swift/macosx");
@@ -47,6 +55,10 @@ pub fn build() {
   println!("cargo:rustc-link-search=native={sdk}/usr/lib/swift");
   println!("cargo:rustc-link-lib=framework=Foundation");
   println!("cargo:rustc-link-lib=framework=NaturalLanguage");
+  // AudioTapProbe.swift and BeatTap.swift: process taps (macOS 14.2+, checked with #available) and vDSP.
+  println!("cargo:rustc-link-lib=framework=CoreAudio");
+  println!("cargo:rustc-link-lib=framework=AudioToolbox");
+  println!("cargo:rustc-link-lib=framework=Accelerate");
   println!("cargo:rustc-link-arg=-Wl,-weak_framework,Translation");
   // Swift concurrency is linked as @rpath/libswift_Concurrency.dylib when targeting macOS 13;
   // the OS copy lives in /usr/lib/swift.

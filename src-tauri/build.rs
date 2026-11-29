@@ -72,6 +72,10 @@ fn main() {
         "answer_pair_request",
         "forget_remote_device",
         "set_remote_state",
+        "audio_tap_probe",
+        "beat_sync_start",
+        "beat_sync_stop",
+        "beat_sync_status",
       ]),
     ),
   )

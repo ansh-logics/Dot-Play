@@ -62,6 +62,10 @@ export default defineConfig({
     dedupe: ["react", "react-dom", "motion", "lucide-react"],
   },
   // Fonts stay separate files: inlined, every unused subset would load with the CSS.
-  build: { assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },
+  build: {
+    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
+    // kinetic.html is the live kinetic lyrics demo the homepage frames; it ships with the site.
+    rollupOptions: { input: { main: here("./index.html"), kinetic: here("./kinetic.html") } },
+  },
   server: { port: 5810, fs: { allow: [here("..")] } },
 });

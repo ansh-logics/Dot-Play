@@ -694,6 +694,14 @@ body,
   padding: 0 14px;
 }
 .im-views button.is-on span { display: inline; }
+/* Text-only choices (kinetic style, mood, motion) have no icon, so their labels always show. */
+.im-views button:not(:has(svg)) {
+  width: auto;
+  padding: 0 12px;
+  color: rgba(255, 255, 255, 0.62);
+}
+.im-views button:not(:has(svg)) span { display: inline; }
+.im-views button:not(:has(svg)).is-on { color: #fff; }
 
 /* ---------- Portrait displays ----------
    Tall screens stack everything: the clock on top, the cover as the centrepiece, the song

@@ -9,7 +9,7 @@ export interface ImmersiveState {
 }
 
 /** What each display shows. */
-export type ImmersiveView = "stage" | "lyrics" | "art"
+export type ImmersiveView = "stage" | "lyrics" | "kinetic" | "art"
 /** A display's setting: a view, or not used for immersive mode. */
 export type DisplayChoice = ImmersiveView | "off"
 
@@ -35,7 +35,7 @@ export function defaultView(index: number): ImmersiveView {
   return index === 1 ? "lyrics" : "art"
 }
 
-const isChoice = (v: unknown): v is DisplayChoice => v === "stage" || v === "lyrics" || v === "art" || v === "off"
+const isChoice = (v: unknown): v is DisplayChoice => v === "stage" || v === "lyrics" || v === "kinetic" || v === "art" || v === "off"
 
 /** Choices saved per display key; displays not in here use `defaultView`. */
 export function loadDisplayChoices(): Record<string, DisplayChoice> {

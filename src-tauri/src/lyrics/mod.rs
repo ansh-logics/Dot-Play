@@ -26,6 +26,11 @@ pub struct LyricsPayload {
 /// in case a provider adds them.
 const LYRICS_MISS_TTL_SECS: u64 = 3 * 24 * 60 * 60;
 const LYRICS_CACHE_MAX_FILES: usize = 3000;
+/// The on-disk cache folder. Renaming it makes every song look its lyrics up again once
+/// (v2: Unison's word-timed TTML is read now, so songs cached before can do better).
+const LYRICS_CACHE_DIR: &str = "lyrics_cache_v2";
+/// Earlier cache folders, deleted once so they don't sit on disk.
+const OLD_LYRICS_CACHE_DIRS: [&str; 1] = ["lyrics_cache"];
 
 #[derive(Serialize, Deserialize)]
 struct CachedLyrics {
@@ -76,7 +81,9 @@ fn lyrics_cache_path(
     artist: &str,
     variant: Option<&str>,
 ) -> Option<std::path::PathBuf> {
-    let dir = app.path().app_data_dir().ok()?.join("lyrics_cache");
+    let data = app.path().app_data_dir().ok()?;
+    remove_old_caches_once(&data);
+    let dir = data.join(LYRICS_CACHE_DIR);
     let key = match video_id.map(str::trim).filter(|v| !v.is_empty()) {
         // Video IDs are [A-Za-z0-9_-], safe as file names.
         Some(vid) if vid.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') => vid.to_string(),
@@ -87,6 +94,19 @@ fn lyrics_cache_path(
         }
     };
     Some(dir.join(cache_file_name(&key, variant)))
+}
+
+/// Deletes the earlier cache folders in the background, once per launch.
+fn remove_old_caches_once(data: &std::path::Path) {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        let old: Vec<std::path::PathBuf> = OLD_LYRICS_CACHE_DIRS.iter().map(|d| data.join(d)).collect();
+        std::thread::spawn(move || {
+            for dir in old {
+                let _ = std::fs::remove_dir_all(dir);
+            }
+        });
+    });
 }
 
 fn now_secs() -> u64 {

@@ -75,6 +75,10 @@
     "allow-set-remote-enabled",
     "allow-answer-pair-request",
     "allow-forget-remote-device",
-    "allow-set-remote-state"
+    "allow-set-remote-state",
+    "allow-audio-tap-probe",
+    "allow-beat-sync-start",
+    "allow-beat-sync-stop",
+    "allow-beat-sync-status"
   ]
 }
