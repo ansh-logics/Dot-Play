@@ -13,6 +13,7 @@ import { AccountCard } from "./components/sidebar/AccountCard";
 import { SettingsModal } from "./components/modals/SettingsModal";
 import { SupportModal } from "./components/modals/SupportModal";
 import { NowPlaying } from "./components/now-playing/NowPlaying";
+import { ArtworkBackdrop, useArtworkTheme } from "./components/ArtworkTheme";
 import { HomeView } from "./views/HomeView";
 import { HistoryView } from "./views/HistoryView";
 import { LibraryView } from "./views/LibraryView";
@@ -204,6 +205,7 @@ function App() {
     onToggleLike: toggleLike,
   });
   const { currentTrack, selectTrack } = playback;
+  const artworkTheme = useArtworkTheme(currentTrack);
   const { playbackRate, changePlaybackRate, sleepTimer, startSleepTimer, sleepAtEndOfTrack, cancelSleepTimer } = playback;
   const extrasContext = useMemo(
     () => ({
@@ -829,7 +831,8 @@ function App() {
   };
 
   return (
-    <div className="music-app-layout">
+    <div className={`music-app-layout${artworkTheme ? " is-artwork-theme" : ""}`}>
+      <ArtworkBackdrop active={artworkTheme} />
       {/* One place to open an artist: rows, the mini player and Now Playing all reach it here. */}
       <ArtistNavigationContext.Provider value={openArtist}>
       <div className="app-body-container">

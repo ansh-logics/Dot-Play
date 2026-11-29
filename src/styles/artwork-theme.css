@@ -1,0 +1,178 @@
+/* Artwork theme: the app takes on the current album's colours (src/components/ArtworkTheme.tsx).
+   The colour variables are registered so they can ease from one album to the next. */
+@property --bg-oled {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000000;
+}
+
+@property --bg-sidebar {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #040405;
+}
+
+@property --bg-surface {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0a0a0c;
+}
+
+@property --bg-elevated {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1a1a1e;
+}
+
+@property --accent-red {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #d71921;
+}
+
+@property --accent-red-hover {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e5242c;
+}
+
+@property --accent-red-glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgba(215, 25, 33, 0.45);
+}
+
+@property --accent-red-subtle {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgba(215, 25, 33, 0.16);
+}
+
+@property --theme-a {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2a1416;
+}
+
+@property --theme-b {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #16161c;
+}
+
+@property --theme-c {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1c1418;
+}
+
+:root {
+  transition: --bg-oled 0.6s ease, --bg-sidebar 0.6s ease, --bg-surface 0.6s ease, --bg-elevated 0.6s ease,
+    --accent-red 0.6s ease, --accent-red-hover 0.6s ease, --accent-red-glow 0.6s ease, --accent-red-subtle 0.6s ease,
+    --theme-a 0.6s ease, --theme-b 0.6s ease, --theme-c 0.6s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    transition: none;
+  }
+}
+
+/* The backdrop sits behind the whole layout; the main area and sidebar let it through. */
+.artwork-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 60% at 12% 0%, color-mix(in srgb, var(--theme-a) 38%, transparent), transparent 70%),
+    radial-gradient(60% 55% at 100% 100%, color-mix(in srgb, var(--theme-b) 30%, transparent), transparent 70%);
+}
+
+.artwork-blob {
+  position: absolute;
+  width: 46vmax;
+  height: 46vmax;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0;
+  transition: opacity 0.8s ease;
+  will-change: transform;
+}
+
+.artwork-backdrop.has-mesh .artwork-blob {
+  opacity: 0.32;
+}
+
+.artwork-blob--a {
+  background: var(--theme-a);
+  top: -18vmax;
+  left: -10vmax;
+  animation: artwork-drift-a 46s ease-in-out infinite alternate;
+}
+
+.artwork-blob--b {
+  background: var(--theme-b);
+  bottom: -20vmax;
+  right: -12vmax;
+  animation: artwork-drift-b 54s ease-in-out infinite alternate;
+}
+
+.artwork-blob--c {
+  background: var(--theme-c);
+  top: 30%;
+  left: 40%;
+  width: 34vmax;
+  height: 34vmax;
+  animation: artwork-drift-c 62s ease-in-out infinite alternate;
+}
+
+.artwork-blob--d {
+  background: var(--accent-red);
+  top: 55%;
+  left: -8vmax;
+  width: 26vmax;
+  height: 26vmax;
+  opacity: 0;
+  animation: artwork-drift-b 70s ease-in-out infinite alternate-reverse;
+}
+
+.artwork-backdrop.has-mesh .artwork-blob--d {
+  opacity: 0.12;
+}
+
+@keyframes artwork-drift-a {
+  to {
+    transform: translate(14vmax, 10vmax) scale(1.12);
+  }
+}
+
+@keyframes artwork-drift-b {
+  to {
+    transform: translate(-16vmax, -8vmax) scale(0.92);
+  }
+}
+
+@keyframes artwork-drift-c {
+  to {
+    transform: translate(-12vmax, 12vmax) scale(1.18);
+  }
+}
+
+.artwork-backdrop.is-still .artwork-blob {
+  animation: none;
+}
+
+/* Let the backdrop show through while the artwork theme is on. */
+.music-app-layout.is-artwork-theme > .app-body-container {
+  z-index: 1;
+}
+
+.music-app-layout.is-artwork-theme .app-main-area {
+  background: transparent;
+}
+
+.music-app-layout.is-artwork-theme .app-sidebar {
+  background: color-mix(in srgb, var(--bg-sidebar) 72%, transparent);
+}
