@@ -1,4 +1,4 @@
-/* ---------- Interlude view (song intros and breaks) ---------- */
+/* ---------- Interlude view (the song intro) ---------- */
 
 .il-root {
   position: absolute;
@@ -12,10 +12,12 @@
   text-align: center;
   padding: 0 10vw;
   color: rgb(var(--im-ink));
+  /* the last 8% fades out, ending just before the next word */
   opacity: calc(1 - clamp(0, (var(--il-p, 0) - 0.92) / 0.08, 1));
   animation: il-in 0.5s ease-out both;
 }
 
+/* intro: the song and its singer */
 .il-title {
   margin: 0;
   font-size: clamp(32px, 9vmin, 120px);
@@ -31,30 +33,6 @@
   letter-spacing: 0.02em;
 }
 
-.il-dots {
-  display: flex;
-  gap: 1.6vmin;
-  margin-top: 2vmin;
-}
-
-.il-dots span {
-  width: 1.6vmin;
-  height: 1.6vmin;
-  border-radius: 50%;
-  background: var(--kl-accent, #fff);
-  opacity: calc(0.25 + 0.75 * clamp(0, (var(--il-p, 0) * 3 - var(--i)), 1));
-  transform: scale(calc(1 + 0.35 * var(--il-pulse, 0)));
-  transition: transform 0.08s linear;
-}
-
-.il-next {
-  margin: 3vmin 0 0;
-  font-size: clamp(14px, 2.6vmin, 30px);
-  opacity: 0.35;
-  font-style: italic;
-  max-width: 70vw;
-}
-
 @keyframes il-in {
   from {
     opacity: 0;
@@ -66,18 +44,12 @@
   }
 }
 
-/* Reduce motion */
+/* Reduce motion: a plain fade */
 .kl-root.is-still .il-root {
   animation: none;
 }
 
-.kl-root.is-still .il-dots span {
-  transform: none;
-  transition: none;
-}
-
-/* While an interlude shows, the last sung words step out of its way (Dust's words dissolve on
-   their own, and its dot wave stays). */
+/* While the intro shows, the style's own words stay out of its way (Dust's dot wave stays). */
 .kl-root .kl-front,
 .kl-root .kl-mid,
 .kl-root .kl-ghost,

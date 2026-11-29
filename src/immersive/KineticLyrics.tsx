@@ -10,6 +10,7 @@ import { useLyricOffset } from "../components/now-playing/lyricsPreferences";
 import { FisheyeLyrics } from "./FisheyeLyrics";
 import { DustLyrics } from "./DustLyrics";
 import { Interlude } from "./Interlude";
+import { interludeAt } from "../lib/interlude";
 import "./KineticLyrics.css";
 
 export type { KineticStyle };
@@ -59,7 +60,7 @@ export interface KineticLyricsProps {
   kineticStyle: KineticStyle;
   mood: Mood;
   amount: number;
-  accent: string; // CSS colour for hero words, the bar, the rail and the cursor
+  accent: string; // CSS colour for hero words, the bar and the cursor
   beat: RefObject<BeatLive>; // the real beat: the grid while live, real kicks always
   title: string;
   artist: string;
@@ -105,6 +106,10 @@ export function KineticLyrics({
   const camRef = useRef<HTMLDivElement | null>(null);
   const backRef = useRef<HTMLDivElement | null>(null);
   const midRef = useRef<HTMLDivElement | null>(null);
+  const frontRef = useRef<HTMLDivElement | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  // The word whose line is fading through a break (-1 when none).
+  const fadingIdx = useRef(-1);
   const foreRef = useRef<HTMLDivElement | null>(null);
   const lastCam = useRef({ x: NaN, y: NaN, roll: NaN, scale: NaN, camX: NaN, camY: NaN });
 
@@ -118,11 +123,35 @@ export function KineticLyrics({
   }, []);
 
   const draw = useCallback(() => {
-    // Lens and Dust run their own frame loops.
-    if (kineticStyle === "lens" || kineticStyle === "dust") return;
+    // Dust runs its own frame loop (its words dissolve on their own in a break).
+    if (kineticStyle === "dust") return;
     const t = now();
     const tLead = t + (kineticStyle === "edit" ? ENTRANCE_LEAD : 0);
     const idx = activeWordIndex(words, tLead);
+
+    // In an instrumental break the last line stays where it is and fades slowly until the next line
+    // comes in; it stays out once the break ends, until the next word replaces it.
+    const it = interludeAt(words, t);
+    let fade = 1;
+    if (it?.kind === "break") {
+      fade = 1 - it.progress;
+      fadingIdx.current = idx;
+    } else if (idx >= 0 && idx === fadingIdx.current) {
+      fade = 0;
+    } else {
+      fadingIdx.current = -1;
+    }
+    const opacity = fade < 1 ? fade.toFixed(3) : "";
+    const faded =
+      kineticStyle === "edit"
+        ? [frontRef.current, midRef.current]
+        : [rootRef.current?.querySelector<HTMLElement>(".kl-lens-root, .kl-type") ?? null];
+    for (const el of faded) {
+      if (el && el.style.opacity !== opacity) el.style.opacity = opacity;
+    }
+
+    // Lens draws its own words.
+    if (kineticStyle === "lens") return;
     const prev = viewRef.current;
     // Active long after its onset means a seek or a mid-song start.
     const jump = idx >= 0 && (idx < prev.active || tLead - words[idx].start > 0.25);
@@ -202,6 +231,7 @@ export function KineticLyrics({
   // These two run before the frame loop's first draw.
   useEffect(() => {
     viewRef.current = VIEW_START;
+    fadingIdx.current = -1;
     setView(VIEW_START);
   }, [words]);
 
@@ -214,7 +244,7 @@ export function KineticLyrics({
     }
   }, [reduceMotion, kineticStyle]);
 
-  useFrameLoop(draw, isPlaying && kineticStyle !== "lens" && kineticStyle !== "dust");
+  useFrameLoop(draw, isPlaying && kineticStyle !== "dust");
 
   useEffect(() => {
     if (!isPlaying) draw();
@@ -226,12 +256,13 @@ export function KineticLyrics({
 
   return (
     <div
+      ref={rootRef}
       className={`kl-root kl-${kineticStyle}${reduceMotion ? " is-still" : ""}`}
       aria-live="off"
       style={{ "--kl-accent": accent, "--kl-font": preset.font } as CSSProperties}
     >
       {kineticStyle === "edit" ? (
-        <EditView words={words} track={track} view={view} preset={preset} mood={mood} register={register} camRef={camRef} backRef={backRef} midRef={midRef} foreRef={foreRef} />
+        <EditView words={words} track={track} view={view} preset={preset} mood={mood} register={register} camRef={camRef} backRef={backRef} midRef={midRef} frontRef={frontRef} foreRef={foreRef} />
       ) : kineticStyle === "lens" ? (
         <FisheyeLyrics words={words} now={now} isPlaying={isPlaying} reduceMotion={reduceMotion} preset={preset} accent={accent} amount={amount} />
       ) : kineticStyle === "dust" ? (
@@ -239,16 +270,7 @@ export function KineticLyrics({
       ) : (
         <TypewriterView words={words} active={view.active} register={register} />
       )}
-      <Interlude
-        words={words}
-        now={now}
-        isPlaying={isPlaying}
-        reduceMotion={reduceMotion}
-        title={title}
-        artist={artist}
-        preset={preset}
-        beat={beat}
-      />
+      <Interlude words={words} now={now} isPlaying={isPlaying} title={title} artist={artist} preset={preset} />
     </div>
   );
 }
@@ -265,10 +287,11 @@ interface EditViewProps {
   camRef: LayerRef;
   backRef: LayerRef;
   midRef: LayerRef;
+  frontRef: LayerRef;
   foreRef: LayerRef;
 }
 
-function EditView({ words, track, view, preset, mood, register, camRef, backRef, midRef, foreRef }: EditViewProps) {
+function EditView({ words, track, view, preset, mood, register, camRef, backRef, midRef, frontRef, foreRef }: EditViewProps) {
   const ci = view.active >= 0 && view.active < track.n ? track.cardOf[view.active] : -1;
   const card = ci >= 0 ? track.cards[ci] : null;
   const ghostText = card ? words[card.ghost].text : "";
@@ -307,10 +330,8 @@ function EditView({ words, track, view, preset, mood, register, camRef, backRef,
         <div className="kl-mid" ref={midRef} aria-hidden>
           {card && <Card key={ci} card={card} words={words} track={track} view={view} echo />}
         </div>
-        <div className="kl-front">{card && <Card key={ci} card={card} words={words} track={track} view={view} register={register} />}</div>
-        <div className="kl-fore" ref={foreRef} aria-hidden>
-          <span className="kl-rail" />
-        </div>
+        <div className="kl-front" ref={frontRef}>{card && <Card key={ci} card={card} words={words} track={track} view={view} register={register} />}</div>
+        <div className="kl-fore" ref={foreRef} aria-hidden />
       </div>
     </div>
   );

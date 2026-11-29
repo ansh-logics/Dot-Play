@@ -460,7 +460,6 @@ function LyricsScreen({ np, now, position, lyrics, art, zoom, skin }: ScreenProp
 
 function KineticScreen({
   np,
-  now,
   position,
   lyrics,
   art,
@@ -481,7 +480,6 @@ function KineticScreen({
   const reduceMotion = useReducedMotion() ?? false;
   return (
     <section className="im-lyrics-screen im-kinetic-screen">
-      <CornerClock now={now} />
       {lyrics.status === "synced" && (
         <KineticLyrics
           data={lyrics.data}
@@ -498,15 +496,18 @@ function KineticScreen({
           artist={np.artist}
         />
       )}
-      <div className="im-mini-np">
-        <div className="im-mini-art">
-          <Cover url={art} zoom={zoom} />
+      {/* Kinetic stays clean (no clock, no card); the card only fills the screen when there are no lyrics to show. */}
+      {lyrics.status !== "synced" && (
+        <div className="im-mini-np">
+          <div className="im-mini-art">
+            <Cover url={art} zoom={zoom} />
+          </div>
+          <div>
+            <p className="im-mini-title">{np.title}</p>
+            <p className="im-mini-artist">{np.artist}</p>
+          </div>
         </div>
-        <div>
-          <p className="im-mini-title">{np.title}</p>
-          <p className="im-mini-artist">{np.artist}</p>
-        </div>
-      </div>
+      )}
     </section>
   );
 }
