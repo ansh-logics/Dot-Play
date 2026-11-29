@@ -9,6 +9,7 @@ import { useFrameLoop, useLyricClock } from "../components/now-playing/useLyricC
 import { useLyricOffset } from "../components/now-playing/lyricsPreferences";
 import { FisheyeLyrics } from "./FisheyeLyrics";
 import { DustLyrics } from "./DustLyrics";
+import { FadeView } from "./FadeLyrics";
 import { Interlude } from "./Interlude";
 import { interludeAt } from "../lib/interlude";
 import "./KineticLyrics.css";
@@ -22,6 +23,7 @@ export const KINETIC_STYLES: Array<{ id: StyleChoice; label: string }> = [
   { id: "lens", label: "Lens" },
   { id: "dust", label: "Dust" },
   { id: "typewriter", label: "Typewriter" },
+  { id: "fade", label: "Fade" },
 ];
 
 const KINETIC_STYLE_KEY = "dot_immersive_kinetic_style_v1";
@@ -29,7 +31,7 @@ const KINETIC_STYLE_KEY = "dot_immersive_kinetic_style_v1";
 function readKineticStyle(): StyleChoice {
   try {
     const saved = localStorage.getItem(KINETIC_STYLE_KEY);
-    if (saved === "auto" || saved === "edit" || saved === "lens" || saved === "dust" || saved === "typewriter") return saved;
+    if (saved === "auto" || saved === "edit" || saved === "lens" || saved === "dust" || saved === "typewriter" || saved === "fade") return saved;
   } catch {
     // localStorage unavailable
   }
@@ -145,7 +147,7 @@ export function KineticLyrics({
     const faded =
       kineticStyle === "edit"
         ? [frontRef.current, midRef.current]
-        : [rootRef.current?.querySelector<HTMLElement>(".kl-lens-root, .kl-type") ?? null];
+        : [rootRef.current?.querySelector<HTMLElement>(".kl-lens-root, .kl-type, .kl-fade") ?? null];
     for (const el of faded) {
       if (el && el.style.opacity !== opacity) el.style.opacity = opacity;
     }
@@ -161,6 +163,15 @@ export function KineticLyrics({
       const next = { active: idx, jump: idx !== prev.active ? jump : prev.jump, idle };
       viewRef.current = next;
       setView(next);
+    }
+
+    // Fade: the sung word's glow breathes gently with the bass (no hits).
+    if (kineticStyle === "fade") {
+      const b = beat.current;
+      const fresh = !reduceMotion && (b.live || performance.now() - b.lastFrameAt < 1500);
+      const breath = fresh ? Math.max(0, Math.min(1, b.bassSmooth)).toFixed(3) : "0";
+      const root = rootRef.current;
+      if (root && root.style.getPropertyValue("--fd-breath") !== breath) root.style.setProperty("--fd-breath", breath);
     }
 
     if (kineticStyle === "typewriter") {
@@ -194,16 +205,19 @@ export function KineticLyrics({
       let scale = c.scale;
       const b = beat.current;
       const ms = performance.now();
-      const hit = reduceMotion ? null : cameraHit(ms, b.kicks);
+      // Rap: every kick hits, and harder in the loud parts (choruses, drops).
+      const rap = mood === "hiphop";
+      const hit = reduceMotion ? null : cameraHit(ms, b.kicks, { everyKick: rap });
+      const loud = rap ? 0.7 + 0.6 * Math.max(0, Math.min(1, b.bassSmooth)) : 1;
       let camX = c.x * 4;
       let camY = c.y;
       if (hit) {
-        scale += hit.zoom * amount;
+        scale += hit.zoom * amount * loud;
         const w = window.innerWidth || 1;
         const h = window.innerHeight || 1;
         const vmin = Math.min(w, h);
-        camX += (hit.dx * amount * vmin) / w;
-        camY += (hit.dy * amount * vmin) / h;
+        camX += (hit.dx * amount * loud * vmin) / w;
+        camY += (hit.dy * amount * loud * vmin) / h;
       }
       const last = lastCam.current;
       if (
@@ -226,7 +240,7 @@ export function KineticLyrics({
       mid.style.transform = `translate3d(${(-c.x * 1.6).toFixed(3)}vw,0,0)`;
       fore.style.transform = `translate3d(${(c.x * 2.4).toFixed(3)}vw,0,0)`;
     }
-  }, [amount, beat, kineticStyle, now, reduceMotion, track, words]);
+  }, [amount, beat, kineticStyle, mood, now, reduceMotion, track, words]);
 
   // These two run before the frame loop's first draw.
   useEffect(() => {
@@ -267,6 +281,8 @@ export function KineticLyrics({
         <FisheyeLyrics words={words} now={now} isPlaying={isPlaying} reduceMotion={reduceMotion} preset={preset} accent={accent} amount={amount} />
       ) : kineticStyle === "dust" ? (
         <DustLyrics words={words} now={now} isPlaying={isPlaying} reduceMotion={reduceMotion} preset={preset} accent={accent} amount={amount} lineMode={lineMode} beat={beat} />
+      ) : kineticStyle === "fade" ? (
+        <FadeView words={words} track={track} active={view.active} />
       ) : (
         <TypewriterView words={words} active={view.active} register={register} />
       )}

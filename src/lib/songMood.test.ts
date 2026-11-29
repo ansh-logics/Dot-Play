@@ -213,11 +213,16 @@ describe("MOODS presets", () => {
     }
   });
 
-  it("every mood has a style in ['edit', 'lens', 'typewriter']", () => {
-    const VALID_STYLES = ["edit", "lens", "typewriter"];
+  it("every mood has a style in ['edit', 'lens', 'typewriter', 'fade']", () => {
+    const VALID_STYLES = ["edit", "lens", "typewriter", "fade"];
     for (const mood of MOOD_ORDER) {
       expect(VALID_STYLES).toContain(MOODS[mood].style);
     }
+  });
+
+  it("romantic songs fade, rap stays kinetic (Edit)", () => {
+    expect(MOODS.romantic.style).toBe("fade");
+    expect(MOODS.hiphop.style).toBe("edit");
   });
 
   it("maps moods to expected kinetic styles", () => {

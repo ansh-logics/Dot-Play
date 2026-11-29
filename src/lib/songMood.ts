@@ -8,7 +8,7 @@ import type { ArtworkPalette } from "./useArtworkPalette";
 export type Mood = "hiphop" | "romantic" | "rock" | "pop" | "electronic" | "indie" | "desi" | "sufi";
 
 /** Kinetic lyric presentation styles. */
-export type KineticStyle = "edit" | "lens" | "dust" | "typewriter";
+export type KineticStyle = "edit" | "lens" | "dust" | "typewriter" | "fade";
 
 /** Display and cycle order for mood options in the UI. */
 export const MOOD_ORDER: Mood[] = ["hiphop", "romantic", "rock", "pop", "electronic", "indie", "desi", "sufi"];
@@ -42,7 +42,7 @@ export const MOODS: Record<Mood, MoodPreset> = {
     italic: false,
     upper: true,
     tracking: "0.01em",
-    motion: 0.55,
+    motion: 0.8,
     entrances: ["cut", "slam", "stretch", "zoom", "drop"],
     backdrop: "saturate(0.45) brightness(0.7)",
     grain: 0.08,
@@ -53,9 +53,9 @@ export const MOODS: Record<Mood, MoodPreset> = {
   },
   romantic: {
     label: "Romantic",
-    font: "'Playfair Display', 'Tiro Devanagari Hindi', 'Tiro Gurmukhi', serif",
+    font: "'Cormorant Garamond', 'Playfair Display', 'Tiro Devanagari Hindi', 'Tiro Gurmukhi', serif",
     weight: 500,
-    heavy: 700,
+    heavy: 600,
     italic: true,
     upper: false,
     tracking: "-0.01em",
@@ -66,7 +66,7 @@ export const MOODS: Record<Mood, MoodPreset> = {
     texture: "glow",
     layouts: ["stack"],
     accent: "#ff8fa3",
-    style: "edit",
+    style: "fade",
   },
   rock: {
     label: "Rock",

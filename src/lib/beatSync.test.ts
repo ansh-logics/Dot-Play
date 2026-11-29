@@ -298,6 +298,14 @@ describe("cameraHit", () => {
     expect(cameraHit(1000, [{ at: 1000, strength: 1, strong: false }])).toEqual({ zoom: 0, dx: 0, dy: 0 });
   });
 
+  it("with everyKick, weak kicks hit too, at 0.6 of a strong one", () => {
+    const hit = cameraHit(1000, [{ at: 1000, strength: 1, strong: false }], { everyKick: true });
+    expect(hit.zoom).toBeCloseTo(0.03 * 0.6, 6);
+    expect(Math.abs(hit.dx)).toBeCloseTo(1.5 * 0.6, 6);
+    const strong = cameraHit(1000, [{ at: 1000, strength: 1, strong: true }], { everyKick: true });
+    expect(strong.zoom).toBeCloseTo(0.03, 6);
+  });
+
   it("at the hit with strength 1 has zoom 0.03, |dx| 1.5, dy 0.5, and ~e^-1 of that after 170 ms", () => {
     const kicks: Kick[] = [{ at: 1000, strength: 1, strong: true }];
     const hit = cameraHit(1000, kicks);

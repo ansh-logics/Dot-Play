@@ -54,7 +54,8 @@
 .kl-root .kl-mid,
 .kl-root .kl-ghost,
 .kl-root .kl-lens-root,
-.kl-root .kl-type {
+.kl-root .kl-type,
+.kl-root .kl-fade {
   transition: opacity 0.4s ease;
 }
 
@@ -62,6 +63,7 @@
 .kl-root:has(> .il-root) .kl-mid,
 .kl-root:has(> .il-root) .kl-ghost,
 .kl-root:has(> .il-root) .kl-lens-root,
-.kl-root:has(> .il-root) .kl-type {
+.kl-root:has(> .il-root) .kl-type,
+.kl-root:has(> .il-root) .kl-fade {
   opacity: 0;
 }

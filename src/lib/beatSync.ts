@@ -361,17 +361,25 @@ const CAMERA_HIT_TAU_MS = 170;
 const CAMERA_HIT_ZOOM = 0.03;
 const CAMERA_HIT_DX = 1.5;
 const CAMERA_HIT_DY = 0.5;
+/** With everyKick, a kick that is not a strong bass hit moves the camera this much of a strong one. */
+const WEAK_KICK_SHARE = 0.6;
 
 /** A punchy camera hit on strong bass kicks; zoom is >= 0, dx and dy are in vmin. */
-export function cameraHit(now: number, kicks: Kick[]): { zoom: number; dx: number; dy: number } {
+export function cameraHit(
+  now: number,
+  kicks: Kick[],
+  options: { everyKick?: boolean } = {},
+): { zoom: number; dx: number; dy: number } {
   let bestKick: Kick | null = null;
   let maxE = 0;
 
   for (const kick of kicks) {
-    if (!kick.strong) continue;
+    // Normally only strong bass hits move the camera; with everyKick (rap) the rest hit too, softer.
+    if (!kick.strong && !options.everyKick) continue;
     const age = now - kick.at;
     if (age < 0 || age >= CAMERA_HIT_LIFE_MS) continue;
-    const e = kick.strength * Math.exp(-age / CAMERA_HIT_TAU_MS);
+    const share = kick.strong ? 1 : WEAK_KICK_SHARE;
+    const e = share * kick.strength * Math.exp(-age / CAMERA_HIT_TAU_MS);
     if (e > maxE) {
       maxE = e;
       bestKick = kick;
