@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { isIndic } from "../lib/songMood";
 import type { KineticWord } from "../lib/kineticWords";
 import type { MotionCard, MotionTrack } from "../lib/kineticMotion";
+import { BREAK_MIN_S } from "../lib/interlude";
 import "./FadeLyrics.css";
 
 /**
@@ -16,8 +17,12 @@ export function FadeView({ words, track, active }: { words: KineticWord[]; track
   if (ci < 0) return <div className="kl-fade" />;
 
   // Both cards share one grid cell, keyed by card index: when the card changes, the element that was
-  // current stays mounted as the leaving card and plays its fade out.
-  const shown = ci > 0 ? [ci - 1, ci] : [ci];
+  // current stays mounted as the leaving card and plays its fade out. After an instrumental break the
+  // old card has already faded away slowly, so it is not brought back to fade out a second time:
+  // the next word simply appears.
+  const prev = ci > 0 ? track.cards[ci - 1] : null;
+  const afterBreak = prev !== null && words[track.cards[ci].from].start - words[prev.to].end >= BREAK_MIN_S;
+  const shown = prev && !afterBreak ? [ci - 1, ci] : [ci];
 
   return (
     <div className="kl-fade">
