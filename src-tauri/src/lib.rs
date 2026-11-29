@@ -1,7 +1,11 @@
 mod artist;
+mod audio_probe;
+mod beat;
+mod beat_engine;
 mod discord;
 mod feed;
 mod fsutil;
+mod genre;
 mod haptics;
 mod import;
 mod immersive;
@@ -102,6 +106,10 @@ const MAIN_WINDOW_PERMISSIONS: &[&str] = &[
     "allow-answer-pair-request",
     "allow-forget-remote-device",
     "allow-set-remote-state",
+    "allow-audio-tap-probe",
+    "allow-beat-sync-start",
+    "allow-beat-sync-stop",
+    "allow-beat-sync-status",
 ];
 
 /// Mirrors capabilities/aux-windows.json (a test keeps them in sync).
@@ -125,6 +133,9 @@ const AUX_WINDOW_PERMISSIONS: &[&str] = &[
     "allow-lyrics-providers",
     "allow-romanize-lyrics",
     "allow-translate-lyrics",
+    "allow-beat-sync-start",
+    "allow-beat-sync-stop",
+    "allow-beat-sync-status",
 ];
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -232,6 +243,7 @@ pub fn run() {
             lyrics::get_lyrics,
             lyrics::get_lyrics_candidates,
             lyrics::lyrics_providers,
+            genre::song_tags,
             lyrics::alternates::romanize_lyrics,
             lyrics::alternates::translate_lyrics,
             haptics::perform_haptic,
@@ -275,7 +287,11 @@ pub fn run() {
             remote::set_remote_enabled,
             remote::answer_pair_request,
             remote::forget_remote_device,
-            remote::set_remote_state
+            remote::set_remote_state,
+            audio_probe::audio_tap_probe,
+            beat_engine::beat_sync_start,
+            beat_engine::beat_sync_stop,
+            beat_engine::beat_sync_status
         ])
         // Closing the main window keeps the music playing; the menu bar icon controls it.
         // Quit from the tray menu or with Cmd+Q.
@@ -292,6 +308,7 @@ pub fn run() {
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit) {
                 tray::prepare_exit(app);
+                beat_engine::stop();
             }
             // Clicking the Dock icon brings the hidden window back.
             #[cfg(target_os = "macos")]

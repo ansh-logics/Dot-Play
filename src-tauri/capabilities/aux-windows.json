@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "aux-windows",
-  "description": "The menu bar popover and immersive screens: playback state, immersive controls and lyrics.",
+  "description": "The menu bar popover and immersive screens: playback state, immersive controls, lyrics and beat sync.",
   "windows": [
     "tray",
     "immersive-*"
@@ -24,6 +24,9 @@
     "allow-get-lyrics-candidates",
     "allow-lyrics-providers",
     "allow-romanize-lyrics",
-    "allow-translate-lyrics"
+    "allow-translate-lyrics",
+    "allow-beat-sync-start",
+    "allow-beat-sync-stop",
+    "allow-beat-sync-status"
   ]
 }
