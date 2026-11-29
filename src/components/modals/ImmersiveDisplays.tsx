@@ -11,11 +11,12 @@ import {
 const CHOICES: Array<{ id: DisplayChoice; label: string }> = [
   { id: "stage", label: "Clock" },
   { id: "lyrics", label: "Lyrics" },
+  { id: "kinetic", label: "Kinetic" },
   { id: "art", label: "Artwork" },
   { id: "off", label: "Off" },
 ];
 
-const LABEL: Record<DisplayChoice, string> = { stage: "Clock", lyrics: "Lyrics", art: "Artwork", off: "Off" };
+const LABEL: Record<DisplayChoice, string> = { stage: "Clock", lyrics: "Lyrics", kinetic: "Kinetic", art: "Artwork", off: "Off" };
 
 /** The map's drawing area; it's drawn as percentages, so it fits any modal width. */
 const MAP_W = 420;

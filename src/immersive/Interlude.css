@@ -1,0 +1,95 @@
+/* ---------- Interlude view (song intros and breaks) ---------- */
+
+.il-root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2vmin;
+  pointer-events: none;
+  text-align: center;
+  padding: 0 10vw;
+  color: rgb(var(--im-ink));
+  opacity: calc(1 - clamp(0, (var(--il-p, 0) - 0.92) / 0.08, 1));
+  animation: il-in 0.5s ease-out both;
+}
+
+.il-title {
+  margin: 0;
+  font-size: clamp(32px, 9vmin, 120px);
+  line-height: 1.05;
+  max-width: 80vw;
+  overflow-wrap: anywhere;
+}
+
+.il-artist {
+  margin: 0;
+  font-size: clamp(14px, 2.4vmin, 28px);
+  opacity: 0.6;
+  letter-spacing: 0.02em;
+}
+
+.il-dots {
+  display: flex;
+  gap: 1.6vmin;
+  margin-top: 2vmin;
+}
+
+.il-dots span {
+  width: 1.6vmin;
+  height: 1.6vmin;
+  border-radius: 50%;
+  background: var(--kl-accent, #fff);
+  opacity: calc(0.25 + 0.75 * clamp(0, (var(--il-p, 0) * 3 - var(--i)), 1));
+  transform: scale(calc(1 + 0.35 * var(--il-pulse, 0)));
+  transition: transform 0.08s linear;
+}
+
+.il-next {
+  margin: 3vmin 0 0;
+  font-size: clamp(14px, 2.6vmin, 30px);
+  opacity: 0.35;
+  font-style: italic;
+  max-width: 70vw;
+}
+
+@keyframes il-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.5vmin);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Reduce motion */
+.kl-root.is-still .il-root {
+  animation: none;
+}
+
+.kl-root.is-still .il-dots span {
+  transform: none;
+  transition: none;
+}
+
+/* While an interlude shows, the last sung words step out of its way (Dust's words dissolve on
+   their own, and its dot wave stays). */
+.kl-root .kl-front,
+.kl-root .kl-mid,
+.kl-root .kl-ghost,
+.kl-root .kl-lens-root,
+.kl-root .kl-type {
+  transition: opacity 0.4s ease;
+}
+
+.kl-root:has(> .il-root) .kl-front,
+.kl-root:has(> .il-root) .kl-mid,
+.kl-root:has(> .il-root) .kl-ghost,
+.kl-root:has(> .il-root) .kl-lens-root,
+.kl-root:has(> .il-root) .kl-type {
+  opacity: 0;
+}
