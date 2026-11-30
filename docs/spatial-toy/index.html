@@ -1,0 +1,977 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mid/Side Spatial Toy</title>
+<style>
+  :root { --bg:#0d0d10; --panel:#17171c; --ink:#ececf1; --dim:#8a8a96; --mid:#ffb547; --front:#ffe08a; --side:#5ec8ff; --line:#2a2a33; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system, system-ui, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 28px 16px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { color: var(--dim); margin: 0 0 22px; }
+  .grid { display:grid; grid-template-columns: 340px 1fr; gap: 20px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border:1px solid var(--line); border-radius: 14px; padding: 16px; }
+  canvas { width: 100%; aspect-ratio: 1; display:block; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom: 12px; align-items:center; }
+  .row .lbl { color: var(--dim); font-size: 13px; width: 64px; }
+  button, label.file { background:#24242c; color:var(--ink); border:1px solid #34343f; border-radius: 9px; padding: 7px 12px; font: inherit; font-size:14px; cursor:pointer; }
+  button:hover, label.file:hover { background:#2e2e38; }
+  button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  button:disabled { opacity: .4; cursor: default; }
+  input[type=file] { display:none; }
+  .ctl { margin: 10px 0; }
+  .ctl label { display:flex; justify-content:space-between; color: var(--dim); font-size: 13px; }
+  .ctl input[type=range] { width:100%; }
+  .ctl.off { opacity: .35; pointer-events: none; }
+  .status { color: var(--dim); font-size: 13px; min-height: 20px; }
+  .seg { display:inline-flex; border:1px solid #34343f; border-radius: 9px; overflow:hidden; }
+  .seg button { border:0; border-radius:0; }
+  .note { color: var(--dim); font-size: 13px; margin-top: 16px; }
+  .note b { color: var(--ink); }
+  .legend { font-size:13px; color:var(--dim); line-height: 2; }
+  .legend span { display:inline-block; width:10px; height:10px; border-radius:50%; margin: 0 5px 0 10px; vertical-align: middle; }
+  .bar { display:flex; height: 10px; border-radius: 5px; overflow:hidden; background:#24242c; margin: 6px 0 4px; }
+  .bar div { transition: width .25s; }
+  .split { font-size: 12px; color: var(--dim); display:flex; justify-content:space-between; }
+  .stem { border-top:1px solid var(--line); padding-top:10px; margin-top:10px; }
+  .stemHead { display:flex; gap:8px; align-items:center; }
+  .stemHead .sp { flex:1; }
+  .stemHead button { padding: 4px 10px; font-size: 13px; }
+  .sw { width:10px; height:10px; border-radius:50%; display:inline-block; }
+  hr { border:0; border-top:1px solid var(--line); margin: 14px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mid/Side spatial toy</h1>
+  <p class="sub">Wear headphones. Load a song (or use the demo), then flip between Original and Spatial.</p>
+
+  <div class="row">
+    <label class="file">Load audio file…<input id="file" type="file" accept="audio/*,.flac,.wav,.mp3,.m4a,.aac,.ogg,.oga,.opus,.aif,.aiff,.caf"></label>
+    <label class="file">Load stems…<input id="stemFiles" type="file" multiple accept="audio/*,.flac,.wav,.mp3,.m4a"></label>
+    <span style="color:var(--dim);font-size:13px">or drop a file (or all 4 stems) anywhere on the page</span>
+    <button id="demo">Use demo loop</button>
+    <button id="play" disabled>Play</button>
+  </div>
+  <div class="status" id="status">No audio loaded.</div>
+
+  <div class="grid" style="margin-top:14px">
+    <div class="card">
+      <canvas id="view" width="680" height="680"></canvas>
+      <div class="legend">
+        <span style="background:var(--mid)"></span>Centre
+        <span style="background:var(--front)"></span>Panned (direct)
+        <span style="background:var(--side)"></span>Ambience
+      </div>
+      <div id="meter" style="margin-top:10px">
+        <div class="bar"><div id="bC" style="background:var(--mid);width:0"></div><div id="bD" style="background:var(--front);width:0"></div><div id="bA" style="background:var(--side);width:0"></div></div>
+        <div class="split"><span id="tC">centre –</span><span id="tD">panned –</span><span id="tA">ambience –</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row"><span class="lbl">Listen</span>
+        <div class="seg" id="mode">
+          <button data-mode="original">Original</button>
+          <button data-mode="spatial" class="on">Spatial</button>
+        </div>
+      </div>
+      <div class="row"><span class="lbl">Method</span>
+        <div class="seg" id="method">
+          <button data-method="basic">Basic M/S</button>
+          <button data-method="spectral" class="on">Spectral</button>
+          <button data-method="stems" id="stemsBtn" disabled title="Load Demucs stems first">Stems (Demucs)</button>
+          <button data-method="live" id="liveBtn" title="Needs live_server.py running">Live (htdemucs)</button>
+        </div>
+      </div>
+      <div id="classicPanel">
+      <div class="row"><span class="lbl">Solo</span>
+        <div class="seg" id="solo">
+          <button data-solo="all" class="on">All</button>
+          <button data-solo="centre">Centre</button>
+          <button data-solo="direct">Panned</button>
+          <button data-solo="amb">Ambience</button>
+        </div>
+      </div>
+
+      <hr>
+      <div class="ctl spec">
+        <label><span>Centre focus: higher = only truly centred sound stays in front</span><span id="focusV"></span></label>
+        <input id="focus" type="range" min="5" max="100" value="20">
+      </div>
+      <div class="ctl spec">
+        <label><span>Ambience pickiness: higher = only clearly diffuse sound goes behind</span><span id="ambV"></span></label>
+        <input id="amb" type="range" min="5" max="100" value="20">
+      </div>
+      <div class="ctl spec">
+        <label><span>Keep bass in front below</span><span id="bassV"></span></label>
+        <input id="bass" type="range" min="0" max="300" value="150" step="10">
+      </div>
+      <div class="ctl spec">
+        <label><span>Voice guard: keeps the vocal range (200 Hz–5 kHz) whole and in front</span><span id="voiceV"></span></label>
+        <input id="voice" type="range" min="0" max="100" value="80">
+      </div>
+      <div class="ctl spec">
+        <label><span>Smoothness: higher = fewer watery/crackly artifacts, softer separation</span><span id="smoothV"></span></label>
+        <input id="smooth" type="range" min="0" max="100" value="70">
+      </div>
+      <hr>
+      <div class="ctl">
+        <label><span>Ambience angle (90° = beside you, 180° = behind)</span><span id="angleV"></span></label>
+        <input id="angle" type="range" min="60" max="170" value="125">
+      </div>
+      <div class="ctl">
+        <label><span>Ambience level</span><span id="sideV"></span></label>
+        <input id="side" type="range" min="0" max="200" value="110">
+      </div>
+      <div class="ctl">
+        <label><span>Rear delay (pushes ambience back, keeps voice in front)</span><span id="delayV"></span></label>
+        <input id="delay" type="range" min="0" max="30" value="12">
+      </div>
+      <div class="ctl spec">
+        <label><span>Front width (where panned instruments sit)</span><span id="widthV"></span></label>
+        <input id="width" type="range" min="0" max="60" value="30">
+      </div>
+      <div class="ctl">
+        <label><span>Orbit the ambience (beat-swirl preview)</span><span id="orbitV"></span></label>
+        <input id="orbit" type="range" min="0" max="60" value="0">
+      </div>
+      </div>
+
+      <div id="stemPanel" style="display:none">
+        <div id="livePanel" style="display:none">
+          <div class="status" id="liveStat">Live: not connected.</div>
+          <div class="ctl">
+            <label><span>Live delay (how far behind the music the stems play)</span><span id="liveDelayV"></span></label>
+            <input id="liveDelay" type="range" min="3" max="14" step="0.5" value="8">
+          </div>
+        </div>
+        <div id="stemRows"></div>
+        <div class="note">
+          <b>Stems</b> come from Demucs, a neural network that has learned what a voice, a drum kit and a bass sound like,
+          so it separates by <b>instrument</b> rather than by left/right differences. Each stem keeps its own stereo image:
+          its left channel sits at <i>direction − width</i> and its right at <i>direction + width</i>.
+        </div>
+      </div>
+
+      <div class="note">
+        <b>Basic M/S</b> splits only into "same in both ears" and "different". Anything panned off-centre, and every vocal reverb tail, gets smeared across both.
+        <br><br>
+        <b>Spectral</b> looks at ~2000 frequency slices, about 43 times a second, and asks two questions of each:
+        is it <b>equally loud and in phase</b> in both ears (→ centre)? If not, is it <b>coherent</b>, meaning one instrument panned to a side (→ front left/right),
+        or <b>diffuse</b>, meaning reverb and room (→ behind)? The three parts always add back up to the original.
+      </div>
+    </div>
+  </div>
+</main>
+
+<script type="text/worklet" id="sepWorklet">
+// Spectral 3-way upmix: centre / panned direct / ambience.
+// STFT N=4096, hop=1024, sqrt-Hann analysis + synthesis, overlap-add.
+// Masks are soft, smoothed across frequency and over time to avoid "musical noise" (the watery crackle).
+class Separator extends AudioWorkletProcessor {
+  static get parameterDescriptors() {
+    return [
+      { name: 'focus', defaultValue: 2, minValue: 0.5, maxValue: 10, automationRate: 'k-rate' },
+      { name: 'amb', defaultValue: 2, minValue: 0.5, maxValue: 10, automationRate: 'k-rate' },
+      { name: 'bassHz', defaultValue: 150, minValue: 0, maxValue: 500, automationRate: 'k-rate' },
+      { name: 'voice', defaultValue: 0.6, minValue: 0, maxValue: 1, automationRate: 'k-rate' },
+      { name: 'smooth', defaultValue: 0.6, minValue: 0, maxValue: 1, automationRate: 'k-rate' },
+    ];
+  }
+  constructor() {
+    super();
+    const N = this.N = 4096, hop = this.hop = 1024, B = this.B = N / 2 + 1;
+    this.h = 0;
+    this.inL = new Float32Array(N); this.inR = new Float32Array(N);
+    this.acc = Array.from({ length: 5 }, () => new Float32Array(N));
+    this.q = Array.from({ length: 5 }, () => new Float32Array(hop));
+    this.win = new Float32Array(N);
+    for (let n = 0; n < N; n++) this.win[n] = Math.sqrt(0.5 - 0.5 * Math.cos(2 * Math.PI * n / N));
+    const mk = () => new Float64Array(N);
+    this.re = Array.from({ length: 7 }, mk); this.im = Array.from({ length: 7 }, mk);
+    this.pLL = new Float64Array(B); this.pRR = new Float64Array(B);
+    this.pRe = new Float64Array(B); this.pIm = new Float64Array(B);
+    this.rawC = new Float64Array(B); this.rawD = new Float64Array(B);
+    this.mC = new Float64Array(B); this.mD = new Float64Array(B);
+    this.tmp = new Float64Array(B); this.cum = new Float64Array(B + 1);
+    const bits = Math.log2(N);
+    this.rev = new Uint32Array(N);
+    for (let i = 0; i < N; i++) { let r = 0; for (let b = 0; b < bits; b++) r |= ((i >> b) & 1) << (bits - 1 - b); this.rev[i] = r; }
+    this.cos = new Float64Array(N / 2); this.sin = new Float64Array(N / 2);
+    for (let i = 0; i < N / 2; i++) { this.cos[i] = Math.cos(2 * Math.PI * i / N); this.sin[i] = Math.sin(2 * Math.PI * i / N); }
+    this.eC = 0; this.eD = 0; this.eA = 0; this.frames = 0;
+    this.p = { focus: 2, amb: 2, bassHz: 150, voice: 0.6, smooth: 0.6 };
+  }
+  fft(re, im, inv) {
+    const N = this.N, rev = this.rev;
+    for (let i = 0; i < N; i++) {
+      const j = rev[i];
+      if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+    }
+    for (let size = 2; size <= N; size <<= 1) {
+      const half = size >> 1, step = N / size;
+      for (let i = 0; i < N; i += size) {
+        for (let j = 0; j < half; j++) {
+          const k = j * step, wr = this.cos[k], wi = inv ? this.sin[k] : -this.sin[k];
+          const a = i + j, b = a + half;
+          const tr = re[b] * wr - im[b] * wi, ti = re[b] * wi + im[b] * wr;
+          re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+        }
+      }
+    }
+  }
+  // Average a mask over neighbouring bins; the window grows with frequency (~1/12 octave),
+  // matching how the ear groups frequencies, so the mask can't flicker bin to bin.
+  smoothFreq(m, amount) {
+    if (amount <= 0) return;
+    const B = this.B, cum = this.cum, out = this.tmp;
+    cum[0] = 0;
+    for (let b = 0; b < B; b++) cum[b + 1] = cum[b] + m[b];
+    for (let b = 0; b < B; b++) {
+      const w = Math.max(1, Math.round(b * 0.03 * amount * 2));
+      const lo = Math.max(0, b - w), hi = Math.min(B - 1, b + w);
+      out[b] = (cum[hi + 1] - cum[lo]) / (hi - lo + 1);
+    }
+    m.set(out);
+  }
+  frame() {
+    const N = this.N, B = this.B, w = this.win;
+    const [reL, reR, reC, reDL, reDR, reAL, reAR] = this.re, [imL, imR, imC, imDL, imDR, imAL, imAR] = this.im;
+    for (let n = 0; n < N; n++) { reL[n] = this.inL[n] * w[n]; imL[n] = 0; reR[n] = this.inR[n] * w[n]; imR[n] = 0; }
+    this.fft(reL, imL, false); this.fft(reR, imR, false);
+
+    const sm = this.p.smooth;
+    const a = 0.75 + 0.2 * sm, b1 = 1 - a;           // statistics smoothing (~70–250 ms)
+    const kC = this.p.focus, kA = this.p.amb, guard = this.p.voice;
+    const binHz = sampleRate / N, bassBin = this.p.bassHz / binHz;
+    const vLo = 200 / binHz, vHi = 5000 / binHz;
+
+    // 1) per-bin raw masks from smoothed statistics
+    for (let b = 0; b < B; b++) {
+      const lr = reL[b], li = imL[b], rr = reR[b], ri = imR[b];
+      this.pLL[b] = a * this.pLL[b] + b1 * (lr * lr + li * li);
+      this.pRR[b] = a * this.pRR[b] + b1 * (rr * rr + ri * ri);
+      this.pRe[b] = a * this.pRe[b] + b1 * (lr * rr + li * ri);
+      this.pIm[b] = a * this.pIm[b] + b1 * (li * rr - lr * ri);
+      const sLL = this.pLL[b], sRR = this.pRR[b], sRe = this.pRe[b], sIm = this.pIm[b];
+      const sim = Math.min(1, 2 * Math.max(sRe, 0) / (sLL + sRR + 1e-12));
+      // Voice guard: inside the vocal range, a softer exponent pulls "mostly centred" bins fully to the centre
+      const inVoice = b >= vLo && b <= vHi;
+      const k = inVoice ? kC * (1 - 0.75 * guard) : kC;
+      this.rawC[b] = b < bassBin ? 1 : Math.pow(sim, k);
+      const coh = Math.min(1, (sRe * sRe + sIm * sIm) / (sLL * sRR + 1e-12));
+      this.rawD[b] = Math.pow(coh, kA);
+    }
+    // 2) smooth across frequency, then over time
+    this.smoothFreq(this.rawC, sm); this.smoothFreq(this.rawD, sm);
+    const tA = 0.3 * sm, tR = 0.75 * sm;   // rise fast, fall slower: no pumping on held notes
+    for (let b = 0; b < B; b++) {
+      const c = this.rawC[b], d = this.rawD[b];
+      this.mC[b] = c > this.mC[b] ? tA * this.mC[b] + (1 - tA) * c : tR * this.mC[b] + (1 - tR) * c;
+      this.mD[b] = d > this.mD[b] ? tA * this.mD[b] + (1 - tA) * d : tR * this.mD[b] + (1 - tR) * d;
+      if (b < bassBin) this.mC[b] = 1;
+    }
+
+    // 3) apply: C + DL + AL = L and C + DR + AR = R, exactly
+    const outs = [[reC, imC], [reDL, imDL], [reDR, imDR], [reAL, imAL], [reAR, imAR]];
+    for (let b = 0; b < B; b++) {
+      const lr = reL[b], li = imL[b], rr = reR[b], ri = imR[b];
+      const mC = this.mC[b], mD = b < bassBin ? 1 : this.mD[b];
+      const Cr = mC * 0.5 * (lr + rr), Ci = mC * 0.5 * (li + ri);
+      const l1r = lr - Cr, l1i = li - Ci, r1r = rr - Cr, r1i = ri - Ci;
+      const DLr = mD * l1r, DLi = mD * l1i, DRr = mD * r1r, DRi = mD * r1i;
+      const vals = [Cr, Ci, DLr, DLi, DRr, DRi, l1r - DLr, l1i - DLi, r1r - DRr, r1i - DRi];
+      for (let o = 0; o < 5; o++) {
+        const [re, im] = outs[o], vr = vals[2 * o], vi = vals[2 * o + 1];
+        re[b] = vr; im[b] = vi;
+        if (b > 0 && b < N / 2) { re[N - b] = vr; im[N - b] = -vi; }
+      }
+      this.eC += 2 * (Cr * Cr + Ci * Ci);
+      this.eD += DLr * DLr + DLi * DLi + DRr * DRr + DRi * DRi;
+      this.eA += vals[6] ** 2 + vals[7] ** 2 + vals[8] ** 2 + vals[9] ** 2;
+    }
+    const g = 0.5 / N;   // Hann at 75% overlap sums to 2; inverse FFT scale 1/N
+    for (let o = 0; o < 5; o++) {
+      const [re, im] = outs[o];
+      this.fft(re, im, true);
+      const acc = this.acc[o];
+      for (let n = 0; n < N; n++) acc[n] += re[n] * w[n] * g;
+    }
+    if (++this.frames % 6 === 0) {
+      this.port.postMessage({ c: this.eC, d: this.eD, a: this.eA });
+      this.eC = this.eD = this.eA = 0;
+    }
+  }
+  process(inputs, outputs, params) {
+    const P = this.p;
+    P.focus = params.focus[0]; P.amb = params.amb[0]; P.bassHz = params.bassHz[0];
+    P.voice = params.voice[0]; P.smooth = params.smooth[0];
+    const inp = inputs[0] || [], L = inp[0], R = inp[1] || inp[0];
+    const len = outputs[0][0].length, N = this.N, hop = this.hop;
+    for (let i = 0; i < len; i++) {
+      const idx = N - hop + this.h;
+      this.inL[idx] = L ? L[i] : 0; this.inR[idx] = R ? R[i] : 0;
+      for (let o = 0; o < 5; o++) outputs[o][0][i] = this.q[o][this.h];
+      if (++this.h === hop) {
+        this.frame();
+        for (let o = 0; o < 5; o++) {
+          this.q[o].set(this.acc[o].subarray(0, hop));
+          this.acc[o].copyWithin(0, hop); this.acc[o].fill(0, N - hop);
+        }
+        this.inL.copyWithin(0, hop); this.inR.copyWithin(0, hop);
+        this.h = 0;
+      }
+    }
+    return true;
+  }
+}
+registerProcessor('separator', Separator);
+
+// Streams the stereo input to the main thread in 4096-frame blocks (for the live htdemucs server).
+class Tap extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.N = 4096; this.buf = new Float32Array(this.N * 2); this.n = 0; this.on = false; this.first = true;
+    this.port.onmessage = (e) => { this.on = e.data.on; this.n = 0; this.first = true; };
+  }
+  process(inputs) {
+    if (!this.on) return true;
+    const inp = inputs[0] || [], L = inp[0], R = inp[1] || inp[0];
+    if (this.first) { this.port.postMessage({ frame: currentFrame }); this.first = false; }
+    for (let k = 0; k < 128; k++) {
+      this.buf[2 * this.n] = L ? L[k] : 0; this.buf[2 * this.n + 1] = R ? R[k] : 0;
+      if (++this.n === this.N) { this.port.postMessage({ buf: this.buf.slice(0) }); this.n = 0; }
+    }
+    return true;
+  }
+}
+registerProcessor('tap', Tap);
+
+// Sample-exact playback of live stems. Chunks are written into a ring buffer at their absolute sample
+// position; playback reads one continuous stream, so chunk joins have no gaps or overlaps (no clicks).
+// Outputs: 4 stereo stems in the order drums, bass, other, vocals.
+class StemPlayer extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.size = 44100 * 24;                       // 24 s ring: covers delay (max 14 s) + one chunk
+    this.ring = Array.from({ length: 8 }, () => new Float32Array(this.size));
+    this.origin = null;                            // context frame where source sample 0 plays
+    this.port.onmessage = (e) => {
+      const m = e.data;
+      if (m.type === 'reset') { for (const r of this.ring) r.fill(0); this.origin = m.firstFrame + m.delay; }
+      else if (m.type === 'stop') { for (const r of this.ring) r.fill(0); this.origin = null; }
+      else if (m.type === 'delay') { if (this.origin !== null) this.origin = m.firstFrame + m.delay; }
+      else if (m.type === 'chunk') {
+        const n = m.n, f = m.data;
+        for (let ch = 0; ch < 8; ch++) {
+          const r = this.ring[ch], src = f.subarray(ch * n, (ch + 1) * n);
+          let pos = m.start % this.size;
+          const first = Math.min(n, this.size - pos);
+          r.set(src.subarray(0, first), pos);
+          if (first < n) r.set(src.subarray(first), 0);
+        }
+      }
+    };
+  }
+  process(inputs, outputs) {
+    if (this.origin === null) return true;
+    const len = outputs[0][0].length;
+    for (let i = 0; i < len; i++) {
+      const p = currentFrame + i - this.origin;
+      if (p < 0) continue;
+      const idx = p % this.size;
+      for (let s = 0; s < 4; s++) {
+        for (let c = 0; c < 2; c++) {
+          const r = this.ring[s * 2 + c];
+          outputs[s][c][i] = r[idx]; r[idx] = 0;     // consume, so stale audio never replays
+        }
+      }
+    }
+    return true;
+  }
+}
+registerProcessor('stemPlayer', StemPlayer);
+</script>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let ctx, buffer, source, playing = false, nodes = null, ready = null, hasSpectral = true;
+let mode = 'spatial', method = 'spectral', solo = 'all';
+const STFT_N = 4096;
+const STEM_DEFS = [
+  { key: 'vocals', label: 'Vocals', color: '#ffb547', angle: 0, spread: 12 },
+  { key: 'drums', label: 'Drums', color: '#ff6b8a', angle: 0, spread: 60 },
+  { key: 'bass', label: 'Bass', color: '#b48cff', angle: 0, spread: 0 },
+  { key: 'other', label: 'Other (guitars, keys, pads)', color: '#5ec8ff', angle: 0, spread: 125 },
+];
+let stems = {};          // key -> AudioBuffer (all padded to the same length)
+let sources = [];
+const stemState = {};
+for (const d of STEM_DEFS) stemState[d.key] = { angle: d.angle, spread: d.spread, level: 100, solo: false, mute: false };
+const hasStems = () => Object.keys(stems).length > 0;
+const LIVE_URL = 'ws://127.0.0.1:8765';
+let ws = null, liveOrder = null, liveInfo = null, liveFirstTime = null, liveFirstFrame = null, liveSources = [];
+const PLAYER_ORDER = ['drums', 'bass', 'other', 'vocals'];
+let liveStats = { chunks: 0, late: 0, ms: 0 };
+
+function ensureCtx() {
+  if (!ready) ready = (async () => {
+    ctx = new AudioContext({ sampleRate: 44100 });   // htdemucs works at 44.1 kHz
+    try {
+      const code = $('sepWorklet').textContent;
+      const url = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+      await ctx.audioWorklet.addModule(url);
+    } catch (err) {
+      // No AudioWorklet (e.g. page opened from a non-secure origin): fall back to Basic M/S only.
+      hasSpectral = false;
+      method = 'basic';
+      for (const x of $('method').querySelectorAll('button')) {
+        x.classList.toggle('on', x.dataset.method === 'basic');
+        if (x.dataset.method === 'spectral') x.disabled = true;
+      }
+      updateLabels();
+      console.warn('Spectral mode unavailable:', err);
+    }
+    buildGraph();
+  })();
+  return ready;
+}
+
+function makePanner() {
+  const p = ctx.createPanner();
+  p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 1; p.rolloffFactor = 1;
+  return p;
+}
+const gain = (v = 1) => { const g = ctx.createGain(); g.gain.value = v; return g; };
+const mono = (n) => { n.channelCount = 1; n.channelCountMode = 'explicit'; n.channelInterpretation = 'speakers'; return n; };
+
+function buildGraph() {
+  const input = gain();
+  // The spectral path has STFT_N samples of latency; delay the other paths to match so A/B stays in time.
+  const align = ctx.createDelay(1); align.delayTime.value = STFT_N / ctx.sampleRate;
+  input.connect(align);
+
+  // ---- Basic M/S ----
+  const split = ctx.createChannelSplitter(2);
+  align.connect(split);
+  const mid = mono(gain()), side = mono(gain()), sideInv = mono(gain(-1));
+  const l2m = gain(0.5), r2m = gain(0.5), l2s = gain(0.5), r2s = gain(-0.5);
+  split.connect(l2m, 0); split.connect(r2m, 1); split.connect(l2s, 0); split.connect(r2s, 1);
+  l2m.connect(mid); r2m.connect(mid); l2s.connect(side); r2s.connect(side); side.connect(sideInv);
+  const basic = gain(0), basicSideGate = gain(0), basicSideInvGate = gain(0);
+
+  // ---- Spectral ----
+  let sep = null;
+  const specGate = [gain(0), gain(0), gain(0), gain(0), gain(0)];
+  if (hasSpectral) {
+    sep = new AudioWorkletNode(ctx, 'separator', {
+      numberOfInputs: 1, numberOfOutputs: 5, outputChannelCount: [1, 1, 1, 1, 1],
+      channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'speakers',
+    });
+    input.connect(sep);
+    sep.port.onmessage = (e) => showSplit(e.data);
+    for (let i = 0; i < 5; i++) sep.connect(specGate[i], i);
+  }
+  let tap = null;
+  if (hasSpectral) {
+    tap = new AudioWorkletNode(ctx, 'tap', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 2, channelCountMode: 'explicit' });
+    input.connect(tap);
+    tap.port.onmessage = onTap;
+  }
+
+  // ---- Buses ----
+  const centreBus = mono(gain()), dlBus = mono(gain()), drBus = mono(gain()), alBus = mono(gain()), arBus = mono(gain());
+  mid.connect(basic).connect(centreBus);
+  side.connect(basicSideGate).connect(alBus);
+  sideInv.connect(basicSideInvGate).connect(arBus);
+  specGate[0].connect(centreBus); specGate[1].connect(dlBus); specGate[2].connect(drBus);
+  specGate[3].connect(alBus); specGate[4].connect(arBus);
+
+  const cLvl = gain(), dLvl = gain(), aLvlL = gain(), aLvlR = gain();
+  const rearDelL = ctx.createDelay(0.1), rearDelR = ctx.createDelay(0.1);
+  const pC = makePanner(), pDL = makePanner(), pDR = makePanner(), pAL = makePanner(), pAR = makePanner();
+  centreBus.connect(cLvl).connect(pC);
+  const dLvlR = gain();
+  dlBus.connect(dLvl).connect(pDL);
+  drBus.connect(dLvlR).connect(pDR);
+  alBus.connect(rearDelL).connect(aLvlL).connect(pAL);
+  arBus.connect(rearDelR).connect(aLvlR).connect(pAR);
+
+  const spatialOut = gain(0), originalOut = gain(0);
+  for (const p of [pC, pDL, pDR, pAL, pAR]) p.connect(spatialOut);
+
+  // ---- Stems (Demucs): each stem's L and R become two placed sources ----
+  const stemsGate = gain(0);
+  stemsGate.connect(spatialOut);
+  const stem = {};
+  for (const d of STEM_DEFS) {
+    const inG = gain(), lvl = gain(), dly = ctx.createDelay(1), sp = ctx.createChannelSplitter(2);
+    dly.delayTime.value = STFT_N / ctx.sampleRate;   // keep in time with the other paths
+    const pL = makePanner(), pR = makePanner();
+    inG.connect(dly).connect(lvl).connect(sp);
+    sp.connect(pL, 0); sp.connect(pR, 1);
+    pL.connect(stemsGate); pR.connect(stemsGate);
+    stem[d.key] = { inG, lvl, pL, pR };
+  }
+  align.connect(originalOut);
+  let player = null;
+  if (hasSpectral) {
+    player = new AudioWorkletNode(ctx, 'stemPlayer', { numberOfInputs: 0, numberOfOutputs: 4, outputChannelCount: [2, 2, 2, 2] });
+    PLAYER_ORDER.forEach((k, i) => player.connect(stem[k].inG, i));
+  }
+  // Output stage. Songs (and Demucs stems added back up) peak at or above full scale, and the HRTF panners
+  // can add a little more. A compressor here pumped and distorted the voice, so instead: fixed headroom,
+  // then a soft clipper that is perfectly clean below 0.8 and only rounds off the rare peaks above it.
+  const pre = gain(0.6);   // -4.4 dB, applied to every path so A/B stays fair
+  const clip = ctx.createWaveShaper();
+  const K = 4096, curve = new Float32Array(K);
+  for (let i = 0; i < K; i++) {
+    const x = (i / (K - 1)) * 4 - 2, a = Math.abs(x);
+    curve[i] = a < 0.8 ? x : Math.sign(x) * (0.8 + 0.2 * Math.tanh((a - 0.8) / 0.2));
+  }
+  clip.curve = curve; clip.oversample = '4x';
+  spatialOut.connect(pre); originalOut.connect(pre);
+  pre.connect(clip).connect(ctx.destination);
+
+  nodes = { input, sep, basic, basicSideGate, basicSideInvGate, specGate, cLvl, dLvl, dLvlR, aLvlL, aLvlR,
+            rearDelL, rearDelR, pC, pDL, pDR, pAL, pAR, spatialOut, originalOut, stemsGate, stem, tap, player };
+  applyAll();
+}
+
+function setPos(p, deg, r) {
+  const a = deg * Math.PI / 180, t = ctx.currentTime;   // 0° = ahead, + = right
+  p.positionX.setTargetAtTime(Math.sin(a) * r, t, 0.03);
+  p.positionY.setTargetAtTime(0, t, 0.03);
+  p.positionZ.setTargetAtTime(-Math.cos(a) * r, t, 0.03);
+}
+
+let orbitPhase = 0;
+function ambAngles() {
+  const base = +$('angle').value, wob = +$('orbit').value * Math.sin(orbitPhase);
+  return { left: -base + wob, right: base + wob };
+}
+const set = (param, v) => param.setTargetAtTime(v, ctx.currentTime, 0.02);
+
+function applyAll() {
+  if (!nodes) return;
+  const spec = method === 'spectral', basicOn = method === 'basic', st = method === 'stems';
+  const ambAmt = +$('side').value / 100;
+  const on = (k) => (solo === 'all' || solo === k) ? 1 : 0;
+
+  // method gates
+  set(nodes.basic.gain, basicOn ? 1 : 0);
+  set(nodes.basicSideGate.gain, basicOn ? 1 : 0);
+  set(nodes.basicSideInvGate.gain, basicOn ? 1 : 0);
+  for (const g of nodes.specGate) set(g.gain, spec ? 1 : 0);
+  set(nodes.stemsGate.gain, st || method === 'live' ? 1 : 0);
+  const anySolo = Object.values(stemState).some((x) => x.solo);
+  for (const d of STEM_DEFS) {
+    const n = nodes.stem[d.key], x = stemState[d.key];
+    const heard = !x.mute && (!anySolo || x.solo);
+    set(n.lvl.gain, heard ? x.level / 100 : 0);
+    setPos(n.pL, x.angle - x.spread, 1); setPos(n.pR, x.angle + x.spread, 1);
+  }
+
+  // levels / solo (basic M/S has no "panned" part: centre = Mid, ambience = Side)
+  set(nodes.cLvl.gain, on('centre'));
+  set(nodes.dLvl.gain, on('direct')); set(nodes.dLvlR.gain, on('direct'));
+  set(nodes.aLvlL.gain, ambAmt * on('amb')); set(nodes.aLvlR.gain, ambAmt * on('amb'));
+  set(nodes.spatialOut.gain, mode === 'spatial' ? 1 : 0);
+  set(nodes.originalOut.gain, mode === 'original' ? 1 : 0);
+
+  const d = +$('delay').value / 1000;
+  set(nodes.rearDelL.delayTime, d); set(nodes.rearDelR.delayTime, d);
+
+  if (nodes.sep) {
+    const P = nodes.sep.parameters;
+    set(P.get('focus'), +$('focus').value / 10);
+    set(P.get('amb'), +$('amb').value / 10);
+    set(P.get('bassHz'), +$('bass').value);
+    set(P.get('voice'), +$('voice').value / 100);
+    set(P.get('smooth'), +$('smooth').value / 100);
+  }
+
+  const { left, right } = ambAngles(), wd = +$('width').value;
+  setPos(nodes.pC, 0, 1);
+  setPos(nodes.pDL, -wd, 1); setPos(nodes.pDR, wd, 1);
+  setPos(nodes.pAL, left, 1); setPos(nodes.pAR, right, 1);
+}
+
+function updateLabels() {
+  $('focusV').textContent = (+$('focus').value / 10).toFixed(1);
+  $('ambV').textContent = (+$('amb').value / 10).toFixed(1);
+  $('voiceV').textContent = $('voice').value + '%';
+  $('smoothV').textContent = $('smooth').value + '%';
+  $('bassV').textContent = +$('bass').value ? $('bass').value + ' Hz' : 'off';
+  $('angleV').textContent = $('angle').value + '°';
+  $('sideV').textContent = $('side').value + '%';
+  $('delayV').textContent = $('delay').value + ' ms';
+  $('widthV').textContent = '±' + $('width').value + '°';
+  $('orbitV').textContent = +$('orbit').value ? '±' + $('orbit').value + '°' : 'off';
+  for (const el of document.querySelectorAll('.ctl.spec')) el.classList.toggle('off', method !== 'spectral');
+  $('meter').style.opacity = method === 'spectral' ? 1 : 0.3;
+  const st = method === 'stems' || method === 'live';
+  $('classicPanel').style.display = st ? 'none' : '';
+  $('stemPanel').style.display = st ? '' : 'none';
+  $('livePanel').style.display = method === 'live' ? '' : 'none';
+  $('liveDelayV').textContent = (+$('liveDelay').value).toFixed(1) + ' s';
+}
+
+function setMethod(m) {
+  method = m; buildStemRows();
+  for (const x of $('method').querySelectorAll('button')) x.classList.toggle('on', x.dataset.method === m);
+  updateLabels(); applyAll();
+}
+
+function buildStemRows() {
+  const box = $('stemRows'); box.innerHTML = '';
+  for (const d of STEM_DEFS) {
+    if (!stems[d.key] && method !== 'live') continue;
+    const x = stemState[d.key];
+    const row = document.createElement('div'); row.className = 'stem';
+    row.innerHTML = `
+      <div class="stemHead"><span class="sw" style="background:${d.color}"></span><b>${d.label}</b><span class="sp"></span>
+        <button data-t="solo">Solo</button><button data-t="mute">Mute</button></div>
+      <div class="ctl"><label><span>Direction (0° = front, ±180° = behind)</span><span data-v="angle"></span></label>
+        <input data-p="angle" type="range" min="-180" max="180" value="${x.angle}"></div>
+      <div class="ctl"><label><span>Width (how far its left/right spread around that point)</span><span data-v="spread"></span></label>
+        <input data-p="spread" type="range" min="0" max="180" value="${x.spread}"></div>
+      <div class="ctl"><label><span>Level</span><span data-v="level"></span></label>
+        <input data-p="level" type="range" min="0" max="150" value="${x.level}"></div>`;
+    const refresh = () => {
+      row.querySelector('[data-v=angle]').textContent = x.angle + '°';
+      row.querySelector('[data-v=spread]').textContent = '±' + x.spread + '°';
+      row.querySelector('[data-v=level]').textContent = x.level + '%';
+      row.querySelector('[data-t=solo]').classList.toggle('on', x.solo);
+      row.querySelector('[data-t=mute]').classList.toggle('on', x.mute);
+    };
+    for (const inp of row.querySelectorAll('input')) inp.addEventListener('input', () => { x[inp.dataset.p] = +inp.value; refresh(); applyAll(); });
+    for (const b of row.querySelectorAll('button')) b.addEventListener('click', () => { x[b.dataset.t] = !x[b.dataset.t]; refresh(); applyAll(); });
+    refresh();
+    box.appendChild(row);
+  }
+}
+
+function clearStems() {
+  stems = {};
+  $('stemsBtn').disabled = true;
+  if (method === 'stems') setMethod(hasSpectral ? 'spectral' : 'basic');
+}
+
+async function loadStems(files) {
+  const found = {};
+  for (const f of files) {
+    const m = f.name.toLowerCase().match(/(vocals|drums|bass|other)/);
+    if (m) found[m[1]] = f;
+  }
+  const keys = Object.keys(found);
+  if (keys.length < 2) {
+    $('status').textContent = 'Pick the stem files Demucs made (vocals, drums, bass, other), at least two of them.';
+    return;
+  }
+  $('status').textContent = 'Decoding ' + keys.length + ' stems…';
+  try {
+    await ensureCtx();
+    const dec = {};
+    for (const k of keys) dec[k] = await ctx.decodeAudioData(await found[k].arrayBuffer());
+    const len = Math.max(...keys.map((k) => dec[k].length)), sr = ctx.sampleRate;
+    const mix = ctx.createBuffer(2, len, sr), out = {};
+    for (const k of keys) {
+      const b = ctx.createBuffer(2, len, sr);
+      for (let c = 0; c < 2; c++) {
+        const src = dec[k].getChannelData(Math.min(c, dec[k].numberOfChannels - 1));
+        b.getChannelData(c).set(src);
+        const m = mix.getChannelData(c);
+        for (let i = 0; i < src.length; i++) m[i] += src[i];
+      }
+      out[k] = b;
+    }
+    stop();
+    stems = out; buffer = mix;
+    buildStemRows();
+    $('stemsBtn').disabled = false;
+    setMethod('stems');
+    $('status').textContent = 'Stems: ' + STEM_DEFS.filter((d) => out[d.key]).map((d) => d.key).join(', ') + ' · ' + mix.duration.toFixed(0) + ' s. Compare with Spectral on the same song.';
+    $('play').disabled = false;
+  } catch (err) {
+    $('status').textContent = 'Could not decode the stems (' + (err && err.message || err) + ').';
+  }
+}
+
+function showSplit({ c, d, a }) {
+  const t = c + d + a; if (t < 1e-9) return;
+  const pc = c / t * 100, pd = d / t * 100, pa = a / t * 100;
+  $('bC').style.width = pc + '%'; $('bD').style.width = pd + '%'; $('bA').style.width = pa + '%';
+  $('tC').textContent = 'centre ' + pc.toFixed(0) + '%';
+  $('tD').textContent = 'panned ' + pd.toFixed(0) + '%';
+  $('tA').textContent = 'ambience ' + pa.toFixed(0) + '%';
+}
+
+for (const id of ['focus', 'amb', 'bass', 'voice', 'smooth', 'angle', 'side', 'delay', 'width', 'orbit']) {
+  $(id).addEventListener('input', () => { updateLabels(); applyAll(); });
+}
+function segment(groupId, attr, setter) {
+  $(groupId).addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    for (const x of $(groupId).querySelectorAll('button')) x.classList.toggle('on', x === b);
+    setter(b.dataset[attr]); updateLabels(); applyAll();
+  });
+}
+segment('mode', 'mode', (v) => mode = v);
+segment('method', 'method', (v) => { if (playing) stop(); method = v; buildStemRows(); if (v === 'live') checkLive(); });
+$('liveDelay').addEventListener('input', () => {
+  updateLabels();
+  if (playing && method === 'live' && liveFirstFrame !== null) nodes.player.port.postMessage({ type: 'delay', firstFrame: liveFirstFrame, delay: delayFrames() });
+});
+segment('solo', 'solo', (v) => solo = v);
+updateLabels();
+
+// ---------- sources ----------
+async function loadFile(f) {
+  if (!f) return;
+  $('status').textContent = 'Decoding ' + f.name + '…';
+  try {
+    await ensureCtx();
+    const data = await f.arrayBuffer();
+    buffer = await ctx.decodeAudioData(data);
+    stop(); clearStems();
+    $('status').textContent = f.name + ' · ' + buffer.numberOfChannels + ' ch · ' + buffer.sampleRate + ' Hz · ' + buffer.duration.toFixed(0) + ' s' +
+      (buffer.numberOfChannels < 2 ? ' · mono file: everything will land in the centre' : '') +
+      (hasSpectral ? '' : ' · Spectral needs Chrome/Safari opened directly or via localhost');
+    $('play').disabled = false;
+  } catch (err) {
+    $('status').textContent = 'Could not decode ' + f.name + ' in this browser (' + (err && err.message || err) + '). Try Chrome, or convert to WAV.';
+  }
+}
+$('file').addEventListener('change', (e) => { loadFile(e.target.files[0]); e.target.value = ''; });
+window.addEventListener('dragover', (e) => { e.preventDefault(); document.body.style.outline = '2px dashed #5ec8ff'; });
+window.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.style.outline = ''; });
+window.addEventListener('drop', (e) => {
+  e.preventDefault(); document.body.style.outline = '';
+  const files = [...e.dataTransfer.files];
+  if (files.length > 1) loadStems(files); else loadFile(files[0]);
+});
+$('stemFiles').addEventListener('change', (e) => { loadStems([...e.target.files]); e.target.value = ''; });
+
+$('demo').addEventListener('click', async () => {
+  await ensureCtx();
+  $('status').textContent = 'Rendering demo…';
+  buffer = await renderDemo();
+  stop(); clearStems();
+  $('status').textContent = 'Demo loop: centre kick + bass, hats panned, pads with echo.';
+  $('play').disabled = false;
+});
+
+async function renderDemo() {
+  const sr = 44100, bpm = 100, beat = 60 / bpm, bars = 4, len = beat * 4 * bars;
+  const oc = new OfflineAudioContext(2, Math.ceil(sr * len), sr);
+  const master = oc.createGain(); master.gain.value = 0.8; master.connect(oc.destination);
+  const panTo = (v) => { const p = oc.createStereoPanner(); p.pan.value = v; p.connect(master); return p; };
+  const centre = panTo(0);
+
+  // ping-pong echo = diffuse-ish ambience
+  const dl = oc.createDelay(1), dr = oc.createDelay(1); dl.delayTime.value = beat * 0.75; dr.delayTime.value = beat * 0.5;
+  const fb = oc.createGain(); fb.gain.value = 0.45;
+  const merger = oc.createChannelMerger(2); merger.connect(master);
+  const echoIn = oc.createGain(); echoIn.gain.value = 0.5;
+  echoIn.connect(dl); dl.connect(merger, 0, 0); dl.connect(dr); dr.connect(merger, 0, 1); dr.connect(fb).connect(dl);
+
+  for (let i = 0; i < 4 * bars; i++) {
+    const t = i * beat;
+    const o = oc.createOscillator(), g = oc.createGain();
+    o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.15);
+    g.gain.setValueAtTime(1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+    o.connect(g).connect(centre); o.start(t); o.stop(t + 0.4);
+    const notes = [55, 55, 65.4, 49];
+    const b = oc.createOscillator(), bg = oc.createGain(), lp = oc.createBiquadFilter();
+    b.type = 'sawtooth'; b.frequency.value = notes[Math.floor(i / 4) % 4]; lp.frequency.value = 300;
+    bg.gain.setValueAtTime(0.25, t + beat / 2); bg.gain.exponentialRampToValueAtTime(0.001, t + beat * 0.95);
+    b.connect(lp).connect(bg).connect(centre); b.start(t + beat / 2); b.stop(t + beat);
+    // a centre "voice" blip on beats 2 and 4, fed into the echo
+    if (i % 2 === 1) {
+      const v = oc.createOscillator(), vg = oc.createGain();
+      v.type = 'square'; v.frequency.value = [440, 494, 523, 392][Math.floor(i / 4) % 4];
+      const vlp = oc.createBiquadFilter(); vlp.frequency.value = 2200;
+      vg.gain.setValueAtTime(0.12, t); vg.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+      v.connect(vlp).connect(vg); vg.connect(centre); vg.connect(echoIn); v.start(t); v.stop(t + 0.3);
+    }
+  }
+  const noise = oc.createBuffer(1, sr * 0.1, sr);
+  const nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  for (let i = 0; i < 16 * bars; i++) {
+    const t = i * beat / 4;
+    const s = oc.createBufferSource(); s.buffer = noise;
+    const hp = oc.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7000;
+    const g = oc.createGain(); g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+    s.connect(hp).connect(g).connect(panTo(i % 2 ? 0.8 : -0.8)); s.start(t);
+  }
+  const chords = [[220, 277, 330], [220, 262, 330], [262, 330, 392], [196, 247, 294]];
+  for (let bar = 0; bar < bars; bar++) {
+    const t = bar * beat * 4;
+    chords[bar].forEach((f, k) => {
+      for (const [pan, det] of [[-1, -9], [1, 9]]) {
+        const o = oc.createOscillator(), g = oc.createGain();
+        o.type = 'triangle'; o.frequency.value = f * (k === 1 && pan > 0 ? 1.5 : 1); o.detune.value = det;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.045, t + 0.4); g.gain.linearRampToValueAtTime(0, t + beat * 4);
+        o.connect(g).connect(panTo(pan)); o.start(t); o.stop(t + beat * 4);
+      }
+    });
+  }
+  return oc.startRendering();
+}
+
+async function start() {
+  await ensureCtx(); await ctx.resume();
+  const live = method === 'live';
+  if (live) {
+    try { await liveConnect(); } catch (err) { $('liveStat').textContent = err.message; return; }
+    ws.send(JSON.stringify({ type: 'reset' }));
+    liveFirstTime = null; liveStats = { chunks: 0, late: 0, ms: 0 };
+    $('liveStat').textContent = 'Live: streaming… first stems in about ' + (+$('liveDelay').value).toFixed(1) + ' s';
+    nodes.tap.port.postMessage({ on: true });
+  }
+  const t0 = ctx.currentTime + 0.06;   // start everything on the same sample
+  const play = (buf, dest) => {
+    const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true;
+    s.connect(dest); s.start(t0); sources.push(s);
+  };
+  play(buffer, nodes.input);
+  if (!live) for (const k of Object.keys(stems)) play(stems[k], nodes.stem[k].inG);
+  playing = true; $('play').textContent = 'Stop';
+}
+function stop() {
+  for (const s of sources) { try { s.stop(); } catch {} s.disconnect(); }
+  sources = [];
+  if (nodes && nodes.tap) nodes.tap.port.postMessage({ on: false });
+  for (const s of liveSources) { try { s.stop(); } catch {} s.disconnect(); }
+  liveSources = [];
+  if (nodes && nodes.player) nodes.player.port.postMessage({ type: 'stop' });
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'reset' }));
+  playing = false; $('play').textContent = 'Play';
+}
+$('play').addEventListener('click', () => playing ? stop() : start());
+
+// ---------- live htdemucs ----------
+function liveConnect() {
+  if (ws && ws.readyState === 1 && liveInfo) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const sock = new WebSocket(LIVE_URL);
+    sock.binaryType = 'arraybuffer';
+    let ok = false;
+    sock.onmessage = (e) => {
+      if (typeof e.data === 'string') {
+        const m = JSON.parse(e.data);
+        if (m.type === 'ready') { liveInfo = m; liveOrder = m.sources; ok = true; ws = sock; resolve(); }
+        else if (m.type === 'stat') { liveStats.ms = m.ms; showLiveStat(); }
+      } else onLiveChunk(e.data);
+    };
+    sock.onerror = () => { if (!ok) reject(new Error('Live: cannot reach the stem server at ' + LIVE_URL + '. Is live_server.py running? (Brave: turn Shields off for this page.)')); };
+    setTimeout(() => { if (!ok) { try { sock.close(); } catch {} reject(new Error('Live: the stem server did not answer within 5 s.')); } }, 5000);
+    sock.onclose = () => { if (ws === sock) { ws = null; liveInfo = null; if (method === 'live') $('liveStat').textContent = 'Live: disconnected.'; } };
+  });
+}
+
+async function checkLive() {
+  $('liveStat').textContent = 'Live: connecting to the stem server…';
+  try {
+    await ensureCtx();
+    await liveConnect();
+    $('liveStat').textContent = `Live: connected (htdemucs on ${liveInfo.device}). Press Play; stems start about ${(+$('liveDelay').value).toFixed(1)} s later.`;
+  } catch (err) { $('liveStat').textContent = err.message; }
+}
+
+const delayFrames = () => Math.round(+$('liveDelay').value * ctx.sampleRate);
+
+function onTap(e) {
+  if (e.data.frame !== undefined) {
+    liveFirstFrame = e.data.frame; liveFirstTime = e.data.frame / ctx.sampleRate;
+    nodes.player.port.postMessage({ type: 'reset', firstFrame: liveFirstFrame, delay: delayFrames() });
+    return;
+  }
+  if (ws && ws.readyState === 1) ws.send(e.data.buf.buffer);
+}
+
+function onLiveChunk(data) {
+  if (!playing || liveFirstTime === null || !liveOrder) return;
+  const [start, n] = new Int32Array(data, 0, 2), f = new Float32Array(data, 8);
+  let when = liveFirstTime + start / ctx.sampleRate + +$('liveDelay').value;
+  if (when < ctx.currentTime + 0.05) {
+    // Adaptive buffer: grow the delay just enough (in 0.5 s steps) to play this chunk, instead of dropping it.
+    liveStats.late++;
+    const need = ctx.currentTime + 0.25 - (liveFirstTime + start / ctx.sampleRate);
+    const d = Math.min(14, Math.ceil(need * 2) / 2);
+    $('liveDelay').value = d; updateLabels();
+    nodes.player.port.postMessage({ type: 'delay', firstFrame: liveFirstFrame, delay: delayFrames() });
+    when = liveFirstTime + start / ctx.sampleRate + d;
+    if (when < ctx.currentTime + 0.05) { showLiveStat(); return; }
+  }
+  // Reorder the server's stems into the player's fixed order, then hand the chunk to the sample-exact player.
+  const out = new Float32Array(8 * n);
+  PLAYER_ORDER.forEach((key, pi) => {
+    const si = liveOrder.indexOf(key);
+    for (let c = 0; c < 2; c++) out.set(f.subarray((si * 2 + c) * n, (si * 2 + c + 1) * n), (pi * 2 + c) * n);
+  });
+  nodes.player.port.postMessage({ type: 'chunk', start, n, data: out }, [out.buffer]);
+  liveStats.chunks++; showLiveStat();
+}
+
+function showLiveStat() {
+  if (!liveInfo) return;
+  const hop = liveInfo.hop / liveInfo.sr, rt = liveStats.ms ? (hop * 1000 / liveStats.ms).toFixed(1) + '× real time' : '…';
+  $('liveStat').textContent = `Live: htdemucs on ${liveInfo.device} · ${liveStats.ms} ms per ${hop.toFixed(1)} s chunk (${rt}) · ` +
+    `min delay ≈ ${(hop + liveInfo.tail / liveInfo.sr + liveStats.ms / 1000).toFixed(1)} s · chunks ${liveStats.chunks} · delay raised ${liveStats.late}×`;
+}
+
+// ---------- top-down view ----------
+const cv = $('view'), g2 = cv.getContext('2d');
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let last = performance.now();
+function draw(now) {
+  const dt = (now - last) / 1000; last = now;
+  if (+$('orbit').value && playing) { orbitPhase += dt * 2 * Math.PI * 0.25; applyAll(); }
+  const W = cv.width, c = W / 2, R = W * 0.36;
+  g2.clearRect(0, 0, W, W);
+  g2.strokeStyle = css('--line'); g2.lineWidth = 2;
+  g2.beginPath(); g2.arc(c, c, R, 0, Math.PI * 2); g2.stroke();
+  g2.fillStyle = css('--dim'); g2.font = '22px system-ui'; g2.textAlign = 'center';
+  g2.fillText('front', c, c - R - 16); g2.fillText('behind', c, c + R + 34);
+  g2.fillStyle = '#2a2a33'; g2.beginPath(); g2.arc(c, c, 34, 0, Math.PI * 2); g2.fill();
+  g2.beginPath(); g2.moveTo(c - 10, c - 32); g2.lineTo(c, c - 48); g2.lineTo(c + 10, c - 32); g2.fill();
+  const dot = (deg, color, on) => {
+    const a = deg * Math.PI / 180, x = c + Math.sin(a) * R, y = c - Math.cos(a) * R;
+    g2.globalAlpha = on ? 1 : 0.18; g2.fillStyle = color;
+    g2.beginPath(); g2.arc(x, y, 20, 0, Math.PI * 2); g2.fill(); g2.globalAlpha = 1;
+  };
+  const on = (k) => solo === 'all' || solo === k;
+  if (mode === 'spatial' && (method === 'stems' || method === 'live')) {
+    const anySolo = Object.values(stemState).some((x) => x.solo);
+    g2.font = '20px system-ui';
+    for (const d of STEM_DEFS) {
+      if (!stems[d.key] && method !== 'live') continue;
+      const x = stemState[d.key], heard = !x.mute && (!anySolo || x.solo) && x.level > 0;
+      dot(x.angle - x.spread, d.color, heard); dot(x.angle + x.spread, d.color, heard);
+      const a = x.angle * Math.PI / 180, r = R * 0.62;
+      g2.globalAlpha = heard ? 0.9 : 0.3; g2.fillStyle = d.color;
+      g2.fillText(d.key, c + Math.sin(a) * r, c - Math.cos(a) * r + (STEM_DEFS.indexOf(d) - 1.5) * 24);
+      g2.globalAlpha = 1;
+    }
+  } else if (mode === 'spatial') {
+    const { left, right } = ambAngles(), wd = +$('width').value;
+    if (method === 'spectral') { dot(-wd, css('--front'), on('direct')); dot(wd, css('--front'), on('direct')); }
+    dot(0, css('--mid'), on('centre'));
+    dot(left, css('--side'), on('amb') && +$('side').value > 0);
+    dot(right, css('--side'), on('amb') && +$('side').value > 0);
+  } else {
+    dot(-90, '#c9c9d4', true); dot(90, '#c9c9d4', true);
+    g2.fillStyle = css('--dim'); g2.fillText('L', c - R, c + 52); g2.fillText('R', c + R, c + 52);
+  }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
