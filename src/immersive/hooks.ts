@@ -13,6 +13,7 @@ import {
   type ImmersiveState,
   type ImmersiveView,
 } from "../lib/immersive";
+import type { ImmersivePosition } from "../lib/useImmersiveBridge";
 import type { NowPlaying } from "../tray/types";
 
 /** Set by Rust before the page loads (see src-tauri/src/immersive.rs). */
@@ -62,6 +63,31 @@ export function useImmersiveData() {
   }, []);
 
   return { np, state };
+}
+
+/**
+ * The track with the freshest known position. `now-playing` only carries a new position on a
+ * track change, play/pause or a seek; in between, the main window sends `immersive-position`
+ * once a second, which replaces the sample when it is newer and for the same song.
+ */
+export function useFreshNowPlaying(np: NowPlaying | null): NowPlaying | null {
+  const [sample, setSample] = useState<ImmersivePosition | null>(null);
+  useEffect(() => {
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+    void listen<ImmersivePosition>("immersive-position", ({ payload }) => setSample(payload)).then((fn) => {
+      if (disposed) fn();
+      else unlisten = fn;
+    });
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, []);
+  return useMemo(() => {
+    if (!np || !sample || !np.isPlaying || sample.videoId !== np.videoId || sample.atMs <= np.updatedAtMs) return np;
+    return { ...np, position: sample.position, updatedAtMs: sample.atMs };
+  }, [np, sample]);
 }
 
 export interface DisplaysState {

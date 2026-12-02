@@ -4,7 +4,6 @@ export type Entrance = "cut" | "slam" | "punch" | "rise" | "snap" | "soft" | "dr
 export type Align = 0 | 1 | 2; // left, centre, right
 export type Layout = "stack" | "hero" | "ladder" | "stair" | "split" | "side";
 export type CameraMove = "sway" | "push" | "pull" | "rise" | "dutch";
-export const ENTRANCE_LEAD = 0.06;
 
 export interface CardRow {
   from: number;
@@ -33,6 +32,7 @@ export interface MotionCard {
 export interface WordMotion {
   entrance: Entrance;
   dur: number;
+  lead: number; // seconds before the onset that the entrance starts, so it lands on the onset
   dir: 1 | -1;
   hold: number; // seconds, 0 = none
 }
@@ -80,7 +80,11 @@ export const MOTION = {
   PUSH: 0.05,
   KICK: 0.03,
   KICK_TAU: 0.09,
+  CUT_HIT: 0.6,
   PAUSE_BREAK: 0.6,
+  LAND: 0.45,
+  LEAD_MIN: 0.03,
+  LEAD_MAX: 0.12,
 } as const;
 
 const FILLERS = new Set(
@@ -485,9 +489,15 @@ export function buildMotionTrack(words: KineticWord[], options: MotionOptions = 
               ? clamp(0.3 * dd, 0.07, 0.22)
               : clamp(0.35 * dd, 0.09, 0.32);
 
+    // the entrance lands (hits its pose) LAND of the way through, so start it that much early;
+    // never more than half the gap since the previous word, so that word is not cut short
+    let lead = entrance === "cut" ? MOTION.LEAD_MIN : clamp(MOTION.LAND * time, MOTION.LEAD_MIN, MOTION.LEAD_MAX);
+    if (i > 0) lead = Math.min(lead, Math.max(0, 0.5 * gap[i - 1]));
+
     motion.push({
       entrance,
       dur: time,
+      lead,
       // words enter from the side the camera is leaving
       dir: Math.cos(Math.PI * phase[i]) >= 0 ? -1 : 1,
       hold: i === card.hero && dur >= 0.6 ? Math.min(dur, gap[i]) : 0,
@@ -525,6 +535,35 @@ function locate(track: MotionTrack, t: number): { i: number; u: number; phi: num
 /** Camera phase at song time t: the sway is sin(pi * phase). */
 export function phaseAt(track: MotionTrack, t: number): number {
   return track.n === 0 ? 0 : locate(track, t).phi;
+}
+
+/** The word to show at song time t: like the playing word, but each word arrives `lead` early. -1 before the first. */
+export function leadIndex(track: MotionTrack, t: number): number {
+  const { n, start, motion } = track;
+  if (n === 0) return -1;
+  let lo = -1;
+  let hi = n - 1;
+  // last i with start[i] - lead[i] <= t (that value never decreases with i)
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (start[mid] - motion[mid].lead <= t) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+
+/**
+ * A camera hit taken from the words alone, 0..1: a full hit when a card's hero word lands and a
+ * lighter one at each card cut (scaled by how fast the words are coming). Used when no live beat
+ * is driving the camera.
+ */
+export function wordHit(track: MotionTrack, t: number): number {
+  const { n, start, energy, cards, cardOf } = track;
+  if (n === 0 || t < start[0]) return 0;
+  const c = cards[cardOf[locate(track, t).i]];
+  const cut = MOTION.CUT_HIT * energy[c.from] * Math.exp(-Math.max(0, t - c.start) / MOTION.KICK_TAU);
+  const hero = c.hero >= 0 && t >= start[c.hero] ? Math.exp(-(t - start[c.hero]) / MOTION.KICK_TAU) : 0;
+  return Math.max(cut, hero);
 }
 
 /** Camera pose at song time t. Pure, so pausing and seeking just work. */

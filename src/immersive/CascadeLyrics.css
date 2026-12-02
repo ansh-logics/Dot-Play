@@ -1,0 +1,252 @@
+/* ---------- Cascade style ----------
+   Lyric lines on the faces of a cube twisted line by line (CascadeLyrics.tsx). The sung line
+   faces the front; the line before hangs beside it, folded back about the edge they share. Each
+   face carries the viewer's distance in its own transform (perspective(...) first), and the two
+   twist about the same point, so they stay joined without a shared 3D scene.
+   At a new line: cc-front brings the new face from folded back on the far side to flat in the
+   middle; cc-side takes the old face from flat in the middle to folded back beside it (its `to`
+   is the inline resting transform). Each has two names (0 / 1, by the line's parity) so that it
+   starts again at every line. --turn is the length: short for a fast line. */
+
+.kl-cascade {
+  position: absolute;
+  inset: 0;
+  font-family: var(--kl-font, inherit);
+  color: rgb(var(--im-ink));
+}
+
+/* a little right of and below the middle: the lines before hang to the left and above */
+.cc-cube {
+  position: absolute;
+  left: 56%;
+  top: 58%;
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+}
+
+/* One face. Where it rests and the point it twists about are set inline; so is where its text
+   block sits: the top left corner while the line is sung, the edge shared with the next line once
+   it has left. */
+.cc-face {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.cc-face.cc-front-0,
+.cc-face.cc-front-1 {
+  animation: cc-front-0 var(--turn) cubic-bezier(0.3, 0.8, 0.3, 1) both;
+}
+
+.cc-face.cc-front-1 {
+  animation-name: cc-front-1;
+}
+
+/* the line just sung: still there, dimmed and out of focus. The blur is a fixed amount, so the
+   face is drawn blurred once; only its place and opacity are animated. */
+.cc-face.is-side,
+.cc-face.is-gone {
+  filter: blur(0.2vmin);
+}
+
+.cc-face.is-side {
+  opacity: 0.6;
+}
+
+.cc-face.cc-side-0,
+.cc-face.cc-side-1 {
+  animation:
+    cc-side-0 var(--turn) cubic-bezier(0.3, 0.8, 0.3, 1) backwards,
+    cc-dim var(--turn) ease backwards;
+}
+
+.cc-face.cc-side-1 {
+  animation-name: cc-side-1, cc-dim;
+}
+
+@keyframes cc-dim {
+  from {
+    opacity: 1;
+  }
+}
+
+/* the line before that fades out where it hung */
+.cc-face.is-gone {
+  opacity: 0;
+  animation: cc-gone 0.25s ease backwards;
+}
+
+@keyframes cc-gone {
+  from {
+    opacity: 0.6;
+  }
+}
+
+@keyframes cc-front-0 {
+  from {
+    transform: perspective(var(--p)) translate(calc(var(--ex) * var(--s) * -1), calc(var(--ey) * var(--s) * -1)) rotateX(calc(var(--cax) * var(--fold) * -1)) rotateY(calc(var(--cay) * var(--fold) * -1));
+  }
+  to {
+    transform: perspective(var(--p)) translate(0px, 0px) rotateX(0deg) rotateY(0deg);
+  }
+}
+
+@keyframes cc-side-0 {
+  from {
+    transform: perspective(var(--p)) translate(calc(var(--ex) * var(--s) * -1), calc(var(--ey) * var(--s) * -1)) rotateX(0deg) rotateY(0deg) translate(calc(var(--ex) * var(--s)), calc(var(--ey) * var(--s)));
+  }
+}
+
+@keyframes cc-front-1 {
+  from {
+    transform: perspective(var(--p)) translate(calc(var(--ex) * var(--s) * -1), calc(var(--ey) * var(--s) * -1)) rotateX(calc(var(--cax) * var(--fold) * -1)) rotateY(calc(var(--cay) * var(--fold) * -1));
+  }
+  to {
+    transform: perspective(var(--p)) translate(0px, 0px) rotateX(0deg) rotateY(0deg);
+  }
+}
+
+@keyframes cc-side-1 {
+  from {
+    transform: perspective(var(--p)) translate(calc(var(--ex) * var(--s) * -1), calc(var(--ey) * var(--s) * -1)) rotateX(0deg) rotateY(0deg) translate(calc(var(--ex) * var(--s)), calc(var(--ey) * var(--s)));
+  }
+}
+
+/* rows always start at the block's left edge: rows not sung yet are hidden but keep their width,
+   so rows set against the right would float away from the line before */
+.cc-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6vmin;
+}
+
+/* the line just sung slides from its corner to the shared edge while the cube twists
+   (--mx / --my: how far back the corner is, set by CascadeLyrics.tsx) */
+.cc-face.is-side .cc-block {
+  animation: cc-slide var(--turn) cubic-bezier(0.3, 0.8, 0.3, 1) backwards;
+}
+
+@keyframes cc-slide {
+  from {
+    transform: translate(var(--mx, 0), var(--my, 0));
+  }
+}
+
+.cc-row {
+  display: flex;
+  gap: 0.26em;
+  white-space: nowrap;
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 0.35em rgba(var(--im-ink), 0.28);
+}
+
+/* rows not sung yet keep their place, so the block does not move as it fills */
+.cc-row.is-future {
+  visibility: hidden;
+}
+
+.cc-row[data-tier="hero"] {
+  font-weight: 900;
+}
+
+.cc-row[data-tier="small"] {
+  letter-spacing: 0.06em;
+  color: rgba(var(--im-ink), 0.75);
+}
+
+.cc-row[data-heavy] {
+  font-weight: 900;
+}
+
+.cc-w {
+  position: relative;
+  display: inline-block;
+}
+
+.cc-w.is-future {
+  visibility: hidden;
+}
+
+.cc-w.is-indic {
+  letter-spacing: 0;
+}
+
+/* The hero word is hollow: an outline in the accent colour. */
+.cc-w.is-hero {
+  color: transparent;
+  -webkit-text-stroke: 0.035em var(--kl-accent, rgb(var(--im-ink)));
+  text-shadow: none;
+}
+
+.cc-echo {
+  position: absolute;
+  right: -0.2em;
+  bottom: -0.3em;
+  font-family: "Pinyon Script", cursive;
+  font-weight: 400;
+  font-size: 0.3em;
+  letter-spacing: 0;
+  color: var(--kl-accent, rgb(var(--im-ink)));
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  transform: rotate(-8deg);
+}
+
+/* One letter: pops in dim, low and tilted, then turns white and settles. */
+.cc-l {
+  display: inline-block;
+  animation: cc-in 0.16s cubic-bezier(0.2, 0.8, 0.3, 1) var(--d, 0s) both;
+}
+
+@keyframes cc-in {
+  from {
+    opacity: 0.4;
+    color: rgba(var(--im-ink), 0.35);
+    transform: translateY(0.35em) rotate(-14deg) scale(0.8);
+  }
+  35% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    color: rgb(var(--im-ink));
+    transform: none;
+  }
+}
+
+/* hollow hero letters keep a transparent fill while they pop in */
+.cc-w.is-hero .cc-l {
+  animation-name: cc-in-hollow;
+}
+
+@keyframes cc-in-hollow {
+  from {
+    opacity: 0.4;
+    transform: translateY(0.35em) rotate(-14deg) scale(0.8);
+  }
+  35% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Reduced motion: nothing twists or fades; each line simply replaces the last. */
+.kl-root.is-still .kl-cascade *,
+.kl-root.is-still .kl-cascade {
+  animation: none !important;
+  transition: none !important;
+}
+
+.kl-root.is-still .cc-face.is-side,
+.kl-root.is-still .cc-face.is-gone {
+  display: none;
+}

@@ -8,7 +8,7 @@ import type { ArtworkPalette } from "./useArtworkPalette";
 export type Mood = "hiphop" | "romantic" | "rock" | "pop" | "electronic" | "indie" | "desi" | "sufi";
 
 /** Kinetic lyric presentation styles. */
-export type KineticStyle = "edit" | "lens" | "dust" | "typewriter" | "fade";
+export type KineticStyle = "edit" | "lens" | "dust" | "typewriter" | "fade" | "cascade";
 
 /** Display and cycle order for mood options in the UI. */
 export const MOOD_ORDER: Mood[] = ["hiphop", "romantic", "rock", "pop", "electronic", "indie", "desi", "sufi"];
@@ -30,6 +30,23 @@ export interface MoodPreset {
   layouts?: Layout[]; // preferred card layouts; undefined = all
   accent: string; // fallback accent when the cover is grey
   style: KineticStyle; // style used when the listener leaves the style on Auto
+  heroFonts?: HeroFont[]; // display faces for the hero word; one is picked per song
+}
+
+/** A display face for the hero word of a card. */
+export interface HeroFont {
+  font: string; // CSS font-family list (the mood's own font is appended as fallback)
+  upper: boolean; // blackletter reads badly in capitals, graffiti reads fine
+}
+
+/** The hero-word face for a song: stable per seed (the title), undefined when the mood has none. */
+export function heroFontFor(preset: MoodPreset, seed: string): HeroFont | undefined {
+  const pool = preset.heroFonts;
+  if (!pool || pool.length === 0) return undefined;
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  const pick = pool[h % pool.length];
+  return { font: `${pick.font}, ${preset.font}`, upper: pick.upper };
 }
 
 /** Configuration presets for each supported song mood. */
@@ -50,6 +67,12 @@ export const MOODS: Record<Mood, MoodPreset> = {
     layouts: ["hero", "side", "stack"],
     accent: "#ffcf3f",
     style: "edit",
+    heroFonts: [
+      { font: "'Pirata One'", upper: false }, // blackletter
+      { font: "'UnifrakturCook'", upper: false }, // heavy blackletter
+      { font: "'Sedgwick Ave Display'", upper: true }, // graffiti handstyle
+      { font: "'Rubik Spray Paint'", upper: true }, // spray paint
+    ],
   },
   romantic: {
     label: "Romantic",

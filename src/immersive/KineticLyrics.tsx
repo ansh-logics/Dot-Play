@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { activeWordIndex, buildKineticWords, buildLineUnits, wordProgress, type KineticWord } from "../lib/kineticWords";
-import { buildMotionTrack, cameraAt, glyphUnits, ENTRANCE_LEAD, type MotionCard, type MotionTrack } from "../lib/kineticMotion";
-import { MOODS, isIndic, type Mood, type MoodPreset } from "../lib/songMood";
+import { buildMotionTrack, cameraAt, glyphUnits, leadIndex, wordHit, type MotionCard, type MotionTrack } from "../lib/kineticMotion";
+import { MOODS, heroFontFor, isIndic, type Mood, type MoodPreset } from "../lib/songMood";
 import type { KineticStyle } from "../lib/songMood";
 import type { TrackLyrics } from "../lib/lyrics";
 import { cameraHit, type BeatLive } from "../lib/beatSync";
@@ -10,8 +10,10 @@ import { useLyricOffset } from "../components/now-playing/lyricsPreferences";
 import { FisheyeLyrics } from "./FisheyeLyrics";
 import { DustLyrics } from "./DustLyrics";
 import { FadeView } from "./FadeLyrics";
+import { CascadeView, buildCubeTrack, cubeFaceAt } from "./CascadeLyrics";
 import { Interlude } from "./Interlude";
-import { interludeAt } from "../lib/interlude";
+import { BREAK_MIN_S, interludeAt } from "../lib/interlude";
+import { flushSync } from "react-dom";
 import "./KineticLyrics.css";
 
 export type { KineticStyle };
@@ -24,6 +26,7 @@ export const KINETIC_STYLES: Array<{ id: StyleChoice; label: string }> = [
   { id: "dust", label: "Dust" },
   { id: "typewriter", label: "Typewriter" },
   { id: "fade", label: "Fade" },
+  { id: "cascade", label: "Cascade" },
 ];
 
 const KINETIC_STYLE_KEY = "dot_immersive_kinetic_style_v1";
@@ -31,7 +34,7 @@ const KINETIC_STYLE_KEY = "dot_immersive_kinetic_style_v1";
 function readKineticStyle(): StyleChoice {
   try {
     const saved = localStorage.getItem(KINETIC_STYLE_KEY);
-    if (saved === "auto" || saved === "edit" || saved === "lens" || saved === "dust" || saved === "typewriter" || saved === "fade") return saved;
+    if (saved === "auto" || saved === "edit" || saved === "lens" || saved === "dust" || saved === "typewriter" || saved === "fade" || saved === "cascade") return saved;
   } catch {
     // localStorage unavailable
   }
@@ -72,9 +75,18 @@ interface KineticView {
   active: number;
   jump: boolean; // the active word was reached by a seek, so it must not animate in
   idle: boolean; // a long gap with nothing sung
+  face: number; // Cascade: the lyric line on the cube's front face (-1: none)
 }
 
-const VIEW_START: KineticView = { active: -1, jump: false, idle: false };
+// Edit starts each word early by its own lead, so the entrance lands on the sung onset. The other
+// styles get the same treatment, sized to their own entrance (seconds):
+/** Lens and Dust draw from a clock this far ahead: about the part of their entrance before it reads. */
+const LENS_LEAD = 0.07;
+const DUST_LEAD = 0.06;
+/** Typewriter has no entrance; this only covers the frame it takes to show the first letter. */
+const TYPE_LEAD = 0.03;
+
+const VIEW_START: KineticView = { active: -1, jump: false, idle: false, face: -1 };
 
 export function KineticLyrics({
   data,
@@ -94,13 +106,17 @@ export function KineticLyrics({
   const lineMode = !data.hasWordTiming;
   const words = useMemo(() => (data.hasWordTiming ? buildKineticWords(data.lines) : buildLineUnits(data.lines)), [data]);
   const preset = MOODS[mood];
+  const heroFont = useMemo(() => heroFontFor(preset, title), [preset, title]);
   const track = useMemo(
     () => buildMotionTrack(words, { amount, entrances: preset.entrances, layouts: preset.layouts }),
     [words, amount, preset],
   );
+  const cube = useMemo(() => buildCubeTrack(words, track), [words, track]);
   const [offset] = useLyricOffset(trackKey);
   const clockNow = useLyricClock(position, isPlaying);
   const now = useCallback(() => clockNow() + offset, [clockNow, offset]);
+  const lensNow = useCallback(() => now() + LENS_LEAD, [now]);
+  const dustNow = useCallback(() => now() + DUST_LEAD, [now]);
 
   const [view, setView] = useState<KineticView>(VIEW_START);
   const viewRef = useRef<KineticView>(VIEW_START);
@@ -128,8 +144,9 @@ export function KineticLyrics({
     // Dust runs its own frame loop (its words dissolve on their own in a break).
     if (kineticStyle === "dust") return;
     const t = now();
-    const tLead = t + (kineticStyle === "edit" ? ENTRANCE_LEAD : 0);
-    const idx = activeWordIndex(words, tLead);
+    // Edit, Fade and Cascade start each word early by its own lead, so the entrance lands on the sung onset.
+    const led = kineticStyle === "edit" || kineticStyle === "fade" || kineticStyle === "cascade";
+    const idx = led ? leadIndex(track, t) : activeWordIndex(words, t + TYPE_LEAD);
 
     // In an instrumental break the last line stays where it is and fades slowly until the next line
     // comes in; it stays out once the break ends, until the next word replaces it.
@@ -147,7 +164,7 @@ export function KineticLyrics({
     const faded =
       kineticStyle === "edit"
         ? [frontRef.current, midRef.current]
-        : [rootRef.current?.querySelector<HTMLElement>(".kl-lens-root, .kl-type, .kl-fade") ?? null];
+        : [rootRef.current?.querySelector<HTMLElement>(".kl-lens-root, .kl-type, .kl-fade, .kl-cascade") ?? null];
     for (const el of faded) {
       if (el && el.style.opacity !== opacity) el.style.opacity = opacity;
     }
@@ -156,13 +173,18 @@ export function KineticLyrics({
     if (kineticStyle === "lens") return;
     const prev = viewRef.current;
     // Active long after its onset means a seek or a mid-song start.
-    const jump = idx >= 0 && (idx < prev.active || tLead - words[idx].start > 0.25);
+    const jump = idx >= 0 && (idx < prev.active || t - words[idx].start > 0.25);
     const nextStart = idx + 1 < words.length ? words[idx + 1].start : Infinity;
     const idle = idx >= 0 && t > words[idx].end + 1.2 && nextStart - t > 1.5;
-    if (idx !== prev.active || idle !== prev.idle) {
-      const next = { active: idx, jump: idx !== prev.active ? jump : prev.jump, idle };
+    // Cascade: the lyric line on the cube's front face. It turns in just before its first word.
+    const face = kineticStyle === "cascade" ? cubeFaceAt(cube, idx, t) : -1;
+    if (idx !== prev.active || idle !== prev.idle || face !== prev.face) {
+      const next = { active: idx, jump: idx !== prev.active ? jump : prev.jump, idle, face };
       viewRef.current = next;
-      setView(next);
+      // Commit before this frame paints: a plain setState from a frame callback renders after the
+      // paint, so the word would show a frame late. The microtask keeps flushSync out of React's
+      // own effects, which also call draw().
+      queueMicrotask(() => flushSync(() => setView(next)));
     }
 
     // Fade: the sung word's glow breathes gently with the bass (no hits).
@@ -177,7 +199,7 @@ export function KineticLyrics({
     if (kineticStyle === "typewriter") {
       if (idx >= 0 && idx < words.length) {
         const word = words[idx];
-        const p = wordProgress(word, t);
+        const p = wordProgress(word, t + TYPE_LEAD);
         const el = elementsRef.current.get(idx);
         const shown = String(Math.max(1, Math.ceil(p * word.text.length)));
         // only touch the DOM when another letter appears
@@ -219,6 +241,8 @@ export function KineticLyrics({
         camX += (hit.dx * amount * loud * vmin) / w;
         camY += (hit.dy * amount * loud * vmin) / h;
       }
+      // No live beat (beat sync off, or nothing heard lately): the words themselves hit the camera.
+      if (!b.live && ms - b.lastFrameAt >= 1500) scale += 0.03 * wordHit(track, t) * amount;
       const last = lastCam.current;
       if (
         Math.abs(c.x - last.x) < 0.0005 &&
@@ -240,7 +264,7 @@ export function KineticLyrics({
       mid.style.transform = `translate3d(${(-c.x * 1.6).toFixed(3)}vw,0,0)`;
       fore.style.transform = `translate3d(${(c.x * 2.4).toFixed(3)}vw,0,0)`;
     }
-  }, [amount, beat, kineticStyle, mood, now, reduceMotion, track, words]);
+  }, [amount, beat, cube, kineticStyle, mood, now, reduceMotion, track, words]);
 
   // These two run before the frame loop's first draw.
   useEffect(() => {
@@ -273,16 +297,25 @@ export function KineticLyrics({
       ref={rootRef}
       className={`kl-root kl-${kineticStyle}${reduceMotion ? " is-still" : ""}`}
       aria-live="off"
-      style={{ "--kl-accent": accent, "--kl-font": preset.font } as CSSProperties}
+      style={
+        {
+          "--kl-accent": accent,
+          "--kl-font": preset.font,
+          "--kl-hero-font": heroFont?.font,
+          "--kl-hero-case": heroFont ? (heroFont.upper ? "uppercase" : "none") : undefined,
+        } as CSSProperties
+      }
     >
       {kineticStyle === "edit" ? (
         <EditView words={words} track={track} view={view} preset={preset} mood={mood} register={register} camRef={camRef} backRef={backRef} midRef={midRef} frontRef={frontRef} foreRef={foreRef} />
       ) : kineticStyle === "lens" ? (
-        <FisheyeLyrics words={words} now={now} isPlaying={isPlaying} reduceMotion={reduceMotion} preset={preset} accent={accent} amount={amount} />
+        <FisheyeLyrics words={words} now={lensNow} isPlaying={isPlaying} reduceMotion={reduceMotion} preset={preset} accent={accent} amount={amount} />
       ) : kineticStyle === "dust" ? (
-        <DustLyrics words={words} now={now} isPlaying={isPlaying} reduceMotion={reduceMotion} preset={preset} accent={accent} amount={amount} lineMode={lineMode} beat={beat} />
+        <DustLyrics words={words} now={dustNow} isPlaying={isPlaying} reduceMotion={reduceMotion} preset={preset} accent={accent} amount={amount} lineMode={lineMode} beat={beat} />
       ) : kineticStyle === "fade" ? (
         <FadeView words={words} track={track} active={view.active} />
+      ) : kineticStyle === "cascade" ? (
+        <CascadeView words={words} cube={cube} active={view.active} face={view.face} jump={view.jump} />
       ) : (
         <TypewriterView words={words} active={view.active} register={register} />
       )}
@@ -311,6 +344,10 @@ function EditView({ words, track, view, preset, mood, register, camRef, backRef,
   const ci = view.active >= 0 && view.active < track.n ? track.cardOf[view.active] : -1;
   const card = ci >= 0 ? track.cards[ci] : null;
   const ghostText = card ? words[card.ghost].text : "";
+  // The card that was just cut stays mounted for its short exit (.kl-card.is-out). Not after a
+  // seek, and not after a break, where it has already faded away.
+  const prev = card && ci > 0 ? track.cards[ci - 1] : null;
+  const leaving = prev !== null && card !== null && !view.jump && words[card.from].start - words[prev.to].end < BREAK_MIN_S ? prev : null;
 
   return (
     <div
@@ -346,7 +383,12 @@ function EditView({ words, track, view, preset, mood, register, camRef, backRef,
         <div className="kl-mid" ref={midRef} aria-hidden>
           {card && <Card key={ci} card={card} words={words} track={track} view={view} echo />}
         </div>
-        <div className="kl-front" ref={frontRef}>{card && <Card key={ci} card={card} words={words} track={track} view={view} register={register} />}</div>
+        <div className="kl-front" ref={frontRef}>
+          {leaving && (
+            <Card key={ci - 1} card={leaving} words={words} track={track} view={{ active: leaving.to + 1, jump: true, idle: false, face: -1 }} out />
+          )}
+          {card && <Card key={ci} card={card} words={words} track={track} view={view} register={register} />}
+        </div>
         <div className="kl-fore" ref={foreRef} aria-hidden />
       </div>
     </div>
@@ -359,18 +401,23 @@ interface CardProps {
   track: MotionTrack;
   view: KineticView;
   echo?: boolean; // the outline copy on the mid layer
+  out?: boolean; // the card that was just cut, playing its exit
   register?: (i: number, el: HTMLElement | null) => void; // front card: the sung word, for the fill
 }
 
 /** One group of words on screen. A new card replaces the old one outright: the hard cut. */
-function Card({ card, words, track, view, echo = false, register }: CardProps) {
+function Card({ card, words, track, view, echo = false, out = false, register }: CardProps) {
   const active = view.active;
   const animate = !echo && !view.jump;
   // Decided once per card (it remounts per card), so a seek into a card never whips it later.
   const [whip] = useState(() => !echo && !view.jump && card.whip);
+  // A leaving card that was never on screen as the current card (it mounted already out) has
+  // nothing to exit from, so it draws nothing.
+  const [bornOut] = useState(out);
+  if (out && bornOut) return null;
   return (
     <div
-      className={`kl-card${echo ? " kl-echo" : ""}${card.tilt ? " is-tilt" : ""}${whip ? " is-whip" : ""}`}
+      className={`kl-card${echo ? " kl-echo" : ""}${card.tilt ? " is-tilt" : ""}${whip ? " is-whip" : ""}${out ? " is-out" : ""}`}
       data-layout={card.layout}
       data-align={card.align}
       data-shift={card.shift}

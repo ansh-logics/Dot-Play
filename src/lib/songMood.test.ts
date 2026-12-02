@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  heroFontFor,
   MOOD_ORDER,
   MOODS,
   accentFor,
@@ -251,5 +252,23 @@ describe("motion level store", () => {
 
     setMotionLevel("calm");
     expect(getMotionLevel()).toBe("calm");
+  });
+});
+
+describe("heroFontFor", () => {
+  it("gives hip hop a display face, stable per title, with the mood font as fallback", () => {
+    const a = heroFontFor(MOODS.hiphop, "Still D.R.E.");
+    expect(a).toBeDefined();
+    expect(heroFontFor(MOODS.hiphop, "Still D.R.E.")).toEqual(a);
+    expect(a!.font.endsWith(MOODS.hiphop.font)).toBe(true);
+  });
+
+  it("uses every face in the pool across titles", () => {
+    const seen = new Set(Array.from({ length: 60 }, (_, i) => heroFontFor(MOODS.hiphop, `song ${i}`)!.font));
+    expect(seen.size).toBe(MOODS.hiphop.heroFonts!.length);
+  });
+
+  it("gives moods without display faces nothing", () => {
+    expect(heroFontFor(MOODS.romantic, "x")).toBeUndefined();
   });
 });

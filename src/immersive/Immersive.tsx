@@ -30,6 +30,7 @@ import {
   SCREEN,
   clockParts,
   useDisplays,
+  useFreshNowPlaying,
   useImmersiveData,
   useLyricRows,
   useNow,
@@ -64,7 +65,7 @@ export function Immersive() {
   const [view, setView] = useScreenView();
   const [styleChoice, setStyleChoice] = useKineticStyle();
   const skin: PlayerSkinId = state?.skin ?? "apple";
-  const position = usePosition(np);
+  const position = usePosition(useFreshNowPlaying(np));
   const now = useNow();
   const controls = useControlsReveal();
   const displays = useDisplays();
@@ -231,7 +232,9 @@ function useGrainBoost(grainRef: RefObject<HTMLDivElement | null>, beat: RefObje
     let written = "";
     const tick = () => {
       const b = beat.current;
-      const boost = b.live ? Math.min(1, Math.max(0, b.bass * amount)).toFixed(3) : "0";
+      // In steps of an eighth: every write re-blends the full-screen grain layer, so a write per
+      // frame for changes too small to see is wasted work.
+      const boost = b.live ? (Math.round(Math.min(1, Math.max(0, b.bass * amount)) * 8) / 8).toFixed(3) : "0";
       if (grainRef.current !== el) written = "";
       el = grainRef.current;
       if (el && boost !== written) {
@@ -482,6 +485,8 @@ function KineticScreen({
     <section className="im-lyrics-screen im-kinetic-screen">
       {lyrics.status === "synced" && (
         <KineticLyrics
+          // a new song starts from a clean slate: no line, clock or twist carried over from the last one
+          key={np.videoId ?? "none"}
           data={lyrics.data}
           position={position}
           isPlaying={np.isPlaying}

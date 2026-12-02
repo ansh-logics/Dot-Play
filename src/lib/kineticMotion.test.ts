@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { KineticWord } from "./kineticWords";
-import { MOTION, buildMotionTrack, cameraAt, glyphUnits, hash32, isFiller, phaseAt, swingHalf } from "./kineticMotion";
+import { MOTION, buildMotionTrack, cameraAt, glyphUnits, hash32, isFiller, leadIndex, phaseAt, swingHalf, wordHit } from "./kineticMotion";
 
 type Spec = [text: string, start: number, end: number, line: number];
 
@@ -494,5 +494,104 @@ describe("preferred layouts", () => {
     const track = buildMotionTrack(mixed(), { layouts: ["stack"] });
     expect(track.cards.length).toBeGreaterThan(3);
     for (const c of track.cards) expect(c.layout).toBe("stack");
+  });
+});
+
+describe("entrance lead", () => {
+  /** Nine words on two lines with uneven gaps: 0.5 s, 0.15 s, 0.15 s, 0.5 s, a 2 s pause, then 0.5 s, 0.15 s, 0.5 s. */
+  const track = buildMotionTrack(
+    mk([
+      ["river", 1, 1.2, 0],
+      ["stone", 1.5, 1.7, 0],
+      ["light", 1.65, 1.75, 0],
+      ["glass", 1.8, 1.95, 0],
+      ["ember", 2.3, 2.5, 0],
+      ["night", 4.3, 4.5, 1],
+      ["cloud", 4.8, 5.0, 1],
+      ["storm", 4.95, 5.05, 1],
+      ["after", 5.45, 5.65, 1],
+    ]),
+  );
+
+  it("gives every word a lead within the tuning range", () => {
+    expect(track.n).toBe(9);
+    for (const m of track.motion) {
+      expect(m.lead).toBeGreaterThanOrEqual(0);
+      expect(m.lead).toBeLessThanOrEqual(MOTION.LEAD_MAX);
+    }
+  });
+
+  it("never eats more than half of the previous gap", () => {
+    for (let i = 1; i < track.n; i++) expect(track.motion[i].lead).toBeLessThanOrEqual(0.5 * track.gap[i - 1] + 1e-9);
+  });
+
+  it("keeps start minus lead in word order", () => {
+    for (let i = 1; i < track.n; i++) {
+      expect(track.start[i] - track.motion[i].lead).toBeGreaterThanOrEqual(track.start[i - 1] - track.motion[i - 1].lead);
+    }
+  });
+
+  it("reports -1 before the song and the last word after it", () => {
+    expect(leadIndex(track, track.start[0] - 5)).toBe(-1);
+    expect(leadIndex(track, track.start[track.n - 1] + 5)).toBe(track.n - 1);
+  });
+
+  it("shows a word no later than its own lead time or onset", () => {
+    for (let i = 0; i < track.n; i++) {
+      expect(leadIndex(track, track.start[i] - track.motion[i].lead + 1e-6)).toBeGreaterThanOrEqual(i);
+      expect(leadIndex(track, track.start[i])).toBeGreaterThanOrEqual(i);
+    }
+  });
+
+  it("never goes backwards as time moves on", () => {
+    let prev = leadIndex(track, track.start[0] - 2);
+    for (let t = track.start[0] - 2 + 0.01; t <= track.start[track.n - 1] + 2; t += 0.01) {
+      const i = leadIndex(track, t);
+      expect(i).toBeGreaterThanOrEqual(prev);
+      prev = i;
+    }
+  });
+});
+
+describe("wordHit", () => {
+  const track = buildMotionTrack(
+    mk([
+      ["forever", 1, 2, 0],
+      ["one", 2.3, 2.45, 0],
+      ["two", 2.6, 2.75, 0],
+      ["three", 2.9, 3.05, 0],
+      ["four", 3.2, 3.35, 0],
+      ["five", 3.5, 3.65, 0],
+      ["six", 3.8, 3.95, 0],
+      ["seven", 4.1, 4.25, 0],
+    ]),
+  );
+
+  it("is zero for an empty track and before the first word", () => {
+    const empty = buildMotionTrack(mk([]));
+    expect(wordHit(empty, 0)).toBe(0);
+    expect(wordHit(empty, 5)).toBe(0);
+    expect(wordHit(track, track.start[0] - 0.5)).toBe(0);
+  });
+
+  it("stays within 0 and 1 across a song", () => {
+    for (let t = 0; t <= 6; t += 0.01) {
+      const hit = wordHit(track, t);
+      expect(hit).toBeGreaterThanOrEqual(0);
+      expect(hit).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("is a full hit when a hero word lands", () => {
+    expect(track.cards.some((c) => c.hero >= 0)).toBe(true);
+    for (const c of track.cards) {
+      if (c.hero < 0) continue;
+      expect(wordHit(track, track.start[c.hero])).toBeCloseTo(1, 6);
+    }
+  });
+
+  it("fades well below a hit two seconds after the last word", () => {
+    const t = track.start[track.n - 1] + 2;
+    expect(wordHit(track, t)).toBeLessThan(0.01);
   });
 });

@@ -1136,7 +1136,7 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
       if (currentTrack) onToggleLike(currentTrack);
     },
   });
-  useImmersiveBridge({ skin, upcoming: session.upcoming });
+  useImmersiveBridge({ skin, upcoming: session.upcoming, clock, playing: playerState === "playing", videoId: currentTrack?.videoId ?? null });
 
   /** Signing out drops the account's listening history from the local queue. */
   const clearSessionHistory = useCallback(

@@ -76,7 +76,7 @@
   opacity: 0.1;
   font-size: min(44vmin, calc(120vw / (var(--ch) * 0.66)));
   transform: translate(-50%, -50%);
-  animation: kl-ghost-in 0.3s ease-out;
+  animation: kl-ghost-in 0.08s linear;
 }
 
 .kl-ghost[data-align="0"] {
@@ -130,6 +130,13 @@
 
 .kl-card.is-whip {
   animation: kl-card-in 0.11s var(--ease-expo);
+}
+
+/* The card that was just cut: thrown out fast as the new one lands. It rests at opacity 0, so with
+   animations off (reduced motion) it is simply gone. */
+.kl-card.is-out {
+  opacity: 0;
+  animation: kl-card-out 0.09s cubic-bezier(0.5, 0, 1, 0.6) both;
 }
 
 /* Card layouts */
@@ -245,6 +252,9 @@
 
 .kl-w.is-hero {
   color: var(--kl-accent, var(--im-accent));
+  /* Moods with display faces (hip hop: blackletter, graffiti) set these per song. */
+  font-family: var(--kl-hero-font, inherit);
+  text-transform: var(--kl-hero-case, var(--kl-case, uppercase));
 }
 
 /* Indic scripts have no case, and spacing breaks the headline bar and conjuncts. */
@@ -305,15 +315,15 @@
 }
 
 .kl-w[data-in="slam"] > .kl-w-in {
-  animation: kl-slam var(--dur) var(--ease-expo) both;
+  animation: kl-slam var(--dur) linear both;
 }
 
 .kl-w[data-in="punch"] > .kl-w-in {
-  animation: kl-punch var(--dur) var(--ease-back) both;
+  animation: kl-punch var(--dur) linear both;
 }
 
 .kl-w[data-in="snap"] > .kl-w-in {
-  animation: kl-snap var(--dur) var(--ease-back) both;
+  animation: kl-snap var(--dur) linear both;
 }
 
 .kl-w[data-in="soft"] > .kl-w-in {
@@ -327,29 +337,29 @@
 }
 
 .kl-w[data-in="rise"] > .kl-w-in {
-  animation: kl-rise var(--dur) var(--ease-expo) both;
+  animation: kl-rise var(--dur) linear both;
 }
 
 .kl-w[data-in="drop"] > .kl-w-in {
-  animation: kl-drop var(--dur) var(--ease-back) both;
+  animation: kl-drop var(--dur) linear both;
 }
 
 .kl-w[data-in="zoom"] > .kl-w-in {
-  animation: kl-zoom var(--dur) var(--ease-expo) both;
+  animation: kl-zoom var(--dur) linear both;
 }
 
 .kl-w[data-in="skew"] > .kl-w-in {
-  animation: kl-skew var(--dur) var(--ease-expo) both;
+  animation: kl-skew var(--dur) linear both;
 }
 
 .kl-w[data-in="flip"] > .kl-w-in {
   transform-origin: 50% 100%;
-  animation: kl-flip var(--dur) var(--ease-expo) both;
+  animation: kl-flip var(--dur) linear both;
 }
 
 .kl-w[data-in="stretch"] > .kl-w-in {
   transform-origin: 50% 100%;
-  animation: kl-stretch var(--dur) var(--ease-expo) both;
+  animation: kl-stretch var(--dur) linear both;
 }
 
 /* A held hero word swells while it is sung and stays swollen until the card is cut
@@ -359,7 +369,7 @@
 }
 
 .kl-w[data-hold="run"] {
-  animation: kl-hold var(--hold) linear both;
+  animation: kl-hold var(--hold) cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 /* grow inward from the aligned edge, not off screen */
@@ -413,11 +423,16 @@
 
 @keyframes kl-slam {
   from {
-    opacity: 0;
     transform: translateX(calc(var(--dir) * 0.6em)) scaleX(1.25);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
   }
-  30% {
-    opacity: 1;
+  45% {
+    transform: translateX(calc(var(--dir) * -0.035em)) scaleX(0.97);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  70% {
+    transform: translateX(calc(var(--dir) * 0.012em)) scaleX(1.01);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
   }
   to {
     transform: none;
@@ -426,11 +441,16 @@
 
 @keyframes kl-punch {
   from {
-    opacity: 0;
     transform: scale(1.5);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
   }
-  25% {
-    opacity: 1;
+  45% {
+    transform: scale(0.955);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  70% {
+    transform: scale(1.015);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
   }
   to {
     transform: none;
@@ -440,6 +460,15 @@
 @keyframes kl-rise {
   from {
     transform: translateY(105%);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  45% {
+    transform: translateY(-5%);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  70% {
+    transform: translateY(1.5%);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
   }
   to {
     transform: none;
@@ -448,11 +477,16 @@
 
 @keyframes kl-snap {
   from {
-    opacity: 0;
     transform: rotate(-8deg) scale(1.3);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
   }
-  25% {
-    opacity: 1;
+  45% {
+    transform: rotate(1.2deg) scale(0.965);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  70% {
+    transform: rotate(-0.4deg) scale(1.01);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
   }
   to {
     transform: none;
@@ -461,8 +495,11 @@
 
 @keyframes kl-soft {
   from {
-    opacity: 0;
+    opacity: 0.3;
     transform: translateY(0.2em) scale(0.96);
+  }
+  45% {
+    opacity: 1;
   }
   to {
     opacity: 1;
@@ -472,11 +509,16 @@
 
 @keyframes kl-drop {
   from {
-    opacity: 0;
     transform: translateY(-0.7em);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
   }
-  35% {
-    opacity: 1;
+  45% {
+    transform: translateY(0.05em);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  70% {
+    transform: translateY(-0.015em);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
   }
   to {
     transform: none;
@@ -485,11 +527,16 @@
 
 @keyframes kl-zoom {
   from {
-    opacity: 0;
     transform: scale(0.2);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
   }
-  40% {
-    opacity: 1;
+  45% {
+    transform: scale(1.06);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  70% {
+    transform: scale(0.99);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
   }
   to {
     transform: none;
@@ -498,11 +545,16 @@
 
 @keyframes kl-skew {
   from {
-    opacity: 0;
     transform: translateX(calc(var(--dir) * 0.5em)) skewX(calc(var(--dir) * -24deg));
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
   }
-  30% {
-    opacity: 1;
+  45% {
+    transform: translateX(calc(var(--dir) * -0.03em)) skewX(calc(var(--dir) * 3deg));
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  70% {
+    transform: translateX(0) skewX(calc(var(--dir) * -1deg));
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
   }
   to {
     transform: none;
@@ -511,11 +563,16 @@
 
 @keyframes kl-flip {
   from {
-    opacity: 0;
     transform: perspective(600px) rotateX(-90deg);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
   }
-  30% {
-    opacity: 1;
+  45% {
+    transform: perspective(600px) rotateX(8deg);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  70% {
+    transform: perspective(600px) rotateX(-2deg);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
   }
   to {
     transform: none;
@@ -524,11 +581,16 @@
 
 @keyframes kl-stretch {
   from {
-    opacity: 0;
     transform: scaleY(0.05) scaleX(1.3);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
   }
-  30% {
-    opacity: 1;
+  45% {
+    transform: scaleY(1.07) scaleX(0.97);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  70% {
+    transform: scaleY(0.985) scaleX(1.005);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
   }
   to {
     transform: none;
@@ -550,6 +612,19 @@
   }
   to {
     transform: none;
+  }
+}
+
+@keyframes kl-card-out {
+  from {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--dir) * -5vw)) scale(0.97);
+    filter: blur(4px);
   }
 }
 

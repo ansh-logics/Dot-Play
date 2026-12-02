@@ -153,7 +153,9 @@ pub fn run() {
         .manage(media_controls::LastNowPlaying::default())
         .manage(updater::PendingUpdate::default())
         .manage(remote::RemoteHub::default())
-        .plugin(tauri_plugin_log::Builder::default().build())
+        // Info and up only: the default (trace) logs every websocket frame and window event, to the
+        // terminal, the log file and the web views, which slows the app down.
+        .plugin(tauri_plugin_log::Builder::default().level(log::LevelFilter::Info).build())
         .plugin(tauri_plugin_updater::Builder::new().build());
 
     let builder = if let Some(port) = local_app_port {
