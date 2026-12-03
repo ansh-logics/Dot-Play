@@ -155,12 +155,14 @@ export function SettingsModal({
                 checked={feedbackPrefs.sound}
                 onToggle={() => onFeedbackChange({ sound: !feedbackPrefs.sound })}
               />
-              <SwitchRow
-                label="Trackpad haptics"
-                description="Feel each notch on a Force Touch trackpad"
-                checked={feedbackPrefs.haptics}
-                onToggle={() => onFeedbackChange({ haptics: !feedbackPrefs.haptics })}
-              />
+              {IS_MAC && (
+                <SwitchRow
+                  label="Trackpad haptics"
+                  description="Feel each notch on a Force Touch trackpad"
+                  checked={feedbackPrefs.haptics}
+                  onToggle={() => onFeedbackChange({ haptics: !feedbackPrefs.haptics })}
+                />
+              )}
               {IS_MAC && isTauriEnvironment() && <BeatSyncRow />}
             </div>
           </>
