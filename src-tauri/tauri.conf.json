@@ -31,7 +31,7 @@
         "img-src": "'self' data: blob: https:",
         "media-src": "'self' blob: https:",
         "frame-src": "https://www.youtube.com https://www.youtube-nocookie.com http://127.0.0.1:*",
-        "connect-src": "'self' ipc: http://ipc.localhost https://www.googleapis.com wss://dot-music-remote.anshbhatt140.workers.dev",
+        "connect-src": "'self' ipc: http://ipc.localhost https://www.googleapis.com wss://dot-music-remote.anshbhatt140.workers.dev https://dot-music-remote.anshbhatt140.workers.dev",
         "object-src": "'none'",
         "base-uri": "'self'",
         "form-action": "'none'"
