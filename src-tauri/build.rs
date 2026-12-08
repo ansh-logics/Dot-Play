@@ -53,6 +53,7 @@ fn main() {
         "show_main_window",
         "hide_tray_popover",
         "get_pending_update",
+        "check_for_update",
         "install_update",
         "open_immersive",
         "close_immersive",

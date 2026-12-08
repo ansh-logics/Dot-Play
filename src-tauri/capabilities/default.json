@@ -57,6 +57,7 @@
     "allow-show-main-window",
     "allow-hide-tray-popover",
     "allow-get-pending-update",
+    "allow-check-for-update",
     "allow-install-update",
     "allow-open-immersive",
     "allow-close-immersive",

@@ -270,12 +270,50 @@ export function SettingsModal({
               <span className="about-app-name">dot(.)music</span>
               <span className="about-app-ver">Version {__APP_VERSION__} • Apple × Nothing design</span>
             </div>
+            {isTauriEnvironment() && <UpdateCheck />}
             {IS_MAC && isTauriEnvironment() && <BeatSyncProbe />}
             {IS_MAC && isTauriEnvironment() && <BeatSyncLive />}
           </div>
         )}
       </div>
     </Modal>
+  );
+}
+
+/** Checks for a new version on request. One that is found also brings up the update prompt. */
+function UpdateCheck() {
+  const [checking, setChecking] = useState(false);
+  const [result, setResult] = useState<string | null>(null);
+
+  const check = () => {
+    setChecking(true);
+    setResult(null);
+    invoke<{ version: string } | null>("check_for_update")
+      .then((update) =>
+        setResult(
+          update
+            ? `Version ${update.version} is available. Close Settings to install it.`
+            : "You have the latest version.",
+        ),
+      )
+      .catch((reason: unknown) =>
+        setResult(typeof reason === "string" ? reason : "Couldn't check for updates."),
+      )
+      .finally(() => setChecking(false));
+  };
+
+  return (
+    <div className="settings-row">
+      <div className="settings-row-text">
+        <span className="settings-label">Updates</span>
+        <span className="settings-desc" role="status" aria-live="polite">
+          {checking ? "Checking…" : (result ?? "dot(.)music also checks by itself every few hours.")}
+        </span>
+      </div>
+      <button type="button" className="settings-action-btn" onClick={check} disabled={checking}>
+        Check for updates
+      </button>
+    </div>
   );
 }
 

@@ -65,14 +65,28 @@ pub fn init(app: &AppHandle) {
     });
 }
 
-async fn check(app: &AppHandle) -> tauri_plugin_updater::Result<()> {
+/// Looks for a newer release. One that is found is kept, announced to the main window, and returned.
+async fn check(app: &AppHandle) -> tauri_plugin_updater::Result<Option<UpdateInfo>> {
     let Some(update) = app.updater()?.check().await? else {
-        return Ok(());
+        return Ok(None);
     };
     let info = UpdateInfo::from(&update);
     *app.state::<PendingUpdate>().0.lock().unwrap() = Some(update);
-    let _ = app.emit_to("main", AVAILABLE_EVENT, info);
-    Ok(())
+    let _ = app.emit_to("main", AVAILABLE_EVENT, info.clone());
+    Ok(Some(info))
+}
+
+/// Checks now, for the "Check for updates" button in Settings. `None` means this is the latest
+/// version. A newer one is also announced as usual, so the update prompt appears.
+#[tauri::command]
+pub async fn check_for_update(app: AppHandle) -> Result<Option<UpdateInfo>, String> {
+    if cfg!(debug_assertions) {
+        return Err("Updates are off in development builds.".into());
+    }
+    check(&app).await.map_err(|error| {
+        log::warn!("manual update check failed: {error}");
+        "Couldn't check for updates. Check your internet connection and try again.".to_string()
+    })
 }
 
 /// The update found so far, for a window that loaded after the announcement.
