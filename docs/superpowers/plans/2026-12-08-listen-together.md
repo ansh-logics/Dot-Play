@@ -253,7 +253,7 @@ What it does:
   - `grant` then a controller `seek` → everyone gets `by` = the controller
   - `lock` → a fresh id gets `locked`
   - `kick` → that socket closes with 4001
-  - the host socket drops → after 30 s (env `GRACE_TEST=1` is not allowed; use the real 30 s with a 35 s wait) the update `hostChanged` names the controller
+  - the host socket drops → within 35 s an `update hostChanged` names the controller (real 30 s grace, no test-only shortcut)
 - [ ] **Step 2:** `cd relay && npx tsc --noEmit` → errors (Party missing).
 - [ ] **Step 3:** Implement `party.ts`, the routing and the config.
 - [ ] **Step 4:** `cd relay && npx tsc --noEmit` → clean. Run `npx wrangler dev --port 8787` (background, via a `.claude/launch.json` entry `relay`), then `npm run test:party` → every line `ok`.
