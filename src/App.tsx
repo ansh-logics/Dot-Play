@@ -58,7 +58,7 @@ import { applyDisplayChoices, applyIdleMinutes, loadIdleMinutes, openImmersive, 
 import { usePlayback } from "./lib/usePlayback";
 import { useListenTogether, useRoomSync, type RoomSeed } from "./lib/listenTogether/useListenTogether";
 import { toTrack } from "./lib/listenTogether/roomControls";
-import { loadName } from "./lib/listenTogether/identity";
+import { identityFromProfile, loadName } from "./lib/listenTogether/identity";
 import { useSearch } from "./lib/useSearch";
 
 /** The last step of Esc: the window goes to the Dock (F brings it back). A full-screen
@@ -800,6 +800,7 @@ function App() {
       return (
         <ListenTogetherView
           room={listenTogether}
+          profile={account.userProfile}
           currentTrack={currentTrack}
           getSeed={getRoomSeed}
           onSelectUpcoming={playback.handleSelectUpcoming}
@@ -841,11 +842,7 @@ function App() {
     if (activeNav === "search") {
       return (
         <SearchLandingView
-          recentSearches={search.recentSearches}
           recentlyPlayed={isLoggedIn && historySections.length > 0 ? historySections[0].items : null}
-          onSelectRecent={handleSelectRecent}
-          onDeleteRecent={search.deleteRecentSearch}
-          onClearRecent={search.clearAllRecentSearches}
           {...browse}
         />
       );
@@ -955,6 +952,10 @@ function App() {
             onClear={clearSearch}
             onFocus={handleSearchFocus}
             onSubmit={rememberSearch}
+            recentSearches={search.recentSearches}
+            onSelectRecent={handleSelectRecent}
+            onDeleteRecent={search.deleteRecentSearch}
+            onClearRecent={search.clearAllRecentSearches}
           />
           <main ref={contentRef} className="app-main-content">
             {renderMainView()}
@@ -982,7 +983,9 @@ function App() {
       {showSupportModal && <SupportModal onClose={() => setShowSupportModal(false)} />}
       {listenTogether.pendingRejoin && listenTogether.status === "idle" && (
         <RejoinPrompt
-          onRejoin={() => listenTogether.rejoin(loadName() ?? "Listener")}
+          onRejoin={() =>
+            listenTogether.rejoin(identityFromProfile(account.userProfile) ?? { name: loadName() ?? "Listener" })
+          }
           onDismiss={listenTogether.dismissRejoin}
         />
       )}

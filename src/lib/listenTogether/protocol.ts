@@ -22,6 +22,8 @@ export const LIMITS = {
   /** How far in the past a client-sent `at` may be. */
   pastAtMs: 5_000,
   nameMax: 32,
+  /** Longest profile-photo link a member may send. */
+  avatarMax: 400,
 } as const;
 
 export type Role = "host" | "controller" | "listener";
@@ -38,6 +40,8 @@ export interface Track {
 export interface QueueEntry extends Track {
   /** Unique per queue entry, so the same song queued twice is two entries. */
   entryId: string;
+  /** The member who added it. They may have left the room since. */
+  addedBy?: string;
 }
 
 /** Where the song is: `position` seconds into `entryId` at server time `at` (ms). */
@@ -51,6 +55,8 @@ export interface Anchor {
 export interface Member {
   id: string;
   name: string;
+  /** Link to their profile photo (a Google-hosted image); absent when they have none. */
+  avatar?: string;
   role: Role;
   joinedAt: number;
   /** When this member was granted control (the handover order). */
@@ -80,7 +86,7 @@ export interface RoomState {
 export type PublicState = Omit<RoomState, "secretHashes" | "kicked" | "emptySince">;
 
 export type ClientFrame =
-  | { t: "join"; memberId: string; secret: string; name: string; create?: boolean }
+  | { t: "join"; memberId: string; secret: string; name: string; avatar?: string; create?: boolean }
   | { t: "ping"; c: number }
   | { t: "play"; position: number; at: number }
   | { t: "pause"; position: number }

@@ -4,11 +4,11 @@ import { ArtworkImage } from "../components/ArtworkImage";
 import { activateOnKey } from "../lib/a11y";
 import { cleanDisplayTitle } from "../lib/displayText";
 import { describeChange } from "../lib/listenTogether/describeChange";
-import { loadName } from "../lib/listenTogether/identity";
-import type { Member, Role } from "../lib/listenTogether/protocol";
+import { identityFromProfile, loadName } from "../lib/listenTogether/identity";
+import type { Member, QueueEntry, Role } from "../lib/listenTogether/protocol";
 import { currentEntry, toSearchResult, upcomingEntries } from "../lib/listenTogether/roomControls";
 import type { ListenTogether, RoomSeed } from "../lib/listenTogether/useListenTogether";
-import type { SearchResult } from "../lib/search";
+import type { SearchResult, UserProfile } from "../lib/search";
 import { useArtworkPalette } from "../lib/useArtworkPalette";
 import "../components/listenTogether/listenTogether.css";
 
@@ -45,8 +45,24 @@ function initial(name: string): string {
   return [...name.trim()][0]?.toUpperCase() ?? "?";
 }
 
+/** A person's profile photo, or their initial when they have none or it won't load. */
+function Avatar({ name, src, size }: { name: string; src?: string; size?: "small" | "large" }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  return (
+    <span className={"lt-avatar" + (size ? ` is-${size}` : "")}>
+      {src && failed !== src ? (
+        <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setFailed(src)} />
+      ) : (
+        initial(name)
+      )}
+    </span>
+  );
+}
+
 interface ListenTogetherViewProps {
   room: ListenTogether;
+  /** The signed-in account: its name and photo are how the room sees this person. */
+  profile: UserProfile | null;
   /** The song this app has on: shown before a room exists, and offered as the room's first song. */
   currentTrack: SearchResult | null;
   /** Asked when a room is created, for the song and position to start it with. */
@@ -59,7 +75,7 @@ interface ListenTogetherViewProps {
 
 /** The Listen Together page: the room's song and queue on the left, the people on the right. */
 export const ListenTogetherView = memo(function ListenTogetherView(props: ListenTogetherViewProps) {
-  const { room, currentTrack, getSeed, onSelectUpcoming, onRemoveUpcoming, onClearUpcoming } = props;
+  const { room, profile, currentTrack, getSeed, onSelectUpcoming, onRemoveUpcoming, onClearUpcoming } = props;
   const s = room.state;
   const entry = s ? currentEntry(s) : null;
   const art = entry
@@ -76,7 +92,10 @@ export const ListenTogetherView = memo(function ListenTogetherView(props: Listen
       } as CSSProperties)
     : undefined;
 
+  // Signed in: the account's name and photo. Otherwise the person types a name.
+  const account = identityFromProfile(profile);
   const [name, setName] = useState(() => loadName() ?? "");
+  const who = account ?? (name.trim() ? { name: name.trim() } : null);
   const [invite, setInvite] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -122,6 +141,17 @@ export const ListenTogetherView = memo(function ListenTogetherView(props: Listen
     (a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || a.joinedAt - b.joinedAt,
   );
   const activity = s && room.lastChange ? describeChange(room.lastChange, s, room.me) : null;
+
+  /** The photo of whoever added a song, while they are still in the room. */
+  const addedBy = (e: QueueEntry) => {
+    const m = s && e.addedBy && Object.hasOwn(s.members, e.addedBy) ? s.members[e.addedBy] : null;
+    if (!m) return null;
+    return (
+      <span title={`Added by ${m.id === room.me ? "you" : m.name}`}>
+        <Avatar name={m.name} src={m.avatar} size="small" />
+      </span>
+    );
+  };
 
   return (
     <div className="lt-page" style={tint}>
@@ -212,7 +242,7 @@ export const ListenTogetherView = memo(function ListenTogetherView(props: Listen
                         {room.unplayable ? "Not available for you. You'll rejoin on the next song." : entry.artist}
                       </span>
                     </div>
-                    <span />
+                    <div className="lt-queue-end">{addedBy(entry)}</div>
                   </div>
                 ) : (
                   <p className="lt-empty">
@@ -259,22 +289,23 @@ export const ListenTogetherView = memo(function ListenTogetherView(props: Listen
                         <span className="lt-queue-title">{cleanDisplayTitle(e.title)}</span>
                         <span className="lt-queue-artist">{e.artist}</span>
                       </div>
-                      {canControl ? (
-                        <button
-                          type="button"
-                          className="lt-icon-btn"
-                          aria-label={`Remove ${e.title} from the queue`}
-                          title="Remove"
-                          onClick={(ev) => {
-                            ev.stopPropagation();
-                            onRemoveUpcoming(i);
-                          }}
-                        >
-                          <X size={14} />
-                        </button>
-                      ) : (
-                        <span />
-                      )}
+                      <div className="lt-queue-end">
+                        {addedBy(e)}
+                        {canControl && (
+                          <button
+                            type="button"
+                            className="lt-icon-btn"
+                            aria-label={`Remove ${e.title} from the queue`}
+                            title="Remove"
+                            onClick={(ev) => {
+                              ev.stopPropagation();
+                              onRemoveUpcoming(i);
+                            }}
+                          >
+                            <X size={14} />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ))
                 )}
@@ -288,7 +319,7 @@ export const ListenTogetherView = memo(function ListenTogetherView(props: Listen
                 </div>
                 {sortedMembers.map((m) => (
                   <div key={m.id} className={"lt-person" + (m.online ? "" : " is-away")}>
-                    <span className="lt-avatar">{initial(m.name)}</span>
+                    <Avatar name={m.name} src={m.avatar} />
                     <div className="lt-person-text">
                       <span className="lt-person-name">
                         {m.name}
@@ -375,19 +406,33 @@ export const ListenTogetherView = memo(function ListenTogetherView(props: Listen
                     {room.error && <p className="lt-error">{ERROR_TEXT[room.error] ?? FALLBACK_ERROR_TEXT}</p>}
                     {localError && <p className="lt-error">{localError}</p>}
 
-                    <div className="lt-form-block">
-                      <label className="lt-form-label" htmlFor="lt-name">
-                        Your name
-                      </label>
-                      <input
-                        id="lt-name"
-                        className="new-playlist-input"
-                        maxLength={32}
-                        placeholder="How others see you"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                      />
-                    </div>
+                    {account ? (
+                      <div className="lt-form-block">
+                        <span className="lt-form-label">You</span>
+                        <div className="lt-me">
+                          <Avatar name={account.name} src={account.avatar} size="large" />
+                          <div className="lt-me-text">
+                            <span className="lt-me-name">{account.name}</span>
+                            <span className="lt-form-hint">Others see your account's name and photo.</span>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="lt-form-block">
+                        <label className="lt-form-label" htmlFor="lt-name">
+                          Your name
+                        </label>
+                        <input
+                          id="lt-name"
+                          className="new-playlist-input"
+                          maxLength={32}
+                          placeholder="How others see you"
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                        />
+                        <p className="lt-form-hint">Sign in to use your account's name and photo.</p>
+                      </div>
+                    )}
 
                     <div className="lt-form-block">
                       <span className="lt-form-label">Start a room</span>
@@ -400,8 +445,8 @@ export const ListenTogetherView = memo(function ListenTogetherView(props: Listen
                         <button
                           type="button"
                           className="lt-primary-btn"
-                          disabled={!name.trim()}
-                          onClick={() => room.start(name.trim(), getSeed)}
+                          disabled={!who}
+                          onClick={() => who && room.start(who, getSeed)}
                         >
                           <Users size={15} />
                           Start a room
@@ -427,10 +472,10 @@ export const ListenTogetherView = memo(function ListenTogetherView(props: Listen
                         <button
                           type="button"
                           className="lt-ghost-btn"
-                          disabled={!invite.trim() || !name.trim()}
+                          disabled={!invite.trim() || !who}
                           onClick={() => {
                             setLocalError(null);
-                            if (!room.join(invite, name.trim())) {
+                            if (who && !room.join(invite, who)) {
                               setLocalError("That isn't a Listen Together link.");
                             }
                           }}

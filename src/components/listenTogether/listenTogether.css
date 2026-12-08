@@ -21,20 +21,34 @@
 /* ---- The Listen Together page ---- */
 .lt-page { display: flex; flex-direction: column; gap: 20px; padding-bottom: 32px; }
 
+/* Glass over the song's colours: no border and no dark base, so nothing black shows at the
+   edges. The blurred artwork reaches far past the box (further than its blur spreads), so the
+   blur never fades out inside it. */
 .lt-hero {
   position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; gap: 24px;
-  min-height: 220px; padding: 28px; border-radius: var(--radius-xl); border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #101014;
+  min-height: 220px; padding: 28px; border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--hero-c1, #7a1f2b) 42%, #1b1b22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 18px 44px rgba(0, 0, 0, 0.35);
 }
 .lt-hero-blur {
-  position: absolute; inset: -48px; width: calc(100% + 96px); height: calc(100% + 96px); object-fit: cover;
-  filter: blur(56px) saturate(1.35); opacity: 0.6; z-index: -2;
+  position: absolute; inset: -160px; width: calc(100% + 320px); height: calc(100% + 320px); object-fit: cover;
+  filter: blur(60px) saturate(1.5); opacity: 0.85; z-index: -2;
 }
 .lt-hero-tint {
   position: absolute; inset: 0; z-index: -1;
   background:
-    linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.18)),
-    linear-gradient(120deg, color-mix(in srgb, var(--hero-c1, #7a1f2b) 55%, transparent), color-mix(in srgb, var(--hero-c2, #1c1c28) 45%, transparent));
+    linear-gradient(to top, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.06) 62%),
+    linear-gradient(120deg, color-mix(in srgb, var(--hero-c1, #7a1f2b) 45%, transparent), color-mix(in srgb, var(--hero-c2, #1c1c28) 35%, transparent));
+}
+/* The gloss: a soft band of light across the top, as on a pane of glass. */
+.lt-hero::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.06) 34%, rgba(255, 255, 255, 0) 56%),
+    radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 60%);
 }
 .lt-cover {
   width: 152px; height: 152px; flex: none; border-radius: var(--radius-md); overflow: hidden; display: grid; place-items: center;
@@ -107,9 +121,17 @@
 .lt-person.is-away { opacity: 0.5; }
 .lt-avatar {
   width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-heading);
-  font-size: var(--fs-md); font-weight: 700; color: #fff;
+  font-size: var(--fs-md); font-weight: 700; color: #fff; overflow: hidden;
   background: color-mix(in srgb, var(--hero-c1, var(--accent-red)) 50%, rgba(255, 255, 255, 0.1));
 }
+.lt-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Who added a queued song: a small photo at the end of its row. */
+.lt-avatar.is-small { width: 24px; height: 24px; font-size: var(--fs-xs); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14); }
+.lt-avatar.is-large { width: 44px; height: 44px; font-size: var(--fs-lg); }
+.lt-queue-end { display: flex; align-items: center; gap: 6px; }
+.lt-me { display: flex; align-items: center; gap: 12px; }
+.lt-me-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.lt-me-name { font-size: var(--fs-lg); font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lt-person-text { min-width: 0; flex: 1; display: flex; flex-direction: column; }
 .lt-person-name { font-size: var(--fs-md); font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lt-person-role { font-size: var(--fs-xs); color: var(--text-secondary); }

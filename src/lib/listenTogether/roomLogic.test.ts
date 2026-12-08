@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LIMITS } from "./protocol";
 import type { QueueEntry, RoomState } from "./protocol";
-import { act, chooseNextHost, disconnected, emptyRoom, expire, join, nextWakeAt, validName } from "./roomLogic";
+import { act, chooseNextHost, cleanAvatar, disconnected, emptyRoom, expire, join, nextWakeAt, validName } from "./roomLogic";
 import type { JoinFrame } from "./roomLogic";
 
 const HOST = "a".repeat(16);
@@ -158,6 +158,44 @@ describe("join", () => {
       t: "error",
       code: "badFrame",
     });
+  });
+});
+
+describe("profile photos", () => {
+  const PHOTO = "https://lh3.googleusercontent.com/a/abc=s176";
+
+  it("keeps an https link to a Google image host", () => {
+    expect(cleanAvatar(PHOTO)).toBe(PHOTO);
+    expect(cleanAvatar("https://yt3.ggpht.com/abc=s176")).toBe("https://yt3.ggpht.com/abc=s176");
+  });
+
+  it("drops anything else", () => {
+    expect(cleanAvatar(undefined)).toBeUndefined();
+    expect(cleanAvatar(42)).toBeUndefined();
+    expect(cleanAvatar("")).toBeUndefined();
+    expect(cleanAvatar("not a link")).toBeUndefined();
+    expect(cleanAvatar("http://lh3.googleusercontent.com/a")).toBeUndefined();
+    expect(cleanAvatar("https://example.com/a.png")).toBeUndefined();
+    expect(cleanAvatar("https://googleusercontent.com.example.com/a")).toBeUndefined();
+    expect(cleanAvatar("https://evilgoogleusercontent.com/a")).toBeUndefined();
+    expect(cleanAvatar("https://user@lh3.googleusercontent.com/a")).toBeUndefined();
+    expect(cleanAvatar("https://lh3.googleusercontent.com:8443/a")).toBeUndefined();
+    expect(cleanAvatar("javascript:alert(1)")).toBeUndefined();
+    expect(cleanAvatar(`https://lh3.googleusercontent.com/${"a".repeat(LIMITS.avatarMax)}`)).toBeUndefined();
+  });
+
+  it("a member joins with their photo, and without one has no avatar key", () => {
+    const created = join(null, jf(HOST, { create: true, name: "Ansh", avatar: PHOTO }), "h-host", 1000).state!;
+    expect(created.members[HOST].avatar).toBe(PHOTO);
+    const joined = join(created, jf(BOB, { name: "Bob", avatar: "https://example.com/x.png" }), "h-bob", 2000).state!;
+    expect("avatar" in joined.members[BOB]).toBe(false);
+  });
+
+  it("coming back replaces the photo, or removes it", () => {
+    const withPhoto = join(room(), jf(BOB, { name: "Bob", avatar: PHOTO }), "h-bob", 3000).state!;
+    expect(withPhoto.members[BOB].avatar).toBe(PHOTO);
+    const without = join(withPhoto, jf(BOB, { name: "Bob" }), "h-bob", 4000).state!;
+    expect("avatar" in without.members[BOB]).toBe(false);
   });
 });
 
@@ -608,6 +646,23 @@ describe("play next and clear", () => {
   });
   it("listeners can't clear", () => {
     expect(act(party(), CAROL, { t: "queueClear" }, NOW, ids).reply).toEqual({ t: "error", code: "notAllowed" });
+  });
+});
+
+describe("who added a song", () => {
+  const track = { videoId: "x", title: "X", artist: "", thumb: "", duration: 60 };
+
+  it("queueAdd and setTrack record the member", () => {
+    const added = act(party(), BOB, { t: "queueAdd", tracks: [track, track] }, NOW, ids).state!;
+    expect(added.queue.slice(-2).map((e) => e.addedBy)).toEqual([BOB, BOB]);
+    const played = act(party(), HOST, { t: "setTrack", track }, NOW, ids).state!;
+    expect(played.queue[played.current].addedBy).toBe(HOST);
+  });
+
+  it("a client can't claim someone else added it", () => {
+    const forged = { ...track, addedBy: HOST };
+    const added = act(party(), BOB, { t: "queueAdd", tracks: [forged] }, NOW, ids).state!;
+    expect(added.queue[added.queue.length - 1].addedBy).toBe(BOB);
   });
 });
 

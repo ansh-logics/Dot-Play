@@ -11,7 +11,7 @@ import {
   saveName,
   saveRoom,
 } from "./identity";
-import type { SavedRoom } from "./identity";
+import type { RoomIdentity, SavedRoom } from "./identity";
 import { PartyClient, TERMINAL_ERRORS } from "./partyClient";
 import type { PartyStatus } from "./partyClient";
 import type { RoomPlaybackHooks } from "./playbackIntent";
@@ -69,10 +69,10 @@ export interface ListenTogether {
   /** The saved room to offer rejoining on launch; null when there's nothing to offer. */
   pendingRejoin: SavedRoom | null;
   /** `getSeed` is asked once the room exists, so the position is the one at that moment. */
-  start(name: string, getSeed?: () => RoomSeed | null): void;
+  start(who: RoomIdentity, getSeed?: () => RoomSeed | null): void;
   /** False when the text isn't an invite link or room id. */
-  join(invite: string, name: string): boolean;
-  rejoin(name: string): void;
+  join(invite: string, who: RoomIdentity): boolean;
+  rejoin(who: RoomIdentity): void;
   dismissRejoin(): void;
   leave(): void;
   send(action: RoomAction): void;
@@ -112,7 +112,7 @@ export function useListenTogether(options: { showToast: (message: string) => voi
     latestRef.current = { state, role };
   });
 
-  const open = useCallback((saved: SavedRoom, name: string, create: boolean, getSeed?: () => RoomSeed | null) => {
+  const open = useCallback((saved: SavedRoom, who: RoomIdentity, create: boolean, getSeed?: () => RoomSeed | null) => {
     let seedOnce = getSeed;
     clientRef.current?.dispose();
     setError(null);
@@ -124,13 +124,14 @@ export function useListenTogether(options: { showToast: (message: string) => voi
     setMe(saved.memberId);
     setStatus("connecting");
     savedRef.current = saved;
-    saveName(name);
+    saveName(who.name);
 
     const client = new PartyClient({
       roomId: saved.roomId,
       memberId: saved.memberId,
       secret: saved.secret,
-      name,
+      name: who.name,
+      avatar: who.avatar,
       create,
     });
 
@@ -187,26 +188,26 @@ export function useListenTogether(options: { showToast: (message: string) => voi
   }, []);
 
   const start = useCallback(
-    (name: string, getSeed?: () => RoomSeed | null) => {
-      open({ roomId: newRoomId(), memberId: newMemberId(), secret: newSecret() }, name, true, getSeed);
+    (who: RoomIdentity, getSeed?: () => RoomSeed | null) => {
+      open({ roomId: newRoomId(), memberId: newMemberId(), secret: newSecret() }, who, true, getSeed);
     },
     [open],
   );
 
   const join = useCallback(
-    (invite: string, name: string): boolean => {
+    (invite: string, who: RoomIdentity): boolean => {
       const id = parseInvite(invite);
       if (!id) {
         return false;
       }
-      open({ roomId: id, memberId: newMemberId(), secret: newSecret() }, name, false);
+      open({ roomId: id, memberId: newMemberId(), secret: newSecret() }, who, false);
       return true;
     },
     [open],
   );
 
   const rejoin = useCallback(
-    (name: string) => {
+    (who: RoomIdentity) => {
       if (!pendingRejoin) {
         return;
       }
@@ -216,7 +217,7 @@ export function useListenTogether(options: { showToast: (message: string) => voi
           memberId: pendingRejoin.memberId,
           secret: pendingRejoin.secret,
         },
-        name,
+        who,
         false,
       );
     },

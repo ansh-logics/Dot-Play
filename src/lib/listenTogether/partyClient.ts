@@ -22,6 +22,8 @@ export interface PartyClientOptions {
   memberId: string;
   secret: string;
   name: string;
+  /** Link to this member's profile photo, when signed in. */
+  avatar?: string;
   /** True only when this app is creating the room; reconnects never create. */
   create: boolean;
   socketFactory?: (url: string) => SocketLike;
@@ -47,8 +49,10 @@ export const SYNC_SAMPLES = 6;
 /** Spacing in ms between initial clock-sync pings. */
 export const SYNC_SPACING_MS = 100;
 
-/** Interval in ms between periodic clock-resync pings. */
-export const RESYNC_EVERY_MS = 30_000;
+/** Interval in ms between periodic clock-resync pings. Each one wakes the room on the relay
+ *  (the plain-text keepalive doesn't), and clocks drift by well under 0.1 s in this time, so
+ *  it is kept rare: the room sleeps between events and uses far less of the relay's free plan. */
+export const RESYNC_EVERY_MS = 300_000;
 
 /** Interval in ms between plain-text keepalive pings. */
 export const KEEPALIVE_EVERY_MS = 20_000;
@@ -116,6 +120,7 @@ export class PartyClient {
           memberId: this.options.memberId,
           secret: this.options.secret,
           name: this.options.name,
+          avatar: this.options.avatar,
           create: this.createNext,
         }),
       );

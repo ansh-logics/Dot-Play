@@ -52,6 +52,24 @@ export function validName(name: string): string | null {
   return trimmed;
 }
 
+/** The only places a profile photo may come from: Google's image hosts, which YouTube Music uses. */
+const AVATAR_HOSTS = [".googleusercontent.com", ".ggpht.com"];
+
+/** A member's profile-photo link, kept only if it is an https link to a Google image host.
+ *  Every app in the room loads this link, so anything else is dropped. */
+export function cleanAvatar(raw: unknown): string | undefined {
+  if (typeof raw !== "string" || raw.length === 0 || raw.length > LIMITS.avatarMax) return undefined;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return undefined;
+  }
+  if (url.protocol !== "https:" || url.username !== "" || url.password !== "" || url.port !== "") return undefined;
+  if (!AVATAR_HOSTS.some((host) => url.hostname.endsWith(host))) return undefined;
+  return url.href;
+}
+
 /** Processes a join frame to create a room, admit a new member, or reconnect an existing member. */
 export function join(state: RoomState | null, frame: JoinFrame, secretHash: string, now: number): Result {
   if (!MEMBER_ID.test(frame.memberId)) return refuse(state, "badFrame");
@@ -59,12 +77,15 @@ export function join(state: RoomState | null, frame: JoinFrame, secretHash: stri
 
   const name = validName(frame.name);
   if (name === null) return refuse(state, "badName");
+  const avatar = cleanAvatar(frame.avatar);
+  const photo = avatar ? { avatar } : {};
 
   if (state === null) {
     const base = emptyRoom();
     const host: Member = {
       id: frame.memberId,
       name,
+      ...photo,
       role: "host",
       joinedAt: now,
       online: true,
@@ -82,8 +103,8 @@ export function join(state: RoomState | null, frame: JoinFrame, secretHash: stri
   const existing = state.members[frame.memberId];
   if (existing) {
     if (state.secretHashes[frame.memberId] !== secretHash) return refuse(state, "badSecret");
-    const { awaySince: _away, ...restMember } = existing;
-    const reclaimed: Member = { ...restMember, name, online: true };
+    const { awaySince: _away, avatar: _oldAvatar, ...restMember } = existing;
+    const reclaimed: Member = { ...restMember, name, ...photo, online: true };
     const updated: RoomState = {
       ...state,
       members: { ...state.members, [frame.memberId]: reclaimed },
@@ -98,6 +119,7 @@ export function join(state: RoomState | null, frame: JoinFrame, secretHash: stri
   const listener: Member = {
     id: frame.memberId,
     name,
+    ...photo,
     role,
     joinedAt: now,
     online: true,
@@ -314,7 +336,7 @@ export function act(state: RoomState, memberId: string, frame: ClientFrame, now:
         }
       }
       const insertAt = s.current + 1;
-      const entry: QueueEntry = { ...track, entryId: newEntryId() };
+      const entry: QueueEntry = { ...track, entryId: newEntryId(), addedBy: memberId };
       const queue = [...s.queue.slice(0, insertAt), entry, ...s.queue.slice(insertAt)];
       const started = startEntry({ ...s, queue }, insertAt, now);
       // Part-way in, or paused: the song the host already had on when the room began.
@@ -333,7 +355,7 @@ export function act(state: RoomState, memberId: string, frame: ClientFrame, now:
       for (const raw of frame.tracks) {
         if (valid.length >= space) break;
         const track = cleanTrack(raw);
-        if (track) valid.push({ ...track, entryId: newEntryId() });
+        if (track) valid.push({ ...track, entryId: newEntryId(), addedBy: memberId });
       }
       if (valid.length === 0) return same(state);
       const at = frame.next === true ? state.current + 1 : state.queue.length;

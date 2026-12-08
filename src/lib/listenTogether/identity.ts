@@ -68,6 +68,28 @@ export interface SavedRoom {
   leftAt?: number;
 }
 
+/** How a member appears to the room. */
+export interface RoomIdentity {
+  name: string;
+  /** Link to their profile photo. */
+  avatar?: string;
+}
+
+/** What a signed-in app shows while the account's real name couldn't be fetched. */
+const PLACEHOLDER_PROFILE_NAME = "YouTube Music Account";
+
+/** The name and photo of the signed-in account, or null when there is none to use
+ *  (signed out, or the profile didn't load), in which case the app asks for a name. */
+export function identityFromProfile(
+  profile: { name: string; avatarUrl: string } | null | undefined,
+): RoomIdentity | null {
+  const name = profile?.name.trim() ?? "";
+  if (!profile || name === "" || name === PLACEHOLDER_PROFILE_NAME) return null;
+  // Room names are at most 32 characters.
+  const short = [...name].slice(0, 32).join("").trim();
+  return profile.avatarUrl ? { name: short, avatar: profile.avatarUrl } : { name: short };
+}
+
 /** Load the member's saved display name, or null if unavailable. */
 export function loadName(): string | null {
   if (typeof localStorage === "undefined") {

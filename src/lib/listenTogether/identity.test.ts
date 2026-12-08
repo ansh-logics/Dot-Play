@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   inviteLink,
+  identityFromProfile,
   loadName,
   loadSavedRoom,
   newMemberId,
@@ -88,6 +89,27 @@ describe("storage", () => {
     expect(loadSavedRoom()).toBeNull();
     localStorage.setItem("dot.listenTogether.room", "{");
     expect(loadSavedRoom()).toBeNull();
+  });
+});
+
+describe("identityFromProfile", () => {
+  it("uses the account's name and photo", () => {
+    expect(identityFromProfile({ name: " Ansh ", avatarUrl: "https://yt3.ggpht.com/a" })).toEqual({
+      name: "Ansh",
+      avatar: "https://yt3.ggpht.com/a",
+    });
+    expect(identityFromProfile({ name: "Ansh", avatarUrl: "" })).toEqual({ name: "Ansh" });
+  });
+
+  it("is null when there is no usable name", () => {
+    expect(identityFromProfile(null)).toBeNull();
+    expect(identityFromProfile({ name: "  ", avatarUrl: "" })).toBeNull();
+    expect(identityFromProfile({ name: "YouTube Music Account", avatarUrl: "" })).toBeNull();
+  });
+
+  it("shortens a long name to 32 characters", () => {
+    const who = identityFromProfile({ name: "x".repeat(50), avatarUrl: "" });
+    expect(who?.name).toBe("x".repeat(32));
   });
 });
 
