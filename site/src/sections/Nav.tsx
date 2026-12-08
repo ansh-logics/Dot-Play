@@ -26,6 +26,7 @@ export function Nav({ info }: { info: RepoInfo }) {
       <nav className="nav-links" aria-label="Sections">
         <a href="#styles">Styles</a>
         <a href="#features">Features</a>
+        <a href="#together">Listen Together</a>
         <a href="#immersive">Immersive</a>
         <a href="#install">Install</a>
         <a href="#faq">FAQ</a>

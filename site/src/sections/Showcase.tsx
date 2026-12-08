@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/rea
 import { FeatureBento } from "../demos/Bento";
 import { AlsoNew } from "./NewFeatures";
 import { Kinetic } from "./Kinetic";
+import { Spotlight, Together, type SpotlightSlide } from "./Spotlight";
 
 /**
  * A screenshot as WebP, with a 1000px copy for phones when the original is wider.
@@ -258,14 +259,20 @@ function Features() {
   );
 }
 
+/** The big features share one stage, so the page stays short. */
+const SPOTLIGHT: SpotlightSlide[] = [
+  { id: "together", label: "Listen Together", badge: "New", content: <Together /> },
+  { id: "kinetic", label: "Kinetic lyrics", content: <Kinetic /> },
+  { id: "immersive", label: "Immersive mode", content: <Immersive /> },
+  { id: "more", label: "And more", content: <AlsoNew /> },
+];
+
 export function Showcase() {
   return (
     <>
       <Moods />
+      <Spotlight slides={SPOTLIGHT} />
       <Features />
-      <Immersive />
-      <Kinetic />
-      <AlsoNew />
     </>
   );
 }

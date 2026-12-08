@@ -244,6 +244,10 @@ const FAQ = [
     a: "Yes, on Mac. In Settings → Immersive Mode, choose to start it after 2, 5 or 10 idle minutes while music plays. Any key or mouse move ends it, and it needs no extra permissions. Your Mac's display sleep still applies.",
   },
   {
+    q: "How does Listen Together work?",
+    a: "Choose Listen Together in the sidebar, start a room and send the invite link. Friends paste it into their own dot(.)music and join, up to 15 people. No audio is sent between you: each app plays the song itself, and a small relay only passes along what is playing and where, so everyone hears the same moment. The host controls playback and can let others control it too.",
+  },
+  {
     q: "How does the Phone Remote work?",
     a: "Turn it on in Settings → Phone Remote and scan the QR code with your phone's camera. The remote opens in your phone's browser; your computer asks you to allow it the first time. It works over any internet connection, Wi-Fi or mobile data, through a small relay that only passes along end-to-end encrypted messages it can't read.",
   },
