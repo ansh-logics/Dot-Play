@@ -8,7 +8,8 @@
     "dev": "npm run build:page && wrangler dev",
     "deploy": "npm run build:page && wrangler deploy",
     "typecheck": "tsc --noEmit",
-    "test:e2e": "node test/e2e.mjs"
+    "test:e2e": "node test/e2e.mjs",
+    "test:party": "node test/party-e2e.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261104.1",

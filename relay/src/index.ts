@@ -13,9 +13,13 @@
  *   relay → phone  {m}            | {host: "online" | "offline"}
  */
 import { DurableObject } from "cloudflare:workers";
+import { Party } from "./party";
+
+export { Party };
 
 interface Env {
   ROOM: DurableObjectNamespace<Room>;
+  PARTY: DurableObjectNamespace<Party>;
   ASSETS: Fetcher;
 }
 
@@ -203,6 +207,9 @@ export class Room extends DurableObject<Env> {
   }
 }
 
+/** What someone sees opening an invite link in a browser. */
+const PARTY_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Listen Together · dot(.)music</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0b0f;color:#f2f2f5;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-align:center;padding:24px}h1{font-size:22px;margin:0 0 8px}p{margin:0;color:#a4a4b0;max-width:28em}</style></head><body><main><h1>You're invited to Listen Together</h1><p>Open dot(.)music, choose Listen Together, then Join, and paste this page's link.</p></main></body></html>`;
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -210,6 +217,13 @@ export default {
     if (match) {
       if (!ROOM_ID.test(match[1])) return new Response("Bad room id", { status: 400 });
       return env.ROOM.get(env.ROOM.idFromName(match[1])).fetch(request);
+    }
+    const party = url.pathname.match(/^\/party\/([a-f0-9]{32})$/);
+    if (party) {
+      if (request.headers.get("Upgrade") === "websocket") {
+        return env.PARTY.get(env.PARTY.idFromName(party[1])).fetch(request);
+      }
+      return new Response(PARTY_PAGE, { headers: { "Content-Type": "text/html; charset=utf-8" } });
     }
     return env.ASSETS.fetch(request);
   },
