@@ -118,6 +118,7 @@ const CONTROL = new Set([
   "setTrack",
   "queueAdd",
   "queueRemove",
+  "queueClear",
   "queueMove",
   "next",
   "previous",
@@ -328,7 +329,9 @@ export function act(state: RoomState, memberId: string, frame: ClientFrame, now:
         if (track) valid.push({ ...track, entryId: newEntryId() });
       }
       if (valid.length === 0) return same(state);
-      return commit({ ...state, queue: [...state.queue, ...valid] }, memberId, "queueAdd");
+      const at = frame.next === true ? state.current + 1 : state.queue.length;
+      const queue = [...state.queue.slice(0, at), ...valid, ...state.queue.slice(at)];
+      return commit({ ...state, queue }, memberId, "queueAdd");
     }
     case "queueRemove": {
       if (!isStr(frame.entryId)) return refuse(state, "badFrame");
@@ -338,6 +341,10 @@ export function act(state: RoomState, memberId: string, frame: ClientFrame, now:
       const queue = [...state.queue.slice(0, index), ...state.queue.slice(index + 1)];
       const current = index < state.current ? state.current - 1 : state.current;
       return commit({ ...state, queue, current }, memberId, "queueRemove");
+    }
+    case "queueClear": {
+      if (state.current + 1 >= state.queue.length) return same(state);
+      return commit({ ...state, queue: state.queue.slice(0, state.current + 1) }, memberId, "queueClear");
     }
     case "queueMove": {
       if (!isStr(frame.entryId) || !isNum(frame.toIndex)) return refuse(state, "badFrame");

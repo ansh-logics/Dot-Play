@@ -86,8 +86,11 @@ export type ClientFrame =
   | { t: "pause"; position: number }
   | { t: "seek"; position: number; at: number }
   | { t: "setTrack"; track: Track }
-  | { t: "queueAdd"; tracks: Track[] }
+  /** `next: true` puts the songs right after the one playing (Play next); otherwise at the end. */
+  | { t: "queueAdd"; tracks: Track[]; next?: boolean }
   | { t: "queueRemove"; entryId: string }
+  /** Removes every song after the one playing. */
+  | { t: "queueClear" }
   | { t: "queueMove"; entryId: string; toIndex: number }
   | { t: "next" }
   | { t: "previous" }

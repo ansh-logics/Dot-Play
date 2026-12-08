@@ -591,3 +591,22 @@ describe("away and expiry", () => {
     expect(res.state!.members[CAROL].role).toBe("host");
   });
 });
+
+describe("play next and clear", () => {
+  const song = { videoId: "nx", title: "N", artist: "", thumb: "", duration: 0 };
+  it("queueAdd with next puts songs right after the one playing", () => {
+    const r = act(party(), HOST, { t: "queueAdd", tracks: [song], next: true }, NOW, ids).state!;
+    expect(r.queue.map((e) => e.videoId)).toEqual(["v1", "nx", "v2", "v3"]);
+    expect(r.current).toBe(0);
+  });
+  it("queueClear removes every upcoming song and keeps history and the current one", () => {
+    const start = { ...party(), current: 1, anchor: { entryId: "e2", playing: true, position: 0, at: 10_000 } };
+    const r = act(start, BOB, { t: "queueClear" }, NOW, ids);
+    expect(r.state!.queue.map((e) => e.entryId)).toEqual(["e1", "e2"]);
+    expect(r.broadcast).toMatchObject({ kind: "queueClear", by: BOB });
+    expect(act(r.state!, BOB, { t: "queueClear" }, NOW, ids).state).toBe(r.state);
+  });
+  it("listeners can't clear", () => {
+    expect(act(party(), CAROL, { t: "queueClear" }, NOW, ids).reply).toEqual({ t: "error", code: "notAllowed" });
+  });
+});

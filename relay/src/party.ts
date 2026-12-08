@@ -19,7 +19,7 @@ interface Attachment {
 
 const SECRET = /^[a-f0-9]{64}$/;
 /** Every frame type `act` handles. Anything else is a bad frame. */
-const ACTIONS = new Set<string>(["play", "pause", "seek", "setTrack", "queueAdd", "queueRemove", "queueMove", "next", "previous", "playEntry", "ended", "grant", "revoke", "kick", "lock", "unlock", "leave"]);
+const ACTIONS = new Set<string>(["play", "pause", "seek", "setTrack", "queueAdd", "queueRemove", "queueClear", "queueMove", "next", "previous", "playEntry", "ended", "grant", "revoke", "kick", "lock", "unlock", "leave"]);
 /** Close codes the app reads. */
 const CLOSE = { replaced: 4000, kicked: 4001, refused: 4002, left: 1000 } as const;
 
