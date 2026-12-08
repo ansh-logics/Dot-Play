@@ -53,6 +53,7 @@ import {
 import { useTrayBridge } from "./useTrayBridge";
 import { useImmersiveBridge } from "./useImmersiveBridge";
 import { usePlayerSkin } from "./usePlayerSkin";
+import type { PlaybackIntent, RoomPlaybackHooks } from "./listenTogether/playbackIntent";
 
 /** Songs skipped in a row before giving up, so a queue of only blocked songs doesn't spin. */
 const MAX_SKIPS_IN_A_ROW = 5;
@@ -92,6 +93,9 @@ interface PlaybackOptions {
   /** Liking from the menu bar popover goes through the app's own like action. */
   canLike: boolean;
   onToggleLike: (track: SearchResult) => void;
+  /** Listen Together: while `room.active`, controls go to the room first and the room drives
+   *  the player through `getActiveDeck` / `loadRoomTrack` / `setRoomQueue`. */
+  room?: RoomPlaybackHooks;
 }
 
 /**
@@ -99,7 +103,7 @@ interface PlaybackOptions {
  * React state is the source of truth; the refs mirror it for callbacks that must not
  * be recreated on every progress tick.
  */
-export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, canLike, onToggleLike }: PlaybackOptions) {
+export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, canLike, onToggleLike, room }: PlaybackOptions) {
   const [session, setSession] = useState<QueueSession>(DEFAULT_QUEUE_SESSION);
   const sessionRef = useRef<QueueSession>(DEFAULT_QUEUE_SESSION);
   useEffect(() => {
@@ -167,10 +171,20 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
   // Latest values for callbacks that are handed to memoized children and native bridges.
   const onPlaybackRecordedRef = useRef(onPlaybackRecorded);
   const playlistTracksRef = useRef(playlistTracks);
+  const roomRef = useRef(room);
   useEffect(() => {
     onPlaybackRecordedRef.current = onPlaybackRecorded;
     playlistTracksRef.current = playlistTracks;
+    roomRef.current = room;
   });
+  const roomActive = room?.active ?? false;
+  /** In a room, hands a control to the room; true when the room took it. */
+  const intercepted = useCallback(
+    (intent: PlaybackIntent) => roomRef.current?.active === true && roomRef.current.intercept(intent),
+    [],
+  );
+  /** The listener's own queue session, kept aside while in a room. */
+  const localSessionRef = useRef<QueueSession | null>(null);
 
   useEffect(() => {
     durationRef.current = duration;
@@ -200,10 +214,11 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
     if (next === prev) return;
     sessionRef.current = next;
     setSession(next);
-    void persistQueueSession(next);
+    if (!roomRef.current?.active) void persistQueueSession(next);
   }, []);
 
   const persistCurrentPosition = useCallback((seconds: number) => {
+    if (roomRef.current?.active) return;
     void persistQueueSession({ ...sessionRef.current, currentTime: seconds });
   }, []);
 
@@ -230,7 +245,8 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
   // Best-effort save when the window closes or reloads.
   useEffect(() => {
     const handleBeforeUnload = () => {
-      void persistQueueSession({ ...sessionRef.current, currentTime: currentTimeRef.current });
+      const local = localSessionRef.current;
+      void persistQueueSession(local ?? { ...sessionRef.current, currentTime: currentTimeRef.current });
     };
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
@@ -242,7 +258,7 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
   // song. Once per song: a queue the user clears stays empty.
   useEffect(() => {
     const sourceVideoId = currentTrack?.videoId;
-    if (!sourceVideoId || !playbackModes.autoplay) return;
+    if (!sourceVideoId || !playbackModes.autoplay || roomActive) return;
     if (session.upcoming.length > 0) return;
     if (queueFilledForRef.current === sourceVideoId) return;
     queueFilledForRef.current = sourceVideoId;
@@ -265,11 +281,12 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
     return () => {
       isCancelled = true;
     };
-  }, [currentTrack?.videoId, session.upcoming.length, playbackModes.autoplay, commitSession]);
+  }, [currentTrack?.videoId, session.upcoming.length, playbackModes.autoplay, roomActive, commitSession]);
 
   // Queue operations
   const handleUpcomingReorder = useCallback(
     (upcoming: SearchResult[]) => {
+      if (intercepted({ kind: "reorderUpcoming", upcoming })) return;
       commitSession((prev) => {
         const isUnchanged =
           prev.upcoming.length === upcoming.length &&
@@ -277,35 +294,43 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
         return isUnchanged ? prev : { ...prev, upcoming };
       });
     },
-    [commitSession],
+    [commitSession, intercepted],
   );
 
   const handleRemoveUpcoming = useCallback(
-    (indexToRemove: number) => commitSession((prev) => removeUpcoming(prev, indexToRemove)),
-    [commitSession],
+    (indexToRemove: number) => {
+      if (intercepted({ kind: "removeUpcoming", index: indexToRemove })) return;
+      commitSession((prev) => removeUpcoming(prev, indexToRemove));
+    },
+    [commitSession, intercepted],
   );
 
   /** Removes by song, re-finding its position: the queue may have moved since the UI drew it. */
   const removeUpcomingTrack = useCallback(
-    (index: number, videoId: string) =>
+    (index: number, videoId: string) => {
+      const shown = sessionRef.current.upcoming;
+      const at = shown[index]?.videoId === videoId ? index : shown.findIndex((t) => t.videoId === videoId);
+      if (at >= 0 && intercepted({ kind: "removeUpcoming", index: at })) return;
       commitSession((prev) => {
-        const at =
+        const found =
           prev.upcoming[index]?.videoId === videoId
             ? index
             : prev.upcoming.findIndex((t) => t.videoId === videoId);
-        return at >= 0 ? removeUpcoming(prev, at) : prev;
-      }),
-    [commitSession],
+        return found >= 0 ? removeUpcoming(prev, found) : prev;
+      });
+    },
+    [commitSession, intercepted],
   );
 
-  const handleClearUpcoming = useCallback(
-    () => commitSession((prev) => clearUpcoming(prev)),
-    [commitSession],
-  );
+  const handleClearUpcoming = useCallback(() => {
+    if (intercepted({ kind: "clearUpcoming" })) return;
+    commitSession((prev) => clearUpcoming(prev));
+  }, [commitSession, intercepted]);
 
   const handleAddToQueue = useCallback(
     (track: SearchResult) => {
       if (!track.videoId) return;
+      if (intercepted({ kind: "addToQueue", tracks: [track] })) return;
       commitSession((prev) => {
         const { session: next, added } = addToUpcoming(prev, track);
         if (!added) {
@@ -315,30 +340,34 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
         return next;
       });
     },
-    [commitSession, showToast],
+    [commitSession, showToast, intercepted],
   );
 
   const handleAppendTracksToQueue = useCallback(
     (tracks: SearchResult[]) => {
       if (!tracks || tracks.length === 0) return;
+      if (intercepted({ kind: "addToQueue", tracks })) return;
       commitSession((prev) => appendTracksToUpcoming(prev, tracks));
     },
-    [commitSession],
+    [commitSession, intercepted],
   );
 
   // Playback modes
   const cycleRepeatMode = useCallback(() => {
+    if (intercepted({ kind: "localOnly", what: "repeat" })) return;
     setPlaybackModes((m) => ({ ...m, repeat: nextRepeatMode(m.repeat) }));
-  }, []);
+  }, [intercepted]);
 
   const toggleAutoplay = useCallback(() => {
+    if (intercepted({ kind: "localOnly", what: "autoplay" })) return;
     const turningOn = !playbackModesRef.current.autoplay;
     setPlaybackModes((m) => ({ ...m, autoplay: turningOn }));
     // The ∞ icon alone doesn't say what it does; the toast does.
     showToast(turningOn ? "Autoplay on: similar songs keep playing after your queue." : "Autoplay off: playback stops when your queue ends.");
-  }, [showToast]);
+  }, [showToast, intercepted]);
 
   const toggleShuffle = useCallback(() => {
+    if (intercepted({ kind: "localOnly", what: "shuffle" })) return;
     const turningOn = !playbackModesRef.current.shuffle;
     commitSession((prev) => {
       if (turningOn) {
@@ -351,7 +380,7 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
       return unshuffleUpcoming(prev, original);
     });
     setPlaybackModes((m) => ({ ...m, shuffle: turningOn }));
-  }, [commitSession]);
+  }, [commitSession, intercepted]);
 
   // Volume
   const changeVolume = useCallback((next: number) => {
@@ -395,23 +424,25 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
 
   // Speed
   const changePlaybackRate = useCallback((next: number) => {
+    if (intercepted({ kind: "localOnly", what: "speed" })) return;
     const rate = normalizeRate(next);
     playbackRateRef.current = rate;
     setPlaybackRate(rate);
     savePlaybackRate(rate);
     playerRef.current?.setRate(rate);
-  }, []);
+  }, [intercepted]);
 
   // Sleep timer
   const setSleepTimer = useCallback(
     (timer: SleepTimer) => {
+      if (timer && intercepted({ kind: "localOnly", what: "sleepTimer" })) return;
       sleepTimerRef.current = timer;
       setSleepTimerState(timer);
       if (!timer) showToast("Sleep timer off.");
       else if (timer.kind === "endOfTrack") showToast("Playback will stop when this song ends.");
       else showToast(`Playback will stop in ${timer.minutes} minutes.`);
     },
-    [showToast],
+    [showToast, intercepted],
   );
   const startSleepTimer = useCallback((minutes: number) => setSleepTimer(sleepAfter(minutes)), [setSleepTimer]);
   const sleepAtEndOfTrack = useCallback(() => setSleepTimer({ kind: "endOfTrack" }), [setSleepTimer]);
@@ -421,34 +452,37 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
   const seekTo = useCallback(
     (seconds: number) => {
       if (!playerRef.current) return;
-      cancelCrossfade();
       const total = durationRef.current;
       const target = Math.max(0, Math.min(total > 0 ? total : seconds, seconds));
+      if (intercepted({ kind: "seek", seconds: target })) return;
+      cancelCrossfade();
       playerRef.current.seek(target);
       setCurrentTime(target);
       persistCurrentPosition(target);
     },
-    [persistCurrentPosition, cancelCrossfade],
+    [persistCurrentPosition, cancelCrossfade, intercepted],
   );
 
   const seekRelative = useCallback(
     (deltaSeconds: number) => {
       if (!playerRef.current || !isPlayerReady) return;
-      cancelCrossfade();
       const total = durationRef.current;
       const target = Math.max(
         0,
         Math.min(total > 0 ? total : 999999, currentTimeRef.current + deltaSeconds),
       );
+      if (intercepted({ kind: "seek", seconds: target })) return;
+      cancelCrossfade();
       playerRef.current.seek(target);
       setCurrentTime(target);
       persistCurrentPosition(target);
     },
-    [isPlayerReady, persistCurrentPosition, cancelCrossfade],
+    [isPlayerReady, persistCurrentPosition, cancelCrossfade, intercepted],
   );
 
   const togglePlayPause = useCallback(() => {
     if (!playerRef.current || !isPlayerReady) return;
+    if (intercepted({ kind: "togglePlayPause" })) return;
     cancelCrossfade();
     if (playerStateRef.current === "playing") {
       playerRef.current.pause();
@@ -460,7 +494,7 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
       }
       playerRef.current.play();
     }
-  }, [isPlayerReady, persistCurrentPosition, cancelCrossfade]);
+  }, [isPlayerReady, persistCurrentPosition, cancelCrossfade, intercepted]);
 
   /** Scrubber drag: the slider moves freely and the player seeks once on release. */
   const beginScrub = useCallback(() => {
@@ -470,19 +504,21 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
   const scrubTo = useCallback((seconds: number) => {
     setCurrentTime(seconds);
     if (!isScrubbingRef.current) {
+      if (intercepted({ kind: "seek", seconds })) return;
       cancelCrossfade();
       playerRef.current?.seek(seconds);
     }
-  }, [cancelCrossfade]);
+  }, [cancelCrossfade, intercepted]);
 
   const endScrub = useCallback(
     (seconds: number) => {
       isScrubbingRef.current = false;
+      if (intercepted({ kind: "seek", seconds })) return;
       cancelCrossfade();
       playerRef.current?.seek(seconds);
       persistCurrentPosition(seconds);
     },
-    [persistCurrentPosition, cancelCrossfade],
+    [persistCurrentPosition, cancelCrossfade, intercepted],
   );
 
   const recordIfNeeded = useCallback((track: SearchResult | null) => {
@@ -522,13 +558,15 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
   const handleSelectUpcoming = useCallback(
     (track: SearchResult) => {
       if (!track.videoId) return;
+      if (intercepted({ kind: "selectUpcoming", track })) return;
       startTrack(track, (prev) => playTrackImmediate(prev, track));
     },
-    [startTrack],
+    [startTrack, intercepted],
   );
 
   const selectTrack = useCallback(
     (track: SearchResult, contextList?: SearchResult[]) => {
+      if (intercepted({ kind: "playTrack", track })) return;
       startTrack(track, (prev) => {
         const next = playTrackImmediate(prev, track, {
           contextUpcoming: contextList,
@@ -544,12 +582,13 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
         return shuffled.session;
       });
     },
-    [startTrack],
+    [startTrack, intercepted],
   );
 
   const handlePlayNext = useCallback(
     (track: SearchResult) => {
       if (!track.videoId) return;
+      if (intercepted({ kind: "playNext", track })) return;
       commitSession((prev) => {
         const { session: next, added, playedImmediate } = playNextUpcoming(prev, track);
         if (!added) {
@@ -563,7 +602,7 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
         return next;
       });
     },
-    [commitSession, showToast, playTrack],
+    [commitSession, showToast, playTrack, intercepted],
   );
 
   /**
@@ -594,6 +633,11 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
   const handleNextTrackRef = useRef<() => Promise<void>>(async () => {});
 
   const handleTrackCompleted = useCallback(async () => {
+    // In a room the room decides what plays next.
+    if (roomRef.current?.active) {
+      roomRef.current.onTrackEnded();
+      return;
+    }
     const current = sessionRef.current;
     const { repeat, autoplay } = playbackModesRef.current;
 
@@ -657,6 +701,7 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
   }, [showToast, commitSession, playAutoplayFrom, startTrack]);
 
   const handleNextTrack = useCallback(async () => {
+    if (intercepted({ kind: "next" })) return;
     const current = sessionRef.current;
     const { repeat, autoplay } = playbackModesRef.current;
     const upcoming =
@@ -698,9 +743,10 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
         startTrack(nextTrack, (prev) => playTrackImmediate(prev, nextTrack));
       }
     }
-  }, [playAutoplayFrom, startTrack]);
+  }, [playAutoplayFrom, startTrack, intercepted]);
 
   const handlePreviousTrack = useCallback(() => {
+    if (intercepted({ kind: "previous" })) return;
     if (currentTimeRef.current > 3) {
       playerRef.current?.seek(0);
       setCurrentTime(0);
@@ -716,7 +762,7 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
 
     playerRef.current?.seek(0);
     setCurrentTime(0);
-  }, [startTrack]);
+  }, [startTrack, intercepted]);
 
   // Hidden player callbacks
   useEffect(() => {
@@ -764,6 +810,10 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
     (error: DeckError) => {
       setPlayerState("paused");
       setPlaybackError(error.message);
+      if (roomRef.current?.active) {
+        if (error.unplayable) roomRef.current.onUnplayable();
+        return;
+      }
       if (error.unplayable && skipsInARowRef.current < MAX_SKIPS_IN_A_ROW) {
         skipsInARowRef.current += 1;
         const title = sessionRef.current.currentTrack?.title;
@@ -960,7 +1010,7 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
   const crossfadeSeconds = useCrossfadeSeconds();
   useEffect(() => {
     const currentId = currentTrack?.videoId;
-    if (crossfadeSeconds === 0 || playerState !== "playing" || !currentId) return;
+    if (crossfadeSeconds === 0 || playerState !== "playing" || !currentId || roomActive) return;
     const check = () => {
       const transition = transitionRef.current;
       if (transition?.phase === "fading" || isScrubbingRef.current) return;
@@ -1006,7 +1056,7 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
     };
     check();
     return clock.subscribe(check);
-  }, [clock, crossfadeSeconds, currentTrack, playerState, startFade, cancelCrossfade, bufferNext]);
+  }, [clock, crossfadeSeconds, currentTrack, playerState, startFade, cancelCrossfade, bufferNext, roomActive]);
 
   // A new song (picked, skipped to, or faded into) is allowed a crossfade again.
   useEffect(() => {
@@ -1138,6 +1188,63 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
   });
   useImmersiveBridge({ skin, upcoming: session.upcoming, clock, playing: playerState === "playing", videoId: currentTrack?.videoId ?? null });
 
+  // Entering a room: keep the listener's own session aside; stop a fade and the sleep timer.
+  // Leaving: pause, and bring the own session back (its song cued, paused, where it was).
+  useEffect(() => {
+    if (roomActive) {
+      if (localSessionRef.current) return;
+      localSessionRef.current = { ...sessionRef.current, currentTime: currentTimeRef.current };
+      cancelCrossfade();
+      sleepTimerRef.current = null;
+      setSleepTimerState(null);
+      return;
+    }
+    const local = localSessionRef.current;
+    if (!local) return;
+    localSessionRef.current = null;
+    playerRef.current?.pause();
+    sessionRef.current = local;
+    setSession(local);
+    setAutoPlayOnMount(false);
+    setCurrentTime(local.currentTime);
+    setDuration(0);
+    setPlayerState("paused");
+    if (local.currentTrack?.videoId) {
+      playerRef.current?.load({ videoId: local.currentTrack.videoId }, { startSeconds: local.currentTime, autoplay: false });
+    }
+    void persistQueueSession(local);
+  }, [roomActive, cancelCrossfade, currentTimeRef, setCurrentTime]);
+
+  /** The player the room's sync loop reads and corrects. */
+  const getActiveDeck = useCallback(() => playerRef.current, []);
+
+  /** Room only: makes `track` the song on screen and loads it at `startSeconds`. Nothing is saved. */
+  const loadRoomTrack = useCallback(
+    (track: SearchResult, startSeconds: number, autoplay: boolean) => {
+      if (!track.videoId) return;
+      cancelCrossfade();
+      recordedTrackIdRef.current = null;
+      cacheTrack(track);
+      setCurrentTime(startSeconds);
+      setDuration(0);
+      setPlaybackError(null);
+      setPlayerState(autoplay ? "buffering" : "paused");
+      setAutoPlayOnMount(autoplay);
+      const next: QueueSession = { ...sessionRef.current, currentTrack: track, currentTime: startSeconds };
+      sessionRef.current = next;
+      setSession(next);
+      playerRef.current?.load({ videoId: track.videoId }, { startSeconds, autoplay });
+    },
+    [cancelCrossfade, setCurrentTime],
+  );
+
+  /** Room only: shows the room's upcoming songs in the queue, menu bar and phone. Nothing is saved. */
+  const setRoomQueue = useCallback((upcoming: SearchResult[]) => {
+    const next: QueueSession = { ...sessionRef.current, upcoming };
+    sessionRef.current = next;
+    setSession(next);
+  }, []);
+
   /** Signing out drops the account's listening history from the local queue. */
   const clearSessionHistory = useCallback(
     () => commitSession((prev) => ({ ...prev, history: [] })),
@@ -1203,5 +1310,9 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
     // playback decks (two, for crossfade)
     deckSlots,
     getDeckStats,
+    // Listen Together
+    getActiveDeck,
+    loadRoomTrack,
+    setRoomQueue,
   };
 }
