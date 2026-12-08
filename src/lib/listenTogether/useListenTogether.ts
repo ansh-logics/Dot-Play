@@ -37,6 +37,9 @@ function messageFor(code: ErrorCode): string {
   }
 }
 
+/** How long after a room event the one follow-up sync check runs. */
+const FOLLOW_UP_MS = 3000;
+
 /** Everything the app and its Listen Together panel need about the room. */
 export interface ListenTogether {
   /** "idle" before starting or joining, and after leaving. */
@@ -310,6 +313,8 @@ export function useRoomSync(room: ListenTogether, playback: RoomSyncPlayback): v
   const lastCorrectionRef = useRef<number>(-Infinity);
   const playerStateRef = useRef<PlaybackState>(playback.playerState);
   const startTimerRef = useRef<number | null>(null);
+  /** One check a little after each room event, for anyone whose song loaded slowly. */
+  const followUpRef = useRef<number | null>(null);
   const playbackRef = useRef<RoomSyncPlayback>(playback);
   const roomRef = useRef<ListenTogether>(room);
 
@@ -360,6 +365,25 @@ export function useRoomSync(room: ListenTogether, playback: RoomSyncPlayback): v
     }
   }, []);
 
+  /**
+   * Syncing happens on events only (a room change, or the connection coming back), never on a
+   * timer: each correction is a seek, and YouTube rebuffers on every seek. One follow-up check
+   * `FOLLOW_UP_MS` after the event catches a song that loaded slowly.
+   */
+  const syncNow = useCallback(
+    (followUpAfterMs: number) => {
+      lastCorrectionRef.current = -Infinity;
+      tick();
+      if (followUpRef.current !== null) window.clearTimeout(followUpRef.current);
+      followUpRef.current = window.setTimeout(() => {
+        followUpRef.current = null;
+        lastCorrectionRef.current = -Infinity;
+        tick();
+      }, followUpAfterMs + FOLLOW_UP_MS);
+    },
+    [tick],
+  );
+
   useEffect(() => {
     if (!room.state) {
       loadedEntryRef.current = null;
@@ -398,23 +422,21 @@ export function useRoomSync(room: ListenTogether, playback: RoomSyncPlayback): v
       }, a.at - now);
     }
 
-    lastCorrectionRef.current = -Infinity;
-    tick();
-  }, [room.state, room.unplayable, tick]);
+    // A scheduled start gets its follow-up check after the start, not before it.
+    syncNow(a.playing && now !== null && a.at > now ? a.at - now : 0);
+  }, [room.state, room.unplayable, syncNow]);
 
-  const inRoom = room.state !== null;
+  // Back online (first connect or after the internet dropped): clocks are fresh, line up again.
   useEffect(() => {
-    if (!inRoom) {
-      return;
-    }
-    const id = window.setInterval(tick, 1000);
-    return () => {
-      window.clearInterval(id);
-    };
-  }, [inRoom, tick]);
+    if (room.status === "live") syncNow(0);
+  }, [room.status, syncNow]);
 
   useEffect(() => {
     return () => {
+      if (followUpRef.current !== null) {
+        window.clearTimeout(followUpRef.current);
+        followUpRef.current = null;
+      }
       if (startTimerRef.current !== null) {
         window.clearTimeout(startTimerRef.current);
         startTimerRef.current = null;

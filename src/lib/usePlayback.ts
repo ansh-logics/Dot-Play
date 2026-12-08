@@ -774,7 +774,7 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
     playerRef.current = player;
     setIsPlayerReady(true);
     player.setVolume(volumeRef.current);
-    if (playbackRateRef.current !== 1) player.setRate(playbackRateRef.current);
+    if (playbackRateRef.current !== 1 && !roomRef.current?.active) player.setRate(playbackRateRef.current);
     const initialDuration = player.duration();
     if (initialDuration > 0) {
       setDuration(initialDuration);
@@ -794,8 +794,9 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
       if (state === "playing") {
         skipsInARowRef.current = 0;
         setPlaybackError(null);
-        // YouTube resets the speed when it loads a song; put the chosen one back.
-        if (playbackRateRef.current !== 1) playerRef.current?.setRate(playbackRateRef.current);
+        // YouTube resets the speed when it loads a song; put the chosen one back. In a room
+        // everyone plays at 1x, or the timelines drift apart.
+        if (playbackRateRef.current !== 1 && !roomRef.current?.active) playerRef.current?.setRate(playbackRateRef.current);
       } else if (state === "ended") {
         // Mid-crossfade the next song is already playing: it takes over now.
         if (crossfadeEndedRef.current()) return;
@@ -1197,6 +1198,7 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
       cancelCrossfade();
       sleepTimerRef.current = null;
       setSleepTimerState(null);
+      playerRef.current?.setRate(1);
       return;
     }
     const local = localSessionRef.current;
@@ -1212,6 +1214,7 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
     if (local.currentTrack?.videoId) {
       playerRef.current?.load({ videoId: local.currentTrack.videoId }, { startSeconds: local.currentTime, autoplay: false });
     }
+    if (playbackRateRef.current !== 1) playerRef.current?.setRate(playbackRateRef.current);
     void persistQueueSession(local);
   }, [roomActive, cancelCrossfade, currentTimeRef, setCurrentTime]);
 
