@@ -53,6 +53,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isTauriEnvironment } from "./lib/search";
 import { applyDisplayChoices, applyIdleMinutes, loadIdleMinutes, openImmersive, saveIdleMinutes, type IdleMinutes } from "./lib/immersive";
 import { usePlayback } from "./lib/usePlayback";
+import { useListenTogether, useRoomSync } from "./lib/listenTogether/useListenTogether";
 import { useSearch } from "./lib/useSearch";
 
 /** The last step of Esc: the window goes to the Dock (F brings it back). A full-screen
@@ -197,13 +198,16 @@ function App() {
         itemType: "song",
       }));
   }, [selectedPlaylist, selectedArtist]);
+  const listenTogether = useListenTogether({ showToast });
   const playback = usePlayback({
     showToast,
     onPlaybackRecorded: account.addToHistory,
     playlistTracks: playableTracks,
     canLike: isLoggedIn,
     onToggleLike: toggleLike,
+    room: listenTogether.hooks,
   });
+  useRoomSync(listenTogether, playback);
   const { currentTrack, selectTrack } = playback;
   const artworkTheme = useArtworkTheme(currentTrack);
   const { playbackRate, changePlaybackRate, sleepTimer, startSleepTimer, sleepAtEndOfTrack, cancelSleepTimer } = playback;
