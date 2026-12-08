@@ -380,6 +380,7 @@ export function useAccountData({ showToast, isSearchActive, onSignedOut }: Accou
     homeSections,
     isLoadingMore,
     historySections,
+    storedHistory,
     isLoadingHistory,
     librarySections,
     isLoadingLibrary,

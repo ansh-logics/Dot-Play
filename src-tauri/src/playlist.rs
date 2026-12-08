@@ -11,13 +11,21 @@ pub(crate) async fn get_playlist_details(
     state: State<'_, SessionState>,
     playlist_id: String,
 ) -> Result<PlaylistDetails, String> {
+    let maybe_cookies = state.cookies.lock().unwrap().clone();
+    fetch_playlist_details(&maybe_cookies, &playlist_id).await
+}
+
+/// Fetches a playlist or album page. Shared by the command above and the mood mixes.
+pub(crate) async fn fetch_playlist_details(
+    maybe_cookies: &Option<String>,
+    playlist_id: &str,
+) -> Result<PlaylistDetails, String> {
     let clean_id = playlist_id.trim();
     if clean_id.is_empty() {
         return Err("Playlist ID cannot be empty".to_string());
     }
 
     let client = &*HTTP_CLIENT;
-    let maybe_cookies = state.cookies.lock().unwrap().clone();
 
     let browse_id = if clean_id.starts_with("VL") || clean_id.starts_with("MPRE") {
         clean_id.to_string()
@@ -32,7 +40,7 @@ pub(crate) async fn get_playlist_details(
 
     let mut request = with_ytm_headers(client.post("https://music.youtube.com/youtubei/v1/browse"));
 
-    request = attach_youtube_auth(request, &maybe_cookies);
+    request = attach_youtube_auth(request, maybe_cookies);
 
     let res = request
         .json(&body)

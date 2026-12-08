@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-mood-mix"
+description = "Enables the get_mood_mix command without any pre-configured scope."
+commands.allow = ["get_mood_mix"]
+
+[[permission]]
+identifier = "deny-get-mood-mix"
+description = "Denies the get_mood_mix command without any pre-configured scope."
+commands.deny = ["get_mood_mix"]

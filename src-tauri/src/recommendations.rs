@@ -17,7 +17,7 @@ pub struct ExcludedTrack {
 
 /// Identity of a song across its uploads: "Song (Official Video)" by "Artist - Topic" and
 /// "Song" by "Artist feat. X" are the same song for autoplay purposes.
-fn song_key(title: &str, artist: &str) -> String {
+pub(crate) fn song_key(title: &str, artist: &str) -> String {
     let title = clean_query_title(title);
     // Drop any remaining bracketed suffix: (feat. …), [Remastered], (Live)…
     let title = title.split(['(', '[']).next().unwrap_or(&title);
@@ -75,6 +75,24 @@ fn parse_radio_item(item: &serde_json::Value) -> Option<SearchResult> {
         item_type: Some("song".to_string()),
         queue_source: None,
     })
+}
+
+/// The first page of a song's YouTube Music radio (about 50 songs), in the radio's order.
+pub(crate) async fn fetch_radio(cookies: &Option<String>, video_id: &str) -> Vec<SearchResult> {
+    let body = serde_json::json!({
+        "context": web_remix_context(),
+        "videoId": video_id,
+        "playlistId": format!("RDAMVM{}", video_id),
+        "isAudioOnly": true
+    });
+    let Some(json) = post_watch_next(&HTTP_CLIENT, cookies, &body).await else {
+        return Vec::new();
+    };
+    json.pointer(RADIO_PANEL)
+        .and_then(|panel| panel.get("contents"))
+        .and_then(|v| v.as_array())
+        .map(|items| items.iter().filter_map(parse_radio_item).collect())
+        .unwrap_or_default()
 }
 
 /// Songs for autoplay: the seed's YouTube Music radio, minus everything the listener has

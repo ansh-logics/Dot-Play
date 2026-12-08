@@ -1,0 +1,115 @@
+/* --------------------------------------------------------------------------
+   Mood tiles on Home: photo cards (For you, Gym, Chill…). A tile is just its
+   photo with rounded corners and a soft shadow: no rim, so nothing shows at the
+   edge when it lifts on hover. The label sits on a fade at the bottom.
+   -------------------------------------------------------------------------- */
+.mood-tiles-row {
+  display: grid;
+  /* As many tiles per line as fit; the rest wrap, so every tile is reachable without scrolling. */
+  grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+  gap: 16px;
+}
+
+.mood-tile {
+  position: relative;
+  /* Its own layer, so the rounded corners keep clipping the photo while it zooms. */
+  isolation: isolate;
+  aspect-ratio: 3 / 2;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-lg);
+  /* Until a tile has a photo, its gradient is the picture. */
+  background: var(--mood-gradient, #1c1c20);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+  color: #fff;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.28s ease;
+}
+
+/* With a photo there is nothing behind it that could show through at the rounded edge. */
+.mood-tile.has-photo {
+  background: #0b0b0d;
+}
+
+.mood-tile:hover,
+.mood-tile:focus-visible {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.5);
+}
+
+/* Drawn inside the tile, so the grid never clips it. */
+.mood-tile:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.9);
+  outline-offset: -2px;
+}
+
+.mood-tile:active {
+  transform: translateY(-1px) scale(0.985);
+}
+
+.mood-tile-photo {
+  position: absolute;
+  /* One pixel past every edge: no hairline of background at the rim, at rest or zoomed. */
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  max-width: none;
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.3s ease;
+}
+
+.mood-tile:hover .mood-tile-photo,
+.mood-tile:focus-visible .mood-tile-photo {
+  transform: scale(1.07);
+  filter: brightness(1.08) saturate(1.08);
+}
+
+/* Darker towards the bottom so the label reads on any photo. */
+.mood-tile-shade {
+  position: absolute;
+  inset: -1px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.28) 42%, rgba(0, 0, 0, 0) 70%);
+  pointer-events: none;
+}
+
+.mood-tile-label {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  font-family: var(--font-heading);
+  font-size: var(--fs-xl);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The mood's own playlists, under a mix's songs. */
+.mood-more-section {
+  margin-top: var(--space-section);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mood-tile,
+  .mood-tile-photo {
+    transition: none;
+  }
+
+  .mood-tile:hover,
+  .mood-tile:focus-visible,
+  .mood-tile:active {
+    transform: none;
+  }
+
+  .mood-tile:hover .mood-tile-photo,
+  .mood-tile:focus-visible .mood-tile-photo {
+    transform: none;
+  }
+}
