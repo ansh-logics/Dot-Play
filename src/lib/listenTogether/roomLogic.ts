@@ -1,5 +1,5 @@
 import { LIMITS, publicState } from "./protocol";
-import type { ClientFrame, ErrorCode, Member, RoomState, ServerFrame, UpdateKind } from "./protocol";
+import type { Anchor, ClientFrame, ErrorCode, Member, QueueEntry, RoomState, ServerFrame, Track, UpdateKind } from "./protocol";
 
 /** What the room does after one event: the new state, a frame for the sender, a frame for everyone,
  *  a member to disconnect, and whether to delete the room. `state` is null only while no room exists. */
@@ -108,4 +108,301 @@ export function join(state: RoomState | null, frame: JoinFrame, secretHash: stri
     secretHashes: { ...state.secretHashes, [frame.memberId]: secretHash },
   };
   return finish(updated, frame.memberId, "joined", now);
+}
+
+const CONTROL = new Set([
+  "play",
+  "pause",
+  "seek",
+  "setTrack",
+  "queueAdd",
+  "queueRemove",
+  "queueMove",
+  "next",
+  "previous",
+  "playEntry",
+]);
+const HOST_ONLY = new Set(["grant", "revoke", "kick", "lock", "unlock"]);
+
+const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+const isStr = (x: unknown): x is string => typeof x === "string";
+
+/** The member with this id, only if it is a real member (never an inherited key like "__proto__"). */
+const memberOf = (state: RoomState, id: unknown): Member | undefined =>
+  isStr(id) && Object.hasOwn(state.members, id) ? state.members[id] : undefined;
+
+/** Silent no-op: nothing changes and nothing is sent. */
+const same = (state: RoomState): Result => ({ state });
+
+/** Commits an accepted action: bumps seq and tells everyone who did what. */
+function commit(updated: RoomState, by: string, kind: UpdateKind): Result {
+  const next: RoomState = { ...updated, seq: updated.seq + 1 };
+  return { state: next, broadcast: { t: "update", seq: next.seq, by, kind, state: publicState(next) } };
+}
+
+/** A track from a client, cleaned; null if it has no usable videoId. */
+function cleanTrack(raw: unknown): Track | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  if (!isStr(r.videoId) || r.videoId.length < 1 || r.videoId.length > 64) return null;
+  return {
+    videoId: r.videoId,
+    title: isStr(r.title) ? r.title.slice(0, 300) : "",
+    artist: isStr(r.artist) ? r.artist.slice(0, 300) : "",
+    thumb: isStr(r.thumb) ? r.thumb.slice(0, 1000) : "",
+    duration: isNum(r.duration) && r.duration >= 0 ? r.duration : 0,
+  };
+}
+
+/** Length (s) of the song playing; 0 when unknown or nothing is playing. */
+function currentDuration(state: RoomState): number {
+  return state.queue[state.current]?.duration ?? 0;
+}
+
+/** Keeps a position inside the song: never below 0, never past a known duration. */
+function clampPosition(position: number, duration: number): number {
+  return Math.max(0, duration > 0 ? Math.min(position, duration) : position);
+}
+
+/** Keeps a client's `at` between 5 s ago and now. */
+function clampAt(at: number, now: number): number {
+  return Math.min(now, Math.max(now - LIMITS.pastAtMs, at));
+}
+
+/** Makes `index` the song playing, starting from 0 a moment ahead so everyone starts together. */
+function startEntry(state: RoomState, index: number, now: number): RoomState {
+  return {
+    ...state,
+    current: index,
+    anchor: {
+      entryId: state.queue[index].entryId,
+      playing: true,
+      position: 0,
+      at: now + LIMITS.songChangeLeadMs,
+    },
+  };
+}
+
+/** Moves to the next song, or at the end of the queue stays on the last song, paused at its end.
+ *  Returns null when there is nothing to move to and nothing playing. */
+function advance(state: RoomState, now: number): RoomState | null {
+  if (state.current + 1 < state.queue.length) return startEntry(state, state.current + 1, now);
+  if (state.anchor) {
+    // Already stopped at the end: nothing to change.
+    if (!state.anchor.playing && state.anchor.position === currentDuration(state)) return null;
+    return {
+      ...state,
+      anchor: {
+        entryId: state.anchor.entryId,
+        playing: false,
+        position: currentDuration(state),
+        at: now,
+      },
+    };
+  }
+  return null;
+}
+
+/** Picks who becomes host when `leavingId` goes: the online controller holding control longest,
+ *  else the online member who joined earliest, else null. */
+export function chooseNextHost(state: RoomState, leavingId: string): string | null {
+  const candidates = Object.values(state.members).filter((m) => m.id !== leavingId && m.online === true);
+  if (candidates.length === 0) return null;
+
+  const controllers = candidates.filter((m) => m.role === "controller");
+  if (controllers.length > 0) {
+    let best = controllers[0];
+    for (let i = 1; i < controllers.length; i++) {
+      if ((controllers[i].controlSince ?? Infinity) < (best.controlSince ?? Infinity)) {
+        best = controllers[i];
+      }
+    }
+    return best.id;
+  }
+
+  let best = candidates[0];
+  for (let i = 1; i < candidates.length; i++) {
+    if (candidates[i].joinedAt < best.joinedAt) {
+      best = candidates[i];
+    }
+  }
+  return best.id;
+}
+
+/** Takes a member out; hands the host role on if they held it; marks the room empty if nobody is left. */
+function removeMember(state: RoomState, memberId: string, now: number): RoomState {
+  const { [memberId]: removed, ...members } = state.members;
+  const { [memberId]: _secret, ...secretHashes } = state.secretHashes;
+
+  if (removed?.role === "host") {
+    const nextHost = chooseNextHost(state, memberId);
+    if (nextHost !== null) {
+      const { controlSince: _cs, ...restHost } = members[nextHost];
+      members[nextHost] = { ...restHost, role: "host" };
+    }
+  }
+
+  const updated: RoomState = { ...state, members, secretHashes };
+  if (Object.keys(members).length === 0) {
+    return { ...updated, emptySince: now };
+  }
+  return updated;
+}
+
+/** Applies one action from a member already in the room. `newEntryId` makes a unique queue entry id. */
+export function act(state: RoomState, memberId: string, frame: ClientFrame, now: number, newEntryId: () => string): Result {
+  const member = state.members[memberId];
+  if (!member) return refuse(state, "notAllowed");
+  if (frame.t === "join" || frame.t === "ping") return refuse(state, "badFrame");
+  if (CONTROL.has(frame.t) && member.role === "listener") return refuse(state, "notAllowed");
+  if (HOST_ONLY.has(frame.t) && member.role !== "host") return refuse(state, "notAllowed");
+
+  switch (frame.t) {
+    case "play": {
+      if (!state.anchor || !isNum(frame.position) || !isNum(frame.at)) return refuse(state, "badFrame");
+      const anchor: Anchor = {
+        entryId: state.anchor.entryId,
+        playing: true,
+        position: clampPosition(frame.position, currentDuration(state)),
+        at: clampAt(frame.at, now),
+      };
+      return commit({ ...state, anchor }, memberId, "play");
+    }
+    case "pause": {
+      if (!state.anchor || !isNum(frame.position)) return refuse(state, "badFrame");
+      const anchor: Anchor = {
+        entryId: state.anchor.entryId,
+        playing: false,
+        position: clampPosition(frame.position, currentDuration(state)),
+        at: now,
+      };
+      return commit({ ...state, anchor }, memberId, "pause");
+    }
+    case "seek": {
+      if (!state.anchor || !isNum(frame.position) || !isNum(frame.at)) return refuse(state, "badFrame");
+      const anchor: Anchor = {
+        entryId: state.anchor.entryId,
+        playing: state.anchor.playing,
+        position: clampPosition(frame.position, currentDuration(state)),
+        at: state.anchor.playing ? clampAt(frame.at, now) : now,
+      };
+      return commit({ ...state, anchor }, memberId, "seek");
+    }
+    case "setTrack": {
+      const track = cleanTrack(frame.track);
+      if (!track) return refuse(state, "badFrame");
+      let s = state;
+      if (s.queue.length >= LIMITS.queue) {
+        if (s.current > 0) {
+          s = { ...s, queue: s.queue.slice(1), current: s.current - 1 };
+        } else {
+          return refuse(state, "badFrame");
+        }
+      }
+      const insertAt = s.current + 1;
+      const entry: QueueEntry = { ...track, entryId: newEntryId() };
+      const queue = [...s.queue.slice(0, insertAt), entry, ...s.queue.slice(insertAt)];
+      return commit(startEntry({ ...s, queue }, insertAt, now), memberId, "setTrack");
+    }
+    case "queueAdd": {
+      if (!Array.isArray(frame.tracks)) return refuse(state, "badFrame");
+      const space = Math.max(0, LIMITS.queue - state.queue.length);
+      if (space === 0) return same(state);
+      const valid: QueueEntry[] = [];
+      for (const raw of frame.tracks) {
+        if (valid.length >= space) break;
+        const track = cleanTrack(raw);
+        if (track) valid.push({ ...track, entryId: newEntryId() });
+      }
+      if (valid.length === 0) return same(state);
+      return commit({ ...state, queue: [...state.queue, ...valid] }, memberId, "queueAdd");
+    }
+    case "queueRemove": {
+      if (!isStr(frame.entryId)) return refuse(state, "badFrame");
+      const index = state.queue.findIndex((e) => e.entryId === frame.entryId);
+      if (index === -1) return same(state);
+      if (index === state.current) return refuse(state, "badFrame");
+      const queue = [...state.queue.slice(0, index), ...state.queue.slice(index + 1)];
+      const current = index < state.current ? state.current - 1 : state.current;
+      return commit({ ...state, queue, current }, memberId, "queueRemove");
+    }
+    case "queueMove": {
+      if (!isStr(frame.entryId) || !isNum(frame.toIndex)) return refuse(state, "badFrame");
+      const index = state.queue.findIndex((e) => e.entryId === frame.entryId);
+      if (index === -1) return same(state);
+      if (index <= state.current) return refuse(state, "badFrame");
+      const target = Math.max(state.current + 1, Math.min(state.queue.length - 1, Math.trunc(frame.toIndex)));
+      if (target === index) return same(state);
+      const without = [...state.queue.slice(0, index), ...state.queue.slice(index + 1)];
+      const queue = [...without.slice(0, target), state.queue[index], ...without.slice(target)];
+      return commit({ ...state, queue }, memberId, "queueMove");
+    }
+    case "next": {
+      const advanced = advance(state, now);
+      if (!advanced) return same(state);
+      return commit(advanced, memberId, "next");
+    }
+    case "previous": {
+      if (state.current > 0) return commit(startEntry(state, state.current - 1, now), memberId, "previous");
+      if (state.anchor) return commit(startEntry(state, state.current, now), memberId, "previous");
+      return same(state);
+    }
+    case "playEntry": {
+      if (!isStr(frame.entryId)) return refuse(state, "badFrame");
+      const index = state.queue.findIndex((e) => e.entryId === frame.entryId);
+      if (index === -1) return same(state);
+      return commit(startEntry(state, index, now), memberId, "playEntry");
+    }
+    case "ended": {
+      if (!state.anchor || !state.anchor.playing || frame.entryId !== state.anchor.entryId) return same(state);
+      const advanced = advance(state, now);
+      if (!advanced) return same(state);
+      return commit(advanced, memberId, "ended");
+    }
+    case "grant": {
+      const target = memberOf(state, frame.memberId);
+      if (!target || target.role === "host") return refuse(state, "badFrame");
+      if (target.role === "controller") return same(state);
+      const updated: RoomState = {
+        ...state,
+        members: {
+          ...state.members,
+          [frame.memberId]: { ...target, role: "controller", controlSince: now },
+        },
+      };
+      return commit(updated, memberId, "grant");
+    }
+    case "revoke": {
+      const target = memberOf(state, frame.memberId);
+      if (!target || target.role === "host") return refuse(state, "badFrame");
+      if (target.role !== "controller") return same(state);
+      const { controlSince: _cs, ...restTarget } = target;
+      const updated: RoomState = {
+        ...state,
+        members: {
+          ...state.members,
+          [frame.memberId]: { ...restTarget, role: "listener" },
+        },
+      };
+      return commit(updated, memberId, "revoke");
+    }
+    case "kick": {
+      const target = memberOf(state, frame.memberId);
+      if (!target || frame.memberId === memberId) return refuse(state, "badFrame");
+      const updated: RoomState = {
+        ...removeMember(state, frame.memberId, now),
+        kicked: [...state.kicked, frame.memberId],
+      };
+      return { ...commit(updated, memberId, "kick"), close: { memberId: frame.memberId, code: "kicked" } };
+    }
+    case "lock":
+    case "unlock": {
+      const wanted = frame.t === "lock";
+      if (state.locked === wanted) return same(state);
+      return commit({ ...state, locked: wanted }, memberId, frame.t);
+    }
+    case "leave": {
+      return commit(removeMember(state, memberId, now), memberId, "left");
+    }
+  }
 }

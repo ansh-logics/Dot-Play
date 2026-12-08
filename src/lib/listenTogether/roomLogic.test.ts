@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LIMITS } from "./protocol";
-import type { RoomState } from "./protocol";
-import { emptyRoom, join, validName } from "./roomLogic";
+import type { QueueEntry, RoomState } from "./protocol";
+import { act, chooseNextHost, emptyRoom, join, validName } from "./roomLogic";
 import type { JoinFrame } from "./roomLogic";
 
 const HOST = "a".repeat(16);
@@ -168,5 +168,317 @@ describe("validName", () => {
     expect(validName("x".repeat(32))).toBe("x".repeat(32));
     expect(validName("  Riya ")).toBe("Riya");
     expect(validName("🎧".repeat(32))).not.toBeNull();
+  });
+});
+
+const DAVE = "d".repeat(16);
+const entry = (n: number, duration = 200): QueueEntry => ({ entryId: `e${n}`, videoId: `v${n}`, title: `Song ${n}`, artist: "A", thumb: "", duration });
+
+/** HOST (host), BOB (controller since 3000), CAROL (listener); queue e1 e2 e3, e1 playing at 10 s since t=10000. */
+function party(): RoomState {
+  return {
+    ...emptyRoom(),
+    members: {
+      [HOST]: { id: HOST, name: "Ansh", role: "host", joinedAt: 1000, online: true },
+      [BOB]: { id: BOB, name: "Bob", role: "controller", joinedAt: 2000, controlSince: 3000, online: true },
+      [CAROL]: { id: CAROL, name: "Carol", role: "listener", joinedAt: 2500, online: true },
+    },
+    secretHashes: { [HOST]: "h-host", [BOB]: "h-bob", [CAROL]: "h-c" },
+    queue: [entry(1), entry(2), entry(3)],
+    current: 0,
+    anchor: { entryId: "e1", playing: true, position: 10, at: 10_000 },
+    seq: 5,
+  };
+}
+let counter = 0;
+const ids = () => `n${++counter}`;
+const NOW = 20_000;
+
+describe("act", () => {
+  it("listener play → notAllowed", () => {
+    const r = party();
+    const res = act(r, CAROL, { t: "play", position: 0, at: NOW }, NOW, ids);
+    expect(res.reply).toEqual({ t: "error", code: "notAllowed" });
+    expect(res.state).toBe(r);
+  });
+
+  it("controller can seek, cannot grant", () => {
+    const res = act(party(), BOB, { t: "seek", position: 50, at: NOW }, NOW, ids);
+    expect(res.state!.anchor).toEqual({ entryId: "e1", playing: true, position: 50, at: NOW });
+    expect(res.state!.seq).toBe(6);
+    expect(res.broadcast).toMatchObject({ t: "update", seq: 6, by: BOB, kind: "seek" });
+
+    const denied = act(party(), BOB, { t: "grant", memberId: CAROL }, NOW, ids);
+    expect(denied.reply).toEqual({ t: "error", code: "notAllowed" });
+  });
+
+  it("clamps seek positions", () => {
+    const low = act(party(), HOST, { t: "seek", position: -5, at: NOW }, NOW, ids);
+    expect(low.state!.anchor!.position).toBe(0);
+
+    const bad = act(party(), HOST, { t: "seek", position: Number.NaN, at: NOW }, NOW, ids);
+    expect(bad.reply).toEqual({ t: "error", code: "badFrame" });
+
+    const high = act(party(), HOST, { t: "seek", position: 999, at: NOW }, NOW, ids);
+    expect(high.state!.anchor!.position).toBe(200);
+  });
+
+  it("client at is clamped into [now-5000, now]", () => {
+    const future = act(party(), HOST, { t: "play", position: 10, at: NOW + 9000 }, NOW, ids);
+    expect(future.state!.anchor!.at).toBe(NOW);
+
+    const past = act(party(), HOST, { t: "play", position: 10, at: NOW - 60_000 }, NOW, ids);
+    expect(past.state!.anchor!.at).toBe(NOW - 5000);
+  });
+
+  it("pause stamps now", () => {
+    const res = act(party(), HOST, { t: "pause", position: 30 }, NOW, ids);
+    expect(res.state!.anchor).toEqual({ entryId: "e1", playing: false, position: 30, at: NOW });
+  });
+
+  it("setTrack starts 1.5 s ahead", () => {
+    const res = act(
+      party(),
+      HOST,
+      { t: "setTrack", track: { videoId: "new", title: "T", artist: "A", thumb: "", duration: 100 } },
+      NOW,
+      ids,
+    );
+    expect(res.state!.queue[1].videoId).toBe("new");
+    expect(res.state!.current).toBe(1);
+    expect(res.state!.queue).toHaveLength(4);
+    expect(res.state!.anchor).toMatchObject({ playing: true, position: 0, at: NOW + 1500 });
+    expect(res.state!.anchor!.entryId).toBe(res.state!.queue[1].entryId);
+  });
+
+  it("setTrack with bad track → badFrame", () => {
+    const res = act(
+      party(),
+      HOST,
+      { t: "setTrack", track: { videoId: "", title: "", artist: "", thumb: "", duration: 0 } },
+      NOW,
+      ids,
+    );
+    expect(res.reply).toEqual({ t: "error", code: "badFrame" });
+  });
+
+  it("ended for old entry is ignored", () => {
+    const r = party();
+    const res = act(r, CAROL, { t: "ended", entryId: "e3" }, NOW, ids);
+    expect(res.state).toBe(r);
+    expect(res.broadcast).toBeUndefined();
+  });
+
+  it("ended advances once", () => {
+    const res = act(party(), CAROL, { t: "ended", entryId: "e1" }, NOW, ids);
+    expect(res.state!.current).toBe(1);
+    expect(res.state!.anchor!.entryId).toBe("e2");
+    expect(res.broadcast).toMatchObject({ kind: "ended" });
+
+    const second = act(res.state!, BOB, { t: "ended", entryId: "e1" }, NOW, ids);
+    expect(second.state).toBe(res.state);
+  });
+
+  it("end of queue is stable", () => {
+    const end: RoomState = {
+      ...party(),
+      current: 2,
+      anchor: { entryId: "e3", playing: true, position: 150, at: 10_000 },
+    };
+    const next1 = act(end, HOST, { t: "next" }, NOW, ids);
+    expect(next1.state!.anchor).toEqual({ entryId: "e3", playing: false, position: 200, at: NOW });
+    expect(next1.state!.current).toBe(2);
+
+    const next2 = act(next1.state!, HOST, { t: "next" }, NOW, ids);
+    expect(next2.state).toBe(next1.state);
+
+    const ended = act(next1.state!, CAROL, { t: "ended", entryId: "e3" }, NOW, ids);
+    expect(ended.state).toBe(next1.state);
+
+    const added = act(
+      next1.state!,
+      HOST,
+      { t: "queueAdd", tracks: [{ videoId: "x", title: "X", artist: "", thumb: "", duration: 60 }] },
+      NOW,
+      ids,
+    );
+    expect(added.state!.queue).toHaveLength(4);
+    expect(added.state!.anchor).toEqual(next1.state!.anchor);
+
+    const next3 = act(added.state!, HOST, { t: "next" }, NOW, ids);
+    expect(next3.state!.current).toBe(3);
+    expect(next3.state!.anchor).toMatchObject({ playing: true, position: 0 });
+  });
+
+  it("same song queued twice has two entryIds", () => {
+    const track = { videoId: "dup", title: "Dup", artist: "A", thumb: "", duration: 120 };
+    const res = act(party(), HOST, { t: "queueAdd", tracks: [track, track] }, NOW, ids);
+    const q = res.state!.queue;
+    const lastTwo = q.slice(-2);
+    expect(lastTwo[0].videoId).toBe("dup");
+    expect(lastTwo[1].videoId).toBe("dup");
+    expect(lastTwo[0].entryId).not.toBe(lastTwo[1].entryId);
+  });
+
+  it("orders simultaneous actions", () => {
+    const r1 = act(party(), HOST, { t: "seek", position: 40, at: NOW }, NOW, ids);
+    const r2 = act(r1.state!, BOB, { t: "seek", position: 80, at: NOW }, NOW, ids);
+    expect(r1.state!.seq).toBe(6);
+    expect(r2.state!.seq).toBe(7);
+    expect(r2.state!.anchor!.position).toBe(80);
+    expect(r1.broadcast).toMatchObject({ by: HOST, seq: 6 });
+    expect(r2.broadcast).toMatchObject({ by: BOB, seq: 7 });
+  });
+
+  it("queue capped at 200", () => {
+    const tracks = Array.from({ length: 250 }, (_, i) => ({
+      videoId: `q-${i}`,
+      title: `Track ${i}`,
+      artist: "A",
+      thumb: "",
+      duration: 100,
+    }));
+    const res = act(party(), HOST, { t: "queueAdd", tracks }, NOW, ids);
+    expect(res.state!.queue).toHaveLength(200);
+  });
+
+  it("queueRemove playing song → badFrame; earlier song shifts current", () => {
+    const bad = act(party(), HOST, { t: "queueRemove", entryId: "e1" }, NOW, ids);
+    expect(bad.reply).toEqual({ t: "error", code: "badFrame" });
+
+    const r: RoomState = {
+      ...party(),
+      current: 1,
+      anchor: { entryId: "e2", playing: true, position: 0, at: 10_000 },
+    };
+    const res = act(r, HOST, { t: "queueRemove", entryId: "e1" }, NOW, ids);
+    expect(res.state!.current).toBe(0);
+    expect(res.state!.queue.map((e) => e.entryId)).toEqual(["e2", "e3"]);
+  });
+
+  it("queueMove only moves upcoming", () => {
+    const moved = act(party(), HOST, { t: "queueMove", entryId: "e3", toIndex: 1 }, NOW, ids);
+    expect(moved.state!.queue.map((e) => e.entryId)).toEqual(["e1", "e3", "e2"]);
+
+    const bad = act(party(), HOST, { t: "queueMove", entryId: "e1", toIndex: 2 }, NOW, ids);
+    expect(bad.reply).toEqual({ t: "error", code: "badFrame" });
+  });
+
+  it("previous restarts first song", () => {
+    const res = act(party(), HOST, { t: "previous" }, NOW, ids);
+    expect(res.state!.current).toBe(0);
+    expect(res.state!.anchor).toMatchObject({ entryId: "e1", position: 0, at: NOW + 1500 });
+  });
+
+  it("grant and revoke", () => {
+    const granted = act(party(), HOST, { t: "grant", memberId: CAROL }, NOW, ids);
+    expect(granted.state!.members[CAROL].role).toBe("controller");
+    expect(granted.state!.members[CAROL].controlSince).toBe(NOW);
+
+    const revoked = act(granted.state!, HOST, { t: "revoke", memberId: BOB }, NOW, ids);
+    expect(revoked.state!.members[BOB].role).toBe("listener");
+    expect("controlSince" in revoked.state!.members[BOB]).toBe(false);
+
+    const selfGrant = act(party(), HOST, { t: "grant", memberId: HOST }, NOW, ids);
+    expect(selfGrant.reply).toEqual({ t: "error", code: "badFrame" });
+  });
+
+  it("kick closes and blocks", () => {
+    const res = act(party(), HOST, { t: "kick", memberId: CAROL }, NOW, ids);
+    expect(res.close).toEqual({ memberId: CAROL, code: "kicked" });
+    expect(res.state!.members[CAROL]).toBeUndefined();
+    expect(res.state!.secretHashes[CAROL]).toBeUndefined();
+    expect(res.state!.kicked).toContain(CAROL);
+    expect(res.broadcast).toMatchObject({ kind: "kick" });
+
+    const selfKick = act(party(), HOST, { t: "kick", memberId: HOST }, NOW, ids);
+    expect(selfKick.reply).toEqual({ t: "error", code: "badFrame" });
+  });
+
+  it("lock twice is a no-op", () => {
+    const locked = act(party(), HOST, { t: "lock" }, NOW, ids);
+    expect(locked.state!.locked).toBe(true);
+
+    const lockedAgain = act(locked.state!, HOST, { t: "lock" }, NOW, ids);
+    expect(lockedAgain.state).toBe(locked.state);
+
+    const denied = act(party(), BOB, { t: "lock" }, NOW, ids);
+    expect(denied.reply).toEqual({ t: "error", code: "notAllowed" });
+  });
+
+  it("host leave hands over at once", () => {
+    const res = act(party(), HOST, { t: "leave" }, NOW, ids);
+    expect(res.state!.members[HOST]).toBeUndefined();
+    expect(res.state!.members[BOB].role).toBe("host");
+    expect("controlSince" in res.state!.members[BOB]).toBe(false);
+    expect(res.broadcast).toMatchObject({ kind: "left", by: HOST });
+  });
+
+  it("last member leaving marks the room empty", () => {
+    const solo: RoomState = { ...party(), members: { [HOST]: party().members[HOST] } };
+    const res = act(solo, HOST, { t: "leave" }, NOW, ids);
+    expect(res.state!.members).toEqual({});
+    expect(res.state!.emptySince).toBe(NOW);
+  });
+
+  it("does not mutate the input", () => {
+    const r = party();
+    const copy = structuredClone(r);
+    act(r, HOST, { t: "setTrack", track: { videoId: "m", title: "M", artist: "A", thumb: "", duration: 50 } }, NOW, ids);
+    act(r, HOST, { t: "kick", memberId: CAROL }, NOW, ids);
+    act(r, HOST, { t: "leave" }, NOW, ids);
+    expect(r).toEqual(copy);
+  });
+});
+
+describe("chooseNextHost", () => {
+  it("longest controller wins", () => {
+    const r = party();
+    const state: RoomState = {
+      ...r,
+      members: {
+        ...r.members,
+        [DAVE]: { id: DAVE, name: "Dave", role: "controller", joinedAt: 4000, controlSince: 2000, online: true },
+      },
+    };
+    expect(chooseNextHost(state, HOST)).toBe(DAVE);
+  });
+
+  it("no controllers → earliest joiner", () => {
+    const r = party();
+    const { controlSince: _cs, ...bobListener } = r.members[BOB];
+    const state: RoomState = {
+      ...r,
+      members: {
+        ...r.members,
+        [BOB]: { ...bobListener, role: "listener" },
+      },
+    };
+    expect(chooseNextHost(state, HOST)).toBe(BOB);
+  });
+
+  it("skips offline members", () => {
+    const r = party();
+    const state: RoomState = {
+      ...r,
+      members: {
+        ...r.members,
+        [BOB]: { ...r.members[BOB], online: false },
+      },
+    };
+    expect(chooseNextHost(state, HOST)).toBe(CAROL);
+  });
+
+  it("nobody left → null", () => {
+    const solo: RoomState = { ...party(), members: { [HOST]: party().members[HOST] } };
+    expect(chooseNextHost(solo, HOST)).toBeNull();
+  });
+});
+
+describe("act hardening", () => {
+  it("ignores inherited keys as member ids", () => {
+    const r = party();
+    expect(act(r, HOST, { t: "grant", memberId: "__proto__" }, NOW, ids).reply).toEqual({ t: "error", code: "badFrame" });
+    expect(act(r, HOST, { t: "kick", memberId: "constructor" }, NOW, ids).reply).toEqual({ t: "error", code: "badFrame" });
   });
 });
