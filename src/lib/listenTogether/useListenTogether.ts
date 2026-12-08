@@ -18,7 +18,7 @@ import type { RoomPlaybackHooks } from "./playbackIntent";
 import type { ErrorCode, PublicState, Role, UpdateKind } from "./protocol";
 import { currentEntry, routeIntent, toSearchResult, upcomingEntries } from "./roomControls";
 import type { RoomAction } from "./roomControls";
-import { driftAction, expectedPosition, SEEK_LEAD_S } from "./timeline";
+import { driftAction, expectedPosition, INITIAL_LEAD_S, learnLead } from "./timeline";
 
 const REFUSALS: Record<"notController" | "localOnly" | "notReady", string> = {
   notController: "The host controls playback in this room.",
@@ -37,8 +37,10 @@ function messageFor(code: ErrorCode): string {
   }
 }
 
-/** How long after a room event the one follow-up sync check runs. */
+/** How long after a room event a follow-up sync check runs. */
 const FOLLOW_UP_MS = 3000;
+/** The most follow-up checks one event gets; each runs only if the one before had to correct. */
+const MAX_FOLLOW_UPS = 3;
 
 /** Everything the app and its Listen Together panel need about the room. */
 export interface ListenTogether {
@@ -307,16 +309,36 @@ export interface RoomSyncPlayback {
   playerState: PlaybackState;
 }
 
-/** Keeps this app's player on the room's timeline. Call after usePlayback. */
+/**
+ * Keeps this app's player on the room's timeline. Call after usePlayback.
+ *
+ * The player is only touched when something happens: the room's timeline changes (play,
+ * pause, seek, a new song) or the connection comes back. There is no repeating check: every
+ * correction is a seek, and a seek makes the player rebuffer, so checking on a timer turns a
+ * small lag into a loop of seeks. After each event a few follow-up checks (at most
+ * `MAX_FOLLOW_UPS`, `FOLLOW_UP_MS` apart) catch a song that loaded slowly, then stop.
+ *
+ * A seek doesn't sound again at once: the player rebuffers first. So each app learns how long
+ * its own player takes (`learnLead`) and seeks that much ahead, and starts a new song that much
+ * early.
+ */
 export function useRoomSync(room: ListenTogether, playback: RoomSyncPlayback): void {
   const loadedEntryRef = useRef<string | null>(null);
+  /** The timeline last applied, so room changes that don't move it (someone joining, a queue edit) leave the player alone. */
+  const appliedAnchorRef = useRef<string | null>(null);
   const lastCorrectionRef = useRef<number>(-Infinity);
   const playerStateRef = useRef<PlaybackState>(playback.playerState);
   const startTimerRef = useRef<number | null>(null);
-  /** One check a little after each room event, for anyone whose song loaded slowly. */
   const followUpRef = useRef<number | null>(null);
   const playbackRef = useRef<RoomSyncPlayback>(playback);
   const roomRef = useRef<ListenTogether>(room);
+  /** How far ahead to seek, and how early to start a new song, so the sound lands on the timeline. */
+  const seekLeadRef = useRef(INITIAL_LEAD_S);
+  const startLeadRef = useRef(INITIAL_LEAD_S);
+  /** Set by a seek or a start; the next check with the player playing steadily measures how it landed. */
+  const learnFromRef = useRef<"seek" | "start" | null>(null);
+  /** Whether the room was online at the last look, to notice it coming back. */
+  const wasLiveRef = useRef(false);
 
   useEffect(() => {
     playerStateRef.current = playback.playerState;
@@ -324,112 +346,197 @@ export function useRoomSync(room: ListenTogether, playback: RoomSyncPlayback): v
     roomRef.current = room;
   });
 
-  const tick = useCallback(() => {
+  /** Compares the player with the timeline and corrects it once. True when it had to. */
+  const check = useCallback((): boolean => {
     const r = roomRef.current;
     const a = r.state?.anchor;
     const deck = playbackRef.current.getActiveDeck();
     const now = r.serverNow();
     if (!a || !deck || now === null || r.unplayable || loadedEntryRef.current !== a.entryId) {
-      return;
+      return false;
     }
 
     const ps = playerStateRef.current;
-    const deckPlaying = ps === "playing" || ps === "buffering";
+    const position = deck.position();
+    const expected = expectedPosition(a, now);
+
+    if (learnFromRef.current && a.playing && ps === "playing" && now >= a.at) {
+      const behind = expected - position;
+      if (learnFromRef.current === "seek") seekLeadRef.current = learnLead(seekLeadRef.current, behind);
+      else startLeadRef.current = learnLead(startLeadRef.current, behind);
+      learnFromRef.current = null;
+    }
+
     const action = driftAction({
-      deckPosition: deck.position(),
-      deckPlaying,
+      deckPosition: position,
+      deckPlaying: ps === "playing" || ps === "buffering",
+      deckEnded: ps === "ended",
       anchor: a,
       serverNow: now,
       lastCorrectionAt: lastCorrectionRef.current,
       now: performance.now(),
     });
-    const expected = expectedPosition(a, now);
 
     switch (action) {
-      case "seek":
-        deck.seek(a.playing ? expected + SEEK_LEAD_S : expected);
-        lastCorrectionRef.current = performance.now();
-        break;
+      case "none":
+        return false;
       case "play":
-        deck.seek(expected + SEEK_LEAD_S);
         deck.play();
-        lastCorrectionRef.current = performance.now();
+        break;
+      case "playAndSeek":
+        deck.seek(expected + seekLeadRef.current);
+        deck.play();
+        learnFromRef.current = "seek";
+        break;
+      case "seek":
+        if (a.playing) {
+          deck.seek(expected + seekLeadRef.current);
+          learnFromRef.current = "seek";
+        } else {
+          deck.seek(a.position);
+        }
         break;
       case "pause":
         deck.pause();
-        deck.seek(a.position);
-        lastCorrectionRef.current = performance.now();
         break;
-      case "none":
+      case "pauseAndSeek":
+        deck.pause();
+        deck.seek(a.position);
         break;
     }
+    lastCorrectionRef.current = performance.now();
+    return true;
   }, []);
 
-  /**
-   * Syncing happens on events only (a room change, or the connection coming back), never on a
-   * timer: each correction is a seek, and YouTube rebuffers on every seek. One follow-up check
-   * `FOLLOW_UP_MS` after the event catches a song that loaded slowly.
-   */
-  const syncNow = useCallback(
-    (followUpAfterMs: number) => {
-      lastCorrectionRef.current = -Infinity;
-      tick();
+  /** The latest `followUp`, so a follow-up can book the next one. */
+  const followUpAgainRef = useRef<(delayMs: number, left: number) => void>(() => {});
+
+  /** Checks again after `delayMs`; if that check had to correct, once more, up to `left` times. */
+  const followUp = useCallback(
+    (delayMs: number, left: number) => {
       if (followUpRef.current !== null) window.clearTimeout(followUpRef.current);
       followUpRef.current = window.setTimeout(() => {
         followUpRef.current = null;
+        // Still loading: a seek now would only restart the loading. Look again later.
+        if (playerStateRef.current === "buffering") {
+          if (left > 1) followUpAgainRef.current(FOLLOW_UP_MS, left - 1);
+          return;
+        }
         lastCorrectionRef.current = -Infinity;
-        tick();
-      }, followUpAfterMs + FOLLOW_UP_MS);
+        if (check() && left > 1) followUpAgainRef.current(FOLLOW_UP_MS, left - 1);
+      }, delayMs);
     },
-    [tick],
+    [check],
+  );
+  useEffect(() => {
+    followUpAgainRef.current = followUp;
+  }, [followUp]);
+
+  /** Lines the player up now, then follows up. */
+  const syncNow = useCallback(
+    (startsInMs: number) => {
+      lastCorrectionRef.current = -Infinity;
+      check();
+      followUp(startsInMs + FOLLOW_UP_MS, MAX_FOLLOW_UPS);
+    },
+    [check, followUp],
   );
 
   useEffect(() => {
-    if (!room.state) {
-      loadedEntryRef.current = null;
+    const clearStart = () => {
       if (startTimerRef.current !== null) {
         window.clearTimeout(startTimerRef.current);
         startTimerRef.current = null;
+      }
+    };
+    if (!room.state) {
+      loadedEntryRef.current = null;
+      appliedAnchorRef.current = null;
+      learnFromRef.current = null;
+      wasLiveRef.current = false;
+      clearStart();
+      if (followUpRef.current !== null) {
+        window.clearTimeout(followUpRef.current);
+        followUpRef.current = null;
       }
       return;
     }
 
     playbackRef.current.setRoomQueue(upcomingEntries(room.state).map(toSearchResult));
+
+    // Online now and wasn't a moment ago: the first connect, or back after the internet dropped.
+    const live = room.status === "live";
+    const cameOnline = live && !wasLiveRef.current;
+    wasLiveRef.current = live;
+
     const entry = currentEntry(room.state);
     const a = room.state.anchor;
-    if (!entry || !a || room.unplayable) {
+    const now = roomRef.current.serverNow();
+    // Without the server's clock there is no timeline yet; this runs again once it is known.
+    if (!entry || !a || room.unplayable || now === null) {
       return;
     }
 
-    const now = roomRef.current.serverNow();
+    const anchorKey = `${a.entryId}|${a.playing}|${a.position}|${a.at}`;
+    if (anchorKey === appliedAnchorRef.current) {
+      // Someone joining or a queue edit doesn't move the timeline: leave the player alone.
+      // Coming back online does deserve one look, with the fresh clock.
+      // A player still loading is left to finish; the follow-up looks at it.
+      if (cameOnline) {
+        if (playerStateRef.current === "buffering") followUp(FOLLOW_UP_MS, MAX_FOLLOW_UPS);
+        else syncNow(0);
+      }
+      return;
+    }
+    appliedAnchorRef.current = anchorKey;
+    learnFromRef.current = null;
+    clearStart();
+
+    const startsInMs = a.playing && a.at > now ? a.at - now : 0;
+
     if (entry.entryId !== loadedEntryRef.current) {
       loadedEntryRef.current = entry.entryId;
-      const start = now === null ? a.position : expectedPosition(a, now);
-      playbackRef.current.loadRoomTrack(toSearchResult(entry), start, false);
+      // Already under way (joining mid-song): load it playing, a little ahead, in one step.
+      const loadPlaying = a.playing && startsInMs === 0;
+      const start = loadPlaying ? expectedPosition(a, now) + startLeadRef.current : a.position;
+      playbackRef.current.loadRoomTrack(toSearchResult(entry), start, loadPlaying);
+      if (loadPlaying) {
+        learnFromRef.current = "start";
+      }
+      if (startsInMs > 0) {
+        // A new song for everyone: press play early by this player's start-up time.
+        const early = Math.min(startsInMs, startLeadRef.current * 1000);
+        startTimerRef.current = window.setTimeout(() => {
+          startTimerRef.current = null;
+          const deck = playbackRef.current.getActiveDeck();
+          if (!deck) return;
+          deck.play();
+          learnFromRef.current = "start";
+        }, startsInMs - early);
+      }
+      // The load or the start timer does the work; only look afterwards.
+      followUp(startsInMs + FOLLOW_UP_MS, MAX_FOLLOW_UPS);
+      return;
     }
 
-    if (startTimerRef.current !== null) {
-      window.clearTimeout(startTimerRef.current);
-      startTimerRef.current = null;
-    }
-    if (a.playing && now !== null && a.at > now) {
+    if (startsInMs > 0) {
+      // The song already loaded here starts over for everyone (Previous on the first song).
+      const early = Math.min(startsInMs, seekLeadRef.current * 1000);
       startTimerRef.current = window.setTimeout(() => {
+        startTimerRef.current = null;
         const deck = playbackRef.current.getActiveDeck();
         if (!deck) return;
         deck.seek(a.position);
         deck.play();
-        lastCorrectionRef.current = performance.now();
-      }, a.at - now);
+        learnFromRef.current = "seek";
+      }, startsInMs - early);
+      followUp(startsInMs + FOLLOW_UP_MS, MAX_FOLLOW_UPS);
+      return;
     }
 
-    // A scheduled start gets its follow-up check after the start, not before it.
-    syncNow(a.playing && now !== null && a.at > now ? a.at - now : 0);
-  }, [room.state, room.unplayable, syncNow]);
-
-  // Back online (first connect or after the internet dropped): clocks are fresh, line up again.
-  useEffect(() => {
-    if (room.status === "live") syncNow(0);
-  }, [room.status, syncNow]);
+    // Play, pause or seek on the song already here.
+    syncNow(0);
+  }, [room.state, room.unplayable, room.status, syncNow, followUp]);
 
   useEffect(() => {
     return () => {

@@ -148,6 +148,12 @@ export function HiddenYouTubePlayer({
   const pendingActionsRef = useRef<Array<Record<string, unknown>>>([])
 
   const currentTimeRef = useRef(0)
+  // The bridge reports the position 4 times a second. Between reports it is worked out from
+  // when the last one arrived, so callers (lyrics, Listen Together sync) get the position
+  // now, not one up to a quarter second old.
+  const currentTimeAtRef = useRef(0)
+  const bridgePlayingRef = useRef(false)
+  const bridgeRateRef = useRef(1)
   const durationRef = useRef(0)
   const volumeRef = useRef(100)
   const isMutedRef = useRef(false)
@@ -214,14 +220,23 @@ export function HiddenYouTubePlayer({
     pauseVideo: () => postToBridge({ action: "pause" }),
     seekTo: (seconds, allowSeekAhead) => {
       currentTimeRef.current = seconds
+      currentTimeAtRef.current = performance.now()
       postToBridge({ action: "seekTo", seconds, allowSeekAhead: allowSeekAhead !== false })
     },
-    getCurrentTime: () => currentTimeRef.current,
+    getCurrentTime: () => {
+      if (!bridgePlayingRef.current) return currentTimeRef.current
+      // At most one second ahead of the last report, in case reports stop arriving.
+      const elapsed = Math.min(1, Math.max(0, (performance.now() - currentTimeAtRef.current) / 1000))
+      const now = currentTimeRef.current + elapsed * bridgeRateRef.current
+      return durationRef.current > 0 ? Math.min(now, durationRef.current) : now
+    },
     getDuration: () => durationRef.current,
     loadVideoById: (opts) => {
       const vid = typeof opts === "string" ? opts : opts.videoId
       const start = typeof opts === "string" ? 0 : (opts.startSeconds ?? 0)
       currentTimeRef.current = start
+      currentTimeAtRef.current = performance.now()
+      bridgePlayingRef.current = false
       currentVideoIdRef.current = vid
       postToBridge({ action: "loadVideo", videoId: vid, startSeconds: start, autoplay: true })
     },
@@ -229,6 +244,8 @@ export function HiddenYouTubePlayer({
       const vid = typeof opts === "string" ? opts : opts.videoId
       const start = typeof opts === "string" ? 0 : (opts.startSeconds ?? 0)
       currentTimeRef.current = start
+      currentTimeAtRef.current = performance.now()
+      bridgePlayingRef.current = false
       currentVideoIdRef.current = vid
       postToBridge({ action: "cueVideo", videoId: vid, startSeconds: start })
     },
@@ -240,7 +257,10 @@ export function HiddenYouTubePlayer({
       postToBridge({ action: "setVolume", volume: vol })
     },
     getVolume: () => volumeRef.current,
-    setPlaybackRate: (rate) => postToBridge({ action: "setPlaybackRate", rate }),
+    setPlaybackRate: (rate) => {
+      bridgeRateRef.current = rate
+      postToBridge({ action: "setPlaybackRate", rate })
+    },
     // The bridge reports state changes as messages; the deck subscribes here to count
     // buffering, and those messages are dispatched from the handler below.
     addEventListener: (eventName, listener) => {
@@ -307,6 +327,9 @@ export function HiddenYouTubePlayer({
         case "stateChange": {
           const state = getPlaybackState(data.stateCode)
           if (state === "playing") startedSinceLoadRef.current = true
+          // Count forward only while it plays, starting from this moment.
+          currentTimeAtRef.current = performance.now()
+          bridgePlayingRef.current = state === "playing"
           for (const listener of stateListenersRef.current) {
             try {
               listener({ data: data.stateCode })
@@ -319,6 +342,7 @@ export function HiddenYouTubePlayer({
         case "timeUpdate":
           if (typeof data.currentTime === "number") {
             currentTimeRef.current = data.currentTime
+            currentTimeAtRef.current = performance.now()
           }
           if (typeof data.duration === "number" && data.duration > 0) {
             durationRef.current = data.duration
