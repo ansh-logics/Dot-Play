@@ -8,11 +8,9 @@ interface SidebarNavProps {
   hasOpenPlaylist: boolean;
   isSupportOpen: boolean;
   isSettingsOpen: boolean;
-  isListenTogetherOpen: boolean;
   onNavigate: (tab: NavTab) => void;
   onOpenSupport: () => void;
   onOpenSettings: () => void;
-  onOpenListenTogether: () => void;
 }
 
 interface NavItemProps {
@@ -38,11 +36,9 @@ export const SidebarNav = memo(function SidebarNav({
   hasOpenPlaylist,
   isSupportOpen,
   isSettingsOpen,
-  isListenTogetherOpen,
   onNavigate,
   onOpenSupport,
   onOpenSettings,
-  onOpenListenTogether,
 }: SidebarNavProps) {
   return (
     <nav className="sidebar-nav">
@@ -73,9 +69,14 @@ export const SidebarNav = memo(function SidebarNav({
         active={activeNav === "history" && !hasOpenPlaylist}
         onClick={() => onNavigate("history")}
       />
+      <NavItem
+        label="Listen Together"
+        icon={Users}
+        active={activeNav === "together" && !hasSearchQuery && !hasOpenPlaylist}
+        onClick={() => onNavigate("together")}
+      />
 
       <span className="nav-group-label">General</span>
-      <NavItem label="Listen Together" icon={Users} active={isListenTogetherOpen} onClick={onOpenListenTogether} />
       <NavItem label="Support" icon={HelpCircle} active={isSupportOpen} onClick={onOpenSupport} />
       <NavItem label="Settings" icon={Settings} active={isSettingsOpen} onClick={onOpenSettings} />
     </nav>

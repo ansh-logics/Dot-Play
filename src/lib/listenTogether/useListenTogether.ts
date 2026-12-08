@@ -15,7 +15,8 @@ import type { SavedRoom } from "./identity";
 import { PartyClient, TERMINAL_ERRORS } from "./partyClient";
 import type { PartyStatus } from "./partyClient";
 import type { RoomPlaybackHooks } from "./playbackIntent";
-import type { ErrorCode, PublicState, Role, UpdateKind } from "./protocol";
+import { LIMITS } from "./protocol";
+import type { ErrorCode, PublicState, Role, Track, UpdateKind } from "./protocol";
 import { currentEntry, routeIntent, toSearchResult, upcomingEntries } from "./roomControls";
 import type { RoomAction } from "./roomControls";
 import { driftAction, expectedPosition, INITIAL_LEAD_S, learnLead } from "./timeline";
@@ -42,7 +43,15 @@ const FOLLOW_UP_MS = 3000;
 /** The most follow-up checks one event gets; each runs only if the one before had to correct. */
 const MAX_FOLLOW_UPS = 3;
 
-/** Everything the app and its Listen Together panel need about the room. */
+/** The song the host already has on when a room starts: it becomes the room's first song. */
+export interface RoomSeed {
+  track: Track;
+  /** Where the song is right now, in seconds. */
+  position: number;
+  paused: boolean;
+}
+
+/** Everything the app and its Listen Together page need about the room. */
 export interface ListenTogether {
   /** "idle" before starting or joining, and after leaving. */
   status: PartyStatus | "idle";
@@ -59,7 +68,8 @@ export interface ListenTogether {
   unplayable: boolean;
   /** The saved room to offer rejoining on launch; null when there's nothing to offer. */
   pendingRejoin: SavedRoom | null;
-  start(name: string): void;
+  /** `getSeed` is asked once the room exists, so the position is the one at that moment. */
+  start(name: string, getSeed?: () => RoomSeed | null): void;
   /** False when the text isn't an invite link or room id. */
   join(invite: string, name: string): boolean;
   rejoin(name: string): void;
@@ -102,7 +112,8 @@ export function useListenTogether(options: { showToast: (message: string) => voi
     latestRef.current = { state, role };
   });
 
-  const open = useCallback((saved: SavedRoom, name: string, create: boolean) => {
+  const open = useCallback((saved: SavedRoom, name: string, create: boolean, getSeed?: () => RoomSeed | null) => {
+    let seedOnce = getSeed;
     clientRef.current?.dispose();
     setError(null);
     setState(null);
@@ -136,6 +147,21 @@ export function useListenTogether(options: { showToast: (message: string) => voi
 
     client.onState((s, kind, by) => {
       setState(s);
+      if (kind === "welcome" && seedOnce) {
+        // A room just created is empty: start it with the song already on, where it is now.
+        // A playing song is placed where it will be when the room starts it, so this app's
+        // player, which never stops, is already on the timeline.
+        const seed = s.queue.length === 0 ? seedOnce() : null;
+        seedOnce = undefined;
+        if (seed) {
+          client.send({
+            t: "setTrack",
+            track: seed.track,
+            position: seed.paused ? seed.position : seed.position + LIMITS.songChangeLeadMs / 1000,
+            paused: seed.paused,
+          });
+        }
+      }
       if (kind === "welcome") {
         saveRoom({
           roomId: saved.roomId,
@@ -161,8 +187,8 @@ export function useListenTogether(options: { showToast: (message: string) => voi
   }, []);
 
   const start = useCallback(
-    (name: string) => {
-      open({ roomId: newRoomId(), memberId: newMemberId(), secret: newSecret() }, name, true);
+    (name: string, getSeed?: () => RoomSeed | null) => {
+      open({ roomId: newRoomId(), memberId: newMemberId(), secret: newSecret() }, name, true, getSeed);
     },
     [open],
   );
@@ -307,6 +333,8 @@ export interface RoomSyncPlayback {
   loadRoomTrack(track: SearchResult, startSeconds: number, autoplay: boolean): void;
   setRoomQueue(upcoming: SearchResult[]): void;
   playerState: PlaybackState;
+  /** The song this app has on (before the room loads anything, the listener's own). */
+  currentTrack: SearchResult | null;
 }
 
 /**
@@ -493,6 +521,22 @@ export function useRoomSync(room: ListenTogether, playback: RoomSyncPlayback): v
     clearStart();
 
     const startsInMs = a.playing && a.at > now ? a.at - now : 0;
+
+    // The room's first song here is the one this player already has on (the host's own song
+    // starting the room, or a guest who happened to have it): keep the player, don't reload.
+    if (
+      loadedEntryRef.current === null &&
+      playbackRef.current.currentTrack?.videoId === entry.videoId &&
+      playbackRef.current.getActiveDeck() !== null
+    ) {
+      loadedEntryRef.current = entry.entryId;
+      const ps = playerStateRef.current;
+      if (startsInMs > 0 && (ps === "playing" || ps === "buffering")) {
+        // Still playing it: the room placed the song where this player will be at the start.
+        followUp(startsInMs + FOLLOW_UP_MS, MAX_FOLLOW_UPS);
+        return;
+      }
+    }
 
     if (entry.entryId !== loadedEntryRef.current) {
       loadedEntryRef.current = entry.entryId;

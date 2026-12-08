@@ -1,7 +1,7 @@
 import type { MusicContextTarget } from "../components/MusicContextMenu";
 import type { SearchResult } from "../lib/search";
 
-export type NavTab = "home" | "search" | "library" | "history";
+export type NavTab = "home" | "search" | "library" | "history" | "together";
 
 export type CardClickHandler = (item: SearchResult, contextList?: SearchResult[]) => void;
 

@@ -12,7 +12,6 @@ import { SidebarQueue } from "./components/sidebar/SidebarQueue";
 import { AccountCard } from "./components/sidebar/AccountCard";
 import { SettingsModal } from "./components/modals/SettingsModal";
 import { SupportModal } from "./components/modals/SupportModal";
-import { ListenTogetherModal } from "./components/listenTogether/ListenTogetherModal";
 import { ListenTogetherStatus } from "./components/listenTogether/ListenTogetherStatus";
 import { RejoinPrompt } from "./components/listenTogether/RejoinPrompt";
 import { NowPlaying } from "./components/now-playing/NowPlaying";
@@ -27,6 +26,7 @@ import { SearchLandingView } from "./views/SearchLandingView";
 import { PlaybackExtrasContext } from "./components/now-playing/playbackExtrasContext";
 import { PlaybackRateContext } from "./components/now-playing/useLyricClock";
 import { SearchResultsView } from "./views/SearchResultsView";
+import { ListenTogetherView } from "./views/ListenTogetherView";
 import type { CardClickHandler, CardContextMenuHandler, NavTab } from "./views/types";
 import { ArrowLeft } from "lucide-react";
 import { WithCurrentTime } from "./lib/playbackClock";
@@ -56,7 +56,8 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isTauriEnvironment } from "./lib/search";
 import { applyDisplayChoices, applyIdleMinutes, loadIdleMinutes, openImmersive, saveIdleMinutes, type IdleMinutes } from "./lib/immersive";
 import { usePlayback } from "./lib/usePlayback";
-import { useListenTogether, useRoomSync } from "./lib/listenTogether/useListenTogether";
+import { useListenTogether, useRoomSync, type RoomSeed } from "./lib/listenTogether/useListenTogether";
+import { toTrack } from "./lib/listenTogether/roomControls";
 import { loadName } from "./lib/listenTogether/identity";
 import { useSearch } from "./lib/useSearch";
 
@@ -79,7 +80,6 @@ function App() {
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showSupportModal, setShowSupportModal] = useState(false);
-  const [showListenTogether, setShowListenTogether] = useState(false);
   const [showQueue, setShowQueue] = useState(false);
   const [showNowPlaying, setShowNowPlaying] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -214,6 +214,19 @@ function App() {
   });
   useRoomSync(listenTogether, playback);
   const { currentTrack, selectTrack } = playback;
+  // What a new room starts with: the song on now, at its position at that moment.
+  const roomSeedRef = useRef<() => RoomSeed | null>(() => null);
+  useEffect(() => {
+    roomSeedRef.current = () =>
+      currentTrack?.videoId
+        ? {
+            track: toTrack(currentTrack),
+            position: playback.clock.get(),
+            paused: playback.playerState !== "playing" && playback.playerState !== "buffering",
+          }
+        : null;
+  });
+  const getRoomSeed = useCallback(() => roomSeedRef.current(), []);
   const artworkTheme = useArtworkTheme(currentTrack);
   const { playbackRate, changePlaybackRate, sleepTimer, startSleepTimer, sleepAtEndOfTrack, cancelSleepTimer } = playback;
   const extrasContext = useMemo(
@@ -552,7 +565,6 @@ function App() {
   const handleRetrySync = useCallback(() => void refreshAuthSession(), [refreshAuthSession]);
 
   const openSupport = useCallback(() => setShowSupportModal(true), []);
-  const openListenTogether = useCallback(() => setShowListenTogether(true), []);
   const openSettings = useCallback(() => setShowSettingsModal(true), []);
   const toggleQueue = useCallback(() => setShowQueue((open) => !open), []);
   const openNowPlaying = useCallback(() => setShowNowPlaying(true), []);
@@ -630,7 +642,6 @@ function App() {
       else if (showNewPlaylist) setShowNewPlaylist(false);
       else if (showSettingsModal) setShowSettingsModal(false);
       else if (showSupportModal) setShowSupportModal(false);
-      else if (showListenTogether) setShowListenTogether(false);
       else if (showProfileMenu) setShowProfileMenu(false);
       else if (showQueue) setShowQueue(false);
       // Also a page still loading or showing an error, not only a loaded one.
@@ -785,6 +796,18 @@ function App() {
         />
       );
     }
+    if (activeNav === "together") {
+      return (
+        <ListenTogetherView
+          room={listenTogether}
+          currentTrack={currentTrack}
+          getSeed={getRoomSeed}
+          onSelectUpcoming={playback.handleSelectUpcoming}
+          onRemoveUpcoming={playback.handleRemoveUpcoming}
+          onClearUpcoming={playback.handleClearUpcoming}
+        />
+      );
+    }
     if (activeNav === "history") {
       return (
         <HistoryView
@@ -863,13 +886,11 @@ function App() {
             hasOpenPlaylist={hasOpenPlaylist}
             isSupportOpen={showSupportModal}
             isSettingsOpen={showSettingsModal}
-            isListenTogetherOpen={showListenTogether}
             onNavigate={handleNavigate}
             onOpenSupport={openSupport}
             onOpenSettings={openSettings}
-            onOpenListenTogether={openListenTogether}
           />
-          <ListenTogetherStatus room={listenTogether} onOpen={openListenTogether} />
+          <ListenTogetherStatus room={listenTogether} onOpen={() => handleNavigate("together")} />
 
           {currentTrack && (
             <WithCurrentTime clock={playback.clock}>
@@ -959,7 +980,6 @@ function App() {
       )}
 
       {showSupportModal && <SupportModal onClose={() => setShowSupportModal(false)} />}
-      {showListenTogether && <ListenTogetherModal room={listenTogether} onClose={() => setShowListenTogether(false)} />}
       {listenTogether.pendingRejoin && listenTogether.status === "idle" && (
         <RejoinPrompt
           onRejoin={() => listenTogether.rejoin(loadName() ?? "Listener")}
