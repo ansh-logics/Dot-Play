@@ -12,6 +12,9 @@ import { SidebarQueue } from "./components/sidebar/SidebarQueue";
 import { AccountCard } from "./components/sidebar/AccountCard";
 import { SettingsModal } from "./components/modals/SettingsModal";
 import { SupportModal } from "./components/modals/SupportModal";
+import { ListenTogetherModal } from "./components/listenTogether/ListenTogetherModal";
+import { ListenTogetherStatus } from "./components/listenTogether/ListenTogetherStatus";
+import { RejoinPrompt } from "./components/listenTogether/RejoinPrompt";
 import { NowPlaying } from "./components/now-playing/NowPlaying";
 import { ArtworkBackdrop, useArtworkTheme } from "./components/ArtworkTheme";
 import { HomeView } from "./views/HomeView";
@@ -54,6 +57,7 @@ import { isTauriEnvironment } from "./lib/search";
 import { applyDisplayChoices, applyIdleMinutes, loadIdleMinutes, openImmersive, saveIdleMinutes, type IdleMinutes } from "./lib/immersive";
 import { usePlayback } from "./lib/usePlayback";
 import { useListenTogether, useRoomSync } from "./lib/listenTogether/useListenTogether";
+import { loadName } from "./lib/listenTogether/identity";
 import { useSearch } from "./lib/useSearch";
 
 /** The last step of Esc: the window goes to the Dock (F brings it back). A full-screen
@@ -75,6 +79,7 @@ function App() {
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showSupportModal, setShowSupportModal] = useState(false);
+  const [showListenTogether, setShowListenTogether] = useState(false);
   const [showQueue, setShowQueue] = useState(false);
   const [showNowPlaying, setShowNowPlaying] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -547,6 +552,7 @@ function App() {
   const handleRetrySync = useCallback(() => void refreshAuthSession(), [refreshAuthSession]);
 
   const openSupport = useCallback(() => setShowSupportModal(true), []);
+  const openListenTogether = useCallback(() => setShowListenTogether(true), []);
   const openSettings = useCallback(() => setShowSettingsModal(true), []);
   const toggleQueue = useCallback(() => setShowQueue((open) => !open), []);
   const openNowPlaying = useCallback(() => setShowNowPlaying(true), []);
@@ -624,6 +630,7 @@ function App() {
       else if (showNewPlaylist) setShowNewPlaylist(false);
       else if (showSettingsModal) setShowSettingsModal(false);
       else if (showSupportModal) setShowSupportModal(false);
+      else if (showListenTogether) setShowListenTogether(false);
       else if (showProfileMenu) setShowProfileMenu(false);
       else if (showQueue) setShowQueue(false);
       // Also a page still loading or showing an error, not only a loaded one.
@@ -856,10 +863,13 @@ function App() {
             hasOpenPlaylist={hasOpenPlaylist}
             isSupportOpen={showSupportModal}
             isSettingsOpen={showSettingsModal}
+            isListenTogetherOpen={showListenTogether}
             onNavigate={handleNavigate}
             onOpenSupport={openSupport}
             onOpenSettings={openSettings}
+            onOpenListenTogether={openListenTogether}
           />
+          <ListenTogetherStatus room={listenTogether} onOpen={openListenTogether} />
 
           {currentTrack && (
             <WithCurrentTime clock={playback.clock}>
@@ -949,6 +959,13 @@ function App() {
       )}
 
       {showSupportModal && <SupportModal onClose={() => setShowSupportModal(false)} />}
+      {showListenTogether && <ListenTogetherModal room={listenTogether} onClose={() => setShowListenTogether(false)} />}
+      {listenTogether.pendingRejoin && listenTogether.status === "idle" && (
+        <RejoinPrompt
+          onRejoin={() => listenTogether.rejoin(loadName() ?? "Listener")}
+          onDismiss={listenTogether.dismissRejoin}
+        />
+      )}
 
       <PlaybackExtrasContext.Provider value={extrasContext}>
       <PlaybackRateContext.Provider value={playbackRate}>

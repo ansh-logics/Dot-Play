@@ -1,0 +1,19 @@
+.lt-status {
+  display: flex; flex-direction: column; gap: 2px; width: calc(100% - 16px); margin: 8px 8px 0;
+  padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05); color: var(--text-primary); text-align: left; cursor: pointer;
+  font: inherit;
+}
+.lt-status:hover { background: rgba(255, 255, 255, 0.09); }
+.lt-status-title { display: flex; align-items: center; gap: 6px; font-family: var(--font-heading); font-size: var(--fs-sm); font-weight: 600; }
+.lt-status-line { font-size: var(--fs-xs); color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lt-dot { width: 7px; height: 7px; border-radius: 50%; background: #3ddc84; flex: none; }
+.lt-dot.is-waiting { background: #f5b942; }
+.lt-field { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.lt-field .new-playlist-input { flex: 1; min-width: 0; }
+.lt-error { margin: 8px 0 0; font-size: var(--fs-sm); color: #ff6b6b; }
+.lt-members { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lt-member-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lt-badge { font-size: var(--fs-xs); padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: var(--text-secondary); }
+.lt-away { opacity: 0.5; }
+.lt-member-actions { display: flex; gap: 6px; }
