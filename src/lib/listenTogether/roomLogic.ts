@@ -94,10 +94,11 @@ export function join(state: RoomState | null, frame: JoinFrame, secretHash: stri
   if (state.locked) return refuse(state, "locked");
   if (Object.keys(state.members).length >= LIMITS.members) return refuse(state, "full");
 
+  const role = Object.keys(state.members).length === 0 ? "host" : "listener";
   const listener: Member = {
     id: frame.memberId,
     name,
-    role: "listener",
+    role,
     joinedAt: now,
     online: true,
   };
@@ -135,7 +136,7 @@ const memberOf = (state: RoomState, id: unknown): Member | undefined =>
 const same = (state: RoomState): Result => ({ state });
 
 /** Commits an accepted action: bumps seq and tells everyone who did what. */
-function commit(updated: RoomState, by: string, kind: UpdateKind): Result {
+function commit(updated: RoomState, by: string | null, kind: UpdateKind): Result {
   const next: RoomState = { ...updated, seq: updated.seq + 1 };
   return { state: next, broadcast: { t: "update", seq: next.seq, by, kind, state: publicState(next) } };
 }
@@ -235,7 +236,19 @@ function removeMember(state: RoomState, memberId: string, now: number): RoomStat
   const { [memberId]: _secret, ...secretHashes } = state.secretHashes;
 
   if (removed?.role === "host") {
-    const nextHost = chooseNextHost(state, memberId);
+    let nextHost = chooseNextHost(state, memberId);
+    if (nextHost === null) {
+      const remaining = Object.values(members);
+      if (remaining.length > 0) {
+        let earliest = remaining[0];
+        for (let i = 1; i < remaining.length; i++) {
+          if (remaining[i].joinedAt < earliest.joinedAt) {
+            earliest = remaining[i];
+          }
+        }
+        nextHost = earliest.id;
+      }
+    }
     if (nextHost !== null) {
       const { controlSince: _cs, ...restHost } = members[nextHost];
       members[nextHost] = { ...restHost, role: "host" };
@@ -405,4 +418,63 @@ export function act(state: RoomState, memberId: string, frame: ClientFrame, now:
       return commit(removeMember(state, memberId, now), memberId, "left");
     }
   }
+}
+
+/** A member's socket closed without `leave`: they keep their seat (and role) as away. */
+export function disconnected(state: RoomState, memberId: string, now: number): Result {
+  if (!Object.hasOwn(state.members, memberId)) return same(state);
+  const member = state.members[memberId];
+  if (member.online === false) return same(state);
+  const updated: RoomState = {
+    ...state,
+    members: {
+      ...state.members,
+      [memberId]: { ...member, online: false, awaySince: now },
+    },
+  };
+  return commit(updated, memberId, "away");
+}
+
+/** Removes members away for LIMITS.graceMs or longer (handing the host role on), and deletes a room
+ *  that has been empty for LIMITS.emptyRoomMs. Called when the room's alarm fires. */
+export function expire(state: RoomState, now: number): Result {
+  const due = Object.values(state.members)
+    .filter((m) => m.online === false && m.awaySince !== undefined && now - m.awaySince >= LIMITS.graceMs)
+    .map((m) => m.id);
+
+  if (due.length === 0) {
+    if (
+      Object.keys(state.members).length === 0 &&
+      state.emptySince !== undefined &&
+      now - state.emptySince >= LIMITS.emptyRoomMs
+    ) {
+      return { state, deleteRoom: true };
+    }
+    return same(state);
+  }
+
+  const hostBefore = Object.values(state.members).find((m) => m.role === "host")?.id;
+  let next = state;
+  for (const id of due) {
+    next = removeMember(next, id, now);
+  }
+  const hostAfter = Object.values(next.members).find((m) => m.role === "host")?.id;
+  const kind: UpdateKind = hostAfter !== undefined && hostAfter !== hostBefore ? "hostChanged" : "left";
+  return commit(next, null, kind);
+}
+
+/** When `expire` next has something to do: the earliest away deadline or empty-room deadline; null if none. */
+export function nextWakeAt(state: RoomState): number | null {
+  let earliest: number | null = null;
+  for (const m of Object.values(state.members)) {
+    if (m.online === false && isNum(m.awaySince)) {
+      const due = m.awaySince + LIMITS.graceMs;
+      if (earliest === null || due < earliest) earliest = due;
+    }
+  }
+  if (Object.keys(state.members).length === 0 && isNum(state.emptySince)) {
+    const due = state.emptySince + LIMITS.emptyRoomMs;
+    if (earliest === null || due < earliest) earliest = due;
+  }
+  return earliest;
 }

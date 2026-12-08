@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LIMITS } from "./protocol";
 import type { QueueEntry, RoomState } from "./protocol";
-import { act, chooseNextHost, emptyRoom, join, validName } from "./roomLogic";
+import { act, chooseNextHost, disconnected, emptyRoom, expire, join, nextWakeAt, validName } from "./roomLogic";
 import type { JoinFrame } from "./roomLogic";
 
 const HOST = "a".repeat(16);
@@ -480,5 +480,114 @@ describe("act hardening", () => {
     const r = party();
     expect(act(r, HOST, { t: "grant", memberId: "__proto__" }, NOW, ids).reply).toEqual({ t: "error", code: "badFrame" });
     expect(act(r, HOST, { t: "kick", memberId: "constructor" }, NOW, ids).reply).toEqual({ t: "error", code: "badFrame" });
+  });
+});
+
+describe("away and expiry", () => {
+  it("disconnect marks away", () => {
+    const r = party();
+    const res = disconnected(r, CAROL, NOW);
+    expect(res.state!.members[CAROL]).toMatchObject({ online: false, awaySince: NOW, role: "listener" });
+    expect(res.broadcast).toMatchObject({ kind: "away", by: CAROL });
+
+    const again = disconnected(res.state!, CAROL, NOW + 1000);
+    expect(again.state).toBe(res.state);
+
+    const unknown = disconnected(r, "e".repeat(16), NOW);
+    expect(unknown.state).toBe(r);
+  });
+
+  it("host away 29 s keeps host", () => {
+    const away = disconnected(party(), HOST, NOW).state!;
+    const res = expire(away, NOW + 29_000);
+    expect(res.state).toBe(away);
+    expect(res.state!.members[HOST].role).toBe("host");
+  });
+
+  it("host returning keeps the role", () => {
+    const away = disconnected(party(), HOST, NOW).state!;
+    const res = join(away, jf(HOST, { name: "Ansh" }), "h-host", NOW + 29_000);
+    expect(res.state!.members[HOST]).toMatchObject({ role: "host", online: true });
+    expect(res.broadcast).toMatchObject({ kind: "back" });
+  });
+
+  it("host away 30 s → longest controller becomes host", () => {
+    const away = disconnected(party(), HOST, NOW).state!;
+    const res = expire(away, NOW + 30_000);
+    expect(res.state!.members[HOST]).toBeUndefined();
+    expect(res.state!.members[BOB].role).toBe("host");
+    expect(res.broadcast).toMatchObject({ t: "update", by: null, kind: "hostChanged" });
+  });
+
+  it("no controllers → earliest joiner", () => {
+    const r = party();
+    const { controlSince: _cs, ...bobListener } = r.members[BOB];
+    const noControllers: RoomState = {
+      ...r,
+      members: {
+        ...r.members,
+        [BOB]: { ...bobListener, role: "listener" },
+      },
+    };
+    const away = disconnected(noControllers, HOST, NOW).state!;
+    const res = expire(away, NOW + 30_000);
+    expect(res.state!.members[BOB].role).toBe("host");
+  });
+
+  it("everyone else away still leaves a host", () => {
+    const r = party();
+    const withOthersAway: RoomState = {
+      ...r,
+      members: {
+        ...r.members,
+        [BOB]: { ...r.members[BOB], online: false, awaySince: NOW + 20_000 },
+        [CAROL]: { ...r.members[CAROL], online: false, awaySince: NOW + 20_000 },
+      },
+    };
+    const away = disconnected(withOthersAway, HOST, NOW).state!;
+    const res = expire(away, NOW + 30_000);
+    expect(res.state!.members[HOST]).toBeUndefined();
+    expect(res.state!.members[BOB].role).toBe("host");
+    expect(res.state!.members[CAROL]).toBeDefined();
+  });
+
+  it("away listener removed after 30 s", () => {
+    const away = disconnected(party(), CAROL, NOW).state!;
+    const res = expire(away, NOW + 30_000);
+    expect(res.state!.members[CAROL]).toBeUndefined();
+    expect(res.state!.secretHashes[CAROL]).toBeUndefined();
+    expect(res.broadcast).toMatchObject({ kind: "left", by: null });
+  });
+
+  it("empty room deleted after 10 min", () => {
+    const empty: RoomState = { ...emptyRoom(), emptySince: NOW };
+    const before = expire(empty, NOW + 599_999);
+    expect(before.state).toBe(empty);
+    expect(before.deleteRoom).toBeUndefined();
+
+    const atLimit = expire(empty, NOW + 600_000);
+    expect(atLimit.deleteRoom).toBe(true);
+  });
+
+  it("nextWakeAt picks the earliest timer", () => {
+    expect(nextWakeAt(party())).toBeNull();
+
+    const r = party();
+    const withAway: RoomState = {
+      ...r,
+      members: {
+        ...r.members,
+        [CAROL]: { ...r.members[CAROL], online: false, awaySince: NOW },
+        [BOB]: { ...r.members[BOB], online: false, awaySince: NOW - 10_000 },
+      },
+    };
+    expect(nextWakeAt(withAway)).toBe(NOW + 20_000);
+
+    expect(nextWakeAt({ ...emptyRoom(), emptySince: NOW })).toBe(NOW + 600_000);
+  });
+
+  it("first joiner of an emptied room becomes host", () => {
+    const res = join({ ...emptyRoom(), emptySince: NOW }, jf(CAROL), "h-c", NOW + 1000);
+    expect(res.state!.members[CAROL].role).toBe("host");
   });
 });
