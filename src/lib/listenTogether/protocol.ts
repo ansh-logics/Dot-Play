@@ -85,7 +85,9 @@ export type ClientFrame =
   | { t: "play"; position: number; at: number }
   | { t: "pause"; position: number }
   | { t: "seek"; position: number; at: number }
-  | { t: "setTrack"; track: Track }
+  /** Plays this song now. `position` starts it part-way in and `paused` leaves it paused there:
+   *  how a room begins with the song its host was already playing. */
+  | { t: "setTrack"; track: Track; position?: number; paused?: boolean }
   /** `next: true` puts the songs right after the one playing (Play next); otherwise at the end. */
   | { t: "queueAdd"; tracks: Track[]; next?: boolean }
   | { t: "queueRemove"; entryId: string }

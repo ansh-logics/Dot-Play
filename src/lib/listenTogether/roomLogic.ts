@@ -316,7 +316,14 @@ export function act(state: RoomState, memberId: string, frame: ClientFrame, now:
       const insertAt = s.current + 1;
       const entry: QueueEntry = { ...track, entryId: newEntryId() };
       const queue = [...s.queue.slice(0, insertAt), entry, ...s.queue.slice(insertAt)];
-      return commit(startEntry({ ...s, queue }, insertAt, now), memberId, "setTrack");
+      const started = startEntry({ ...s, queue }, insertAt, now);
+      // Part-way in, or paused: the song the host already had on when the room began.
+      const position = isNum(frame.position) ? clampPosition(frame.position, track.duration) : 0;
+      const anchor: Anchor =
+        frame.paused === true
+          ? { entryId: entry.entryId, playing: false, position, at: now }
+          : { entryId: entry.entryId, playing: true, position, at: now + LIMITS.songChangeLeadMs };
+      return commit({ ...started, anchor }, memberId, "setTrack");
     }
     case "queueAdd": {
       if (!Array.isArray(frame.tracks)) return refuse(state, "badFrame");

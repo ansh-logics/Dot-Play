@@ -610,3 +610,21 @@ describe("play next and clear", () => {
     expect(act(party(), CAROL, { t: "queueClear" }, NOW, ids).reply).toEqual({ t: "error", code: "notAllowed" });
   });
 });
+
+describe("setTrack part-way in", () => {
+  const track = { videoId: "seed", title: "Seed", artist: "A", thumb: "", duration: 0 };
+  it("starts playing from a position, a moment ahead", () => {
+    const r = act(party(), HOST, { t: "setTrack", track, position: 71.5 }, NOW, ids).state!;
+    expect(r.anchor).toMatchObject({ playing: true, position: 71.5, at: NOW + 1500 });
+    expect(r.queue[r.current].videoId).toBe("seed");
+  });
+  it("can start paused on the exact spot", () => {
+    const r = act(party(), HOST, { t: "setTrack", track, position: 30, paused: true }, NOW, ids).state!;
+    expect(r.anchor).toMatchObject({ playing: false, position: 30, at: NOW });
+  });
+  it("ignores a bad position", () => {
+    const r = act(party(), HOST, { t: "setTrack", track, position: Number.NaN }, NOW, ids).state!;
+    expect(r.anchor).toMatchObject({ playing: true, position: 0 });
+    expect(act(party(), HOST, { t: "setTrack", track, position: -9 }, NOW, ids).state!.anchor!.position).toBe(0);
+  });
+});
