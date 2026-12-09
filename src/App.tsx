@@ -54,6 +54,7 @@ import { useKeyboardShortcuts } from "./lib/useKeyboardShortcuts";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isTauriEnvironment } from "./lib/search";
+import { reportInstall } from "./lib/usageCount";
 import { applyDisplayChoices, applyIdleMinutes, loadIdleMinutes, openImmersive, saveIdleMinutes, type IdleMinutes } from "./lib/immersive";
 import { usePlayback } from "./lib/usePlayback";
 import { useListenTogether, useRoomSync, type RoomSeed } from "./lib/listenTogether/useListenTogether";
@@ -204,6 +205,10 @@ function App() {
       }));
   }, [selectedPlaylist, selectedArtist]);
   const listenTogether = useListenTogether({ showToast });
+  // Counts this install (a random id, at most once a day). Not from dev runs or the browser.
+  useEffect(() => {
+    if (isTauriEnvironment() && !import.meta.env.DEV) void reportInstall();
+  }, []);
   const playback = usePlayback({
     showToast,
     onPlaybackRecorded: account.addToHistory,

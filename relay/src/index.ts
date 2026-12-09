@@ -14,12 +14,14 @@
  */
 import { DurableObject } from "cloudflare:workers";
 import { Party } from "./party";
+import { Stats } from "./stats";
 
-export { Party };
+export { Party, Stats };
 
 interface Env {
   ROOM: DurableObjectNamespace<Room>;
   PARTY: DurableObjectNamespace<Party>;
+  STATS: DurableObjectNamespace<Stats>;
   ASSETS: Fetcher;
 }
 
@@ -224,6 +226,14 @@ export default {
         return env.PARTY.get(env.PARTY.idFromName(party[1])).fetch(request);
       }
       return new Response(PARTY_PAGE, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+    }
+    // How many installs exist: the app reports itself, anyone may read the count.
+    if (url.pathname === "/stats/seen" || url.pathname === "/stats") {
+      const reporting = url.pathname === "/stats/seen";
+      if (request.method !== (reporting ? "POST" : "GET")) {
+        return new Response("Method not allowed", { status: 405 });
+      }
+      return env.STATS.get(env.STATS.idFromName("installs")).fetch(request);
     }
     return env.ASSETS.fetch(request);
   },

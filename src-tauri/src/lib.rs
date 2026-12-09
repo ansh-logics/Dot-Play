@@ -271,6 +271,7 @@ pub fn run() {
             tray::show_main_window,
             tray::hide_tray_popover,
             updater::get_pending_update,
+            updater::check_for_update,
             updater::install_update,
             immersive::open_immersive,
             immersive::close_immersive,
