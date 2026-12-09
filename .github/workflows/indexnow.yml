@@ -1,0 +1,36 @@
+# After a push to main that changes the website, tells Bing and the other IndexNow search
+# engines to re-crawl its pages. Vercel deploys the site from the same push, so this waits for
+# that deploy to go live first. Can also be run by hand.
+name: IndexNow
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**"]
+  workflow_dispatch:
+
+# Only reads the repository; the request itself goes to api.indexnow.org.
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    name: Tell search engines the site changed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+
+      # Vercel takes a minute or two to build and publish the new version.
+      - name: Wait for the deploy
+        if: github.event_name == 'push'
+        run: sleep 180
+
+      - run: node site/scripts/indexnow.mjs
