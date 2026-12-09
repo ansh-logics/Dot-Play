@@ -12,6 +12,12 @@ const DRAG_THRESHOLD_PX = 6;
 /** A released drag keeps going for about this long at its release speed. */
 const FLING_SECONDS = 0.2;
 const VELOCITY_WINDOW_MS = 90;
+/** Wheel travel that turns the carousel by one card, in px. */
+const WHEEL_STEP_PX = 70;
+/** The shortest time between two cards turned by the wheel. */
+const WHEEL_STEP_MS = 130;
+/** A pause this long starts a new wheel gesture. */
+const WHEEL_GESTURE_GAP_MS = 180;
 
 interface TopPicksCarouselProps {
   items: SearchResult[];
@@ -141,7 +147,7 @@ export const TopPicksCarousel: React.FC<TopPicksCarouselProps> = ({
 }) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
-  const lastScrollTimeRef = useRef(0);
+  const stageRef = useRef<HTMLDivElement>(null);
   /** Live drag distance in px; the cards follow it, then settle on the nearest card. */
   const [dragPx, setDragPx] = useState(0);
   const dragRef = useRef<{
@@ -189,20 +195,33 @@ export const TopPicksCarousel: React.FC<TopPicksCarouselProps> = ({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handlePrev, handleNext]);
 
-  // Mouse wheel / trackpad horizontal swipe
-  const handleWheel = (e: React.WheelEvent) => {
-    const now = Date.now();
-    if (now - lastScrollTimeRef.current < 280) return;
-    if (Math.abs(e.deltaX) > 20 || Math.abs(e.deltaY) > 30) {
-      if (e.deltaX > 20 || e.deltaY > 30) {
-        handleNext();
-        lastScrollTimeRef.current = now;
-      } else if (e.deltaX < -20 || e.deltaY < -30) {
-        handlePrev();
-        lastScrollTimeRef.current = now;
-      }
-    }
-  };
+  // Over the cards the wheel (or a trackpad swipe, either direction) turns the carousel and
+  // the page stays put. Listened to natively: React's wheel handler can't stop the page scroll.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    let travelled = 0;
+    let lastEvent = 0;
+    let lastStep = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) return; // pinch to zoom
+      e.preventDefault();
+      const raw = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      const delta = e.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? raw : raw * 40;
+      if (delta === 0) return;
+      const now = e.timeStamp;
+      if (now - lastEvent > WHEEL_GESTURE_GAP_MS || Math.sign(delta) !== Math.sign(travelled)) travelled = 0;
+      lastEvent = now;
+      travelled += delta;
+      if (Math.abs(travelled) < WHEEL_STEP_PX || now - lastStep < WHEEL_STEP_MS) return;
+      if (travelled > 0) handleNext();
+      else handlePrev();
+      travelled = 0;
+      lastStep = now;
+    };
+    stage.addEventListener("wheel", onWheel, { passive: false });
+    return () => stage.removeEventListener("wheel", onWheel);
+  }, [handleNext, handlePrev]);
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 || total === 0) return;
@@ -247,7 +266,6 @@ export const TopPicksCarousel: React.FC<TopPicksCarouselProps> = ({
     <div
       className={`top-picks-carousel-container ${dragPx !== 0 ? "is-dragging" : ""}`}
       ref={containerRef}
-      onWheel={handleWheel}
     >
       <div className="carousel-header">
         <div className="carousel-header-title">
@@ -278,6 +296,7 @@ export const TopPicksCarousel: React.FC<TopPicksCarouselProps> = ({
 
       <div
         className="carousel-stage"
+        ref={stageRef}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}

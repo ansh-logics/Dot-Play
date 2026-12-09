@@ -19,7 +19,7 @@ import { LIMITS } from "./protocol";
 import type { ErrorCode, PublicState, Role, Track, UpdateKind } from "./protocol";
 import { currentEntry, routeIntent, toSearchResult, upcomingEntries } from "./roomControls";
 import type { RoomAction } from "./roomControls";
-import { driftAction, expectedPosition, INITIAL_LEAD_S, learnLead } from "./timeline";
+import { driftAction, expectedPosition, INITIAL_LEAD_S, INITIAL_RESUME_LEAD_S, learnLead, PAUSED_THRESHOLD_S } from "./timeline";
 
 const REFUSALS: Record<"notController" | "localOnly" | "notReady", string> = {
   notController: "The host controls playback in this room.",
@@ -359,13 +359,17 @@ export function useRoomSync(room: ListenTogether, playback: RoomSyncPlayback): v
   const playerStateRef = useRef<PlaybackState>(playback.playerState);
   const startTimerRef = useRef<number | null>(null);
   const followUpRef = useRef<number | null>(null);
+  /** Set while the player is paused to let the timeline catch up (a "hold"). */
+  const holdTimerRef = useRef<number | null>(null);
   const playbackRef = useRef<RoomSyncPlayback>(playback);
   const roomRef = useRef<ListenTogether>(room);
   /** How far ahead to seek, and how early to start a new song, so the sound lands on the timeline. */
   const seekLeadRef = useRef(INITIAL_LEAD_S);
   const startLeadRef = useRef(INITIAL_LEAD_S);
+  /** How early to press play on a paused song that is already on the spot. */
+  const resumeLeadRef = useRef(INITIAL_RESUME_LEAD_S);
   /** Set by a seek or a start; the next check with the player playing steadily measures how it landed. */
-  const learnFromRef = useRef<"seek" | "start" | null>(null);
+  const learnFromRef = useRef<"seek" | "start" | "resume" | null>(null);
   /** Whether the room was online at the last look, to notice it coming back. */
   const wasLiveRef = useRef(false);
 
@@ -384,6 +388,10 @@ export function useRoomSync(room: ListenTogether, playback: RoomSyncPlayback): v
     if (!a || !deck || now === null || r.unplayable || loadedEntryRef.current !== a.entryId) {
       return false;
     }
+    // Paused on purpose until the timeline catches up: the hold's own timer presses play.
+    if (holdTimerRef.current !== null) {
+      return false;
+    }
 
     const ps = playerStateRef.current;
     const position = deck.position();
@@ -392,6 +400,7 @@ export function useRoomSync(room: ListenTogether, playback: RoomSyncPlayback): v
     if (learnFromRef.current && a.playing && ps === "playing" && now >= a.at) {
       const behind = expected - position;
       if (learnFromRef.current === "seek") seekLeadRef.current = learnLead(seekLeadRef.current, behind);
+      else if (learnFromRef.current === "resume") resumeLeadRef.current = learnLead(resumeLeadRef.current, behind);
       else startLeadRef.current = learnLead(startLeadRef.current, behind);
       learnFromRef.current = null;
     }
@@ -399,6 +408,7 @@ export function useRoomSync(room: ListenTogether, playback: RoomSyncPlayback): v
     const action = driftAction({
       deckPosition: position,
       deckPlaying: ps === "playing" || ps === "buffering",
+      deckBuffering: ps === "buffering",
       deckEnded: ps === "ended",
       anchor: a,
       serverNow: now,
@@ -406,12 +416,32 @@ export function useRoomSync(room: ListenTogether, playback: RoomSyncPlayback): v
       now: performance.now(),
     });
 
+    if (action === "none") {
+      return false;
+    }
+    // One line per correction: each is a moment the listener may hear, so a report of
+    // stutter can be matched to what the sync did and why.
+    console.info(
+      `[Listen Together] sync: ${action}, player ${(position - expected).toFixed(2)} s ${position >= expected ? "ahead" : "behind"}` +
+        ` (seek lead ${seekLeadRef.current.toFixed(2)} s, start lead ${startLeadRef.current.toFixed(2)} s)`,
+    );
+
     switch (action) {
-      case "none":
-        return false;
       case "play":
         deck.play();
         break;
+      case "hold": {
+        // A little ahead: stop for exactly that long. No seek, so no rebuffer and no retry.
+        deck.pause();
+        learnFromRef.current = null;
+        const entryId = a.entryId;
+        holdTimerRef.current = window.setTimeout(() => {
+          holdTimerRef.current = null;
+          const still = roomRef.current.state?.anchor;
+          if (still?.playing && still.entryId === entryId) playbackRef.current.getActiveDeck()?.play();
+        }, (position - expected) * 1000);
+        break;
+      }
       case "playAndSeek":
         deck.seek(expected + seekLeadRef.current);
         deck.play();
@@ -476,6 +506,11 @@ export function useRoomSync(room: ListenTogether, playback: RoomSyncPlayback): v
       if (startTimerRef.current !== null) {
         window.clearTimeout(startTimerRef.current);
         startTimerRef.current = null;
+      }
+      // A hold belongs to the timeline it was lining up with.
+      if (holdTimerRef.current !== null) {
+        window.clearTimeout(holdTimerRef.current);
+        holdTimerRef.current = null;
       }
     };
     if (!room.state) {
@@ -565,15 +600,26 @@ export function useRoomSync(room: ListenTogether, playback: RoomSyncPlayback): v
     }
 
     if (startsInMs > 0) {
-      // The song already loaded here starts over for everyone (Previous on the first song).
-      const early = Math.min(startsInMs, seekLeadRef.current * 1000);
+      // The song already loaded here starts at a set moment: a resume from pause (the player
+      // is waiting on the spot and only needs play), or it starts over for everyone (Previous
+      // on the first song), which needs a seek.
+      const waiting = () => {
+        const deck = playbackRef.current.getActiveDeck();
+        const ps = playerStateRef.current;
+        return (
+          deck !== null && ps !== "playing" && ps !== "buffering" && Math.abs(deck.position() - a.position) < PAUSED_THRESHOLD_S
+        );
+      };
+      const early = Math.min(startsInMs, (waiting() ? resumeLeadRef.current : seekLeadRef.current) * 1000);
       startTimerRef.current = window.setTimeout(() => {
         startTimerRef.current = null;
         const deck = playbackRef.current.getActiveDeck();
         if (!deck) return;
-        deck.seek(a.position);
+        // Already waiting on the spot: just play. A seek would rebuffer for nothing.
+        const inPlace = waiting();
+        if (!inPlace) deck.seek(a.position);
         deck.play();
-        learnFromRef.current = "seek";
+        learnFromRef.current = inPlace ? "resume" : "seek";
       }, startsInMs - early);
       followUp(startsInMs + FOLLOW_UP_MS, MAX_FOLLOW_UPS);
       return;
@@ -592,6 +638,10 @@ export function useRoomSync(room: ListenTogether, playback: RoomSyncPlayback): v
       if (startTimerRef.current !== null) {
         window.clearTimeout(startTimerRef.current);
         startTimerRef.current = null;
+      }
+      if (holdTimerRef.current !== null) {
+        window.clearTimeout(holdTimerRef.current);
+        holdTimerRef.current = null;
       }
     };
   }, []);

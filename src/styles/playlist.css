@@ -41,14 +41,31 @@
   padding: calc(72px + var(--topbar-height)) 36px 32px;
   display: flex;
   align-items: flex-end;
-  overflow: hidden;
+  /* Not clipped here: the cover's and buttons' shadows run past the banner's bottom edge,
+     and cutting them there draws a line. Only the backdrop is clipped. */
 }
 
 .album-hero-backdrop {
   position: absolute;
   inset: 0;
   z-index: -1;
+  overflow: hidden;
   background: var(--hero-base, #0c0c0e);
+  /* The banner dissolves into whatever the page shows below it (black, or the artwork
+     theme's colours), in eased steps so there is no line where it ends. */
+  --hero-melt: linear-gradient(
+    180deg,
+    #000 0%,
+    #000 52%,
+    rgba(0, 0, 0, 0.92) 62%,
+    rgba(0, 0, 0, 0.74) 72%,
+    rgba(0, 0, 0, 0.48) 82%,
+    rgba(0, 0, 0, 0.2) 91%,
+    rgba(0, 0, 0, 0.06) 96%,
+    transparent 100%
+  );
+  -webkit-mask-image: var(--hero-melt);
+  mask-image: var(--hero-melt);
 }
 
 /* The cover, blown up and blurred; drifts at a third of the scroll speed. */
