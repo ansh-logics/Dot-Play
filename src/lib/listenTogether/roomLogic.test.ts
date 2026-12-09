@@ -269,6 +269,13 @@ describe("act", () => {
     expect(past.state!.anchor!.at).toBe(NOW - 5000);
   });
 
+  it("resuming from pause starts a moment ahead, so everyone presses play together", () => {
+    const pausedRoom = { ...party(), anchor: { entryId: "e1", playing: false, position: 30, at: 15_000 } };
+    const res = act(pausedRoom, HOST, { t: "play", position: 30, at: NOW }, NOW, ids);
+    expect(res.state!.anchor).toEqual({ entryId: "e1", playing: true, position: 30, at: NOW + LIMITS.resumeLeadMs });
+    expect(res.broadcast).toMatchObject({ t: "update", kind: "play" });
+  });
+
   it("pause stamps now", () => {
     const res = act(party(), HOST, { t: "pause", position: 30 }, NOW, ids);
     expect(res.state!.anchor).toEqual({ entryId: "e1", playing: false, position: 30, at: NOW });

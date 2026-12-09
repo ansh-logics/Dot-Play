@@ -15,16 +15,29 @@ export const MIN_CORRECTION_GAP_MS = 3000;
  *  a start. Each app then learns its own value (see `learnLead`). */
 export const INITIAL_LEAD_S = 0.25;
 
+/** First guess (seconds) at how long this app's player takes to sound after play is pressed
+ *  on a paused, loaded song. Much shorter than a seek: nothing has to load. */
+export const INITIAL_RESUME_LEAD_S = 0.1;
+
 /** The most a learned lead may be. */
 export const MAX_LEAD_S = 2;
+
+/** How much of each measured landing error goes into the learned lead. Rebuffer times vary
+ *  from seek to seek; taking all of one would let a single slow seek throw the next one off. */
+export const LEAD_LEARN_GAIN = 0.5;
+
+/** A player this far ahead or less (seconds) is paused until the timeline catches up, instead
+ *  of seeked back: a pause doesn't rebuffer, so it lands exactly and needs no second try. */
+export const MAX_HOLD_S = 2;
 
 /**
  * What the local player needs to match the room:
  * - "play" / "pause": only the state is wrong; the position is fine, so no seek.
  * - "playAndSeek" / "pauseAndSeek": state and position are both wrong.
  * - "seek": the state is right, the position isn't.
+ * - "hold": playing a little ahead; pause until the timeline catches up, then play on.
  */
-export type DriftAction = "none" | "seek" | "play" | "playAndSeek" | "pause" | "pauseAndSeek";
+export type DriftAction = "none" | "seek" | "hold" | "play" | "playAndSeek" | "pause" | "pauseAndSeek";
 
 /** Where the song should be (seconds) for `anchor` at server time `serverNow` (ms). */
 export function expectedPosition(anchor: Anchor, serverNow: number): number {
@@ -39,6 +52,8 @@ export function driftAction(input: {
   deckPosition: number;
   /** Playing or buffering: the player is trying to play. */
   deckPlaying: boolean;
+  /** Still loading: its position isn't moving yet, so it can't be waited out. */
+  deckBuffering?: boolean;
   /** The song has reached its end on this player. */
   deckEnded: boolean;
   anchor: Anchor;
@@ -46,7 +61,7 @@ export function driftAction(input: {
   lastCorrectionAt: number;
   now: number;
 }): DriftAction {
-  const { deckPosition, deckPlaying, deckEnded, anchor, serverNow, lastCorrectionAt, now } = input;
+  const { deckPosition, deckPlaying, deckBuffering = false, deckEnded, anchor, serverNow, lastCorrectionAt, now } = input;
 
   // A start scheduled for later: the start timer handles it.
   if (anchor.playing && serverNow < anchor.at) {
@@ -76,18 +91,23 @@ export function driftAction(input: {
     return drift >= DRIFT_THRESHOLD_S ? "playAndSeek" : "play";
   }
 
-  return drift >= DRIFT_THRESHOLD_S ? "seek" : "none";
+  if (drift < DRIFT_THRESHOLD_S) {
+    return "none";
+  }
+  const ahead = deckPosition - expected;
+  return ahead > 0 && ahead <= MAX_HOLD_S && !deckBuffering ? "hold" : "seek";
 }
 
 /**
  * Learns how long this app's player takes to sound again after a seek or a start.
  * `behind` is how far behind the timeline the player was once it was playing steadily again
- * (negative: ahead). Seeking that much further ahead next time lands on the timeline.
+ * (negative: ahead). The lead moves part of the way (`LEAD_LEARN_GAIN`) towards the value that
+ * would have landed on the timeline.
  * Tiny errors are left alone; huge ones (a stall, an ad) say nothing about the player.
  */
 export function learnLead(lead: number, behind: number): number {
   if (!Number.isFinite(behind) || Math.abs(behind) < 0.05 || Math.abs(behind) > MAX_LEAD_S * 2) {
     return lead;
   }
-  return Math.min(MAX_LEAD_S, Math.max(0, lead + behind));
+  return Math.min(MAX_LEAD_S, Math.max(0, lead + behind * LEAD_LEARN_GAIN));
 }

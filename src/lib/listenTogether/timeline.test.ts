@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Anchor } from "./protocol";
-import { driftAction, expectedPosition, INITIAL_LEAD_S, learnLead, MAX_LEAD_S } from "./timeline";
+import { driftAction, expectedPosition, INITIAL_LEAD_S, learnLead, MAX_HOLD_S, MAX_LEAD_S } from "./timeline";
 
 const anchor = (over: Partial<Anchor> = {}): Anchor => ({
   entryId: "e1",
@@ -46,9 +46,21 @@ describe("driftAction while the room is playing", () => {
     expect(driftAction(input({ deckPosition: 90.38 }))).toBe("none");
   });
 
-  it("seeks on big drift, ahead or behind", () => {
-    expect(driftAction(input({ deckPosition: 90.68 }))).toBe("seek");
+  it("seeks forward when behind", () => {
     expect(driftAction(input({ deckPosition: 89.68 }))).toBe("seek");
+  });
+
+  it("waits instead of seeking when a little ahead: a pause doesn't rebuffer and lands exactly", () => {
+    expect(driftAction(input({ deckPosition: 90.68 }))).toBe("hold");
+    expect(driftAction(input({ deckPosition: 90.18 + MAX_HOLD_S }))).toBe("hold");
+  });
+
+  it("seeks back when too far ahead to wait out", () => {
+    expect(driftAction(input({ deckPosition: 90.18 + MAX_HOLD_S + 0.5 }))).toBe("seek");
+  });
+
+  it("doesn't hold a player that is still loading", () => {
+    expect(driftAction(input({ deckPosition: 90.68, deckBuffering: true }))).toBe("seek");
   });
 
   it("only presses play when the position is already right", () => {
@@ -97,23 +109,31 @@ describe("driftAction while the room is paused", () => {
 describe("driftAction settling time", () => {
   it("never corrects twice within the gap, whatever is wrong", () => {
     const soon = { lastCorrectionAt: 9000 };
-    expect(driftAction(input({ ...soon, deckPosition: 95 }))).toBe("none");
+    expect(driftAction(input({ ...soon, deckPosition: 85 }))).toBe("none");
     expect(driftAction(input({ ...soon, deckPlaying: false }))).toBe("none");
     expect(driftAction(input({ ...soon, anchor: paused }))).toBe("none");
   });
 
   it("corrects again once the gap has passed", () => {
-    expect(driftAction(input({ lastCorrectionAt: 7000, deckPosition: 95 }))).toBe("seek");
+    expect(driftAction(input({ lastCorrectionAt: 7000, deckPosition: 85 }))).toBe("seek");
   });
 });
 
 describe("learnLead", () => {
-  it("adds how far behind the player landed", () => {
-    expect(learnLead(0.25, 0.4)).toBeCloseTo(0.65, 5);
+  it("moves half way towards where the player landed, so one slow seek doesn't swing it", () => {
+    expect(learnLead(0.25, 0.4)).toBeCloseTo(0.45, 5);
   });
 
   it("shrinks when the player landed ahead", () => {
-    expect(learnLead(0.25, -0.2)).toBeCloseTo(0.05, 5);
+    expect(learnLead(0.25, -0.2)).toBeCloseTo(0.15, 5);
+  });
+
+  it("settles on a steady error over a few seeks", () => {
+    // The player always needs 0.6 s; each seek lands (0.6 - lead) behind.
+    let lead = 0.25;
+    for (let i = 0; i < 4; i++) lead = learnLead(lead, 0.6 - lead);
+    expect(lead).toBeGreaterThan(0.5);
+    expect(lead).toBeLessThanOrEqual(0.6);
   });
 
   it("never goes below zero or above the cap", () => {

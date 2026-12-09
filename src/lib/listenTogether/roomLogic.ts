@@ -300,7 +300,9 @@ export function act(state: RoomState, memberId: string, frame: ClientFrame, now:
         entryId: state.anchor.entryId,
         playing: true,
         position: clampPosition(frame.position, currentDuration(state)),
-        at: clampAt(frame.at, now),
+        // From pause, everyone is waiting on the same spot: start them together a moment
+        // from now. (Already playing: nothing to wait for, keep the sender's time.)
+        at: state.anchor.playing ? clampAt(frame.at, now) : now + LIMITS.resumeLeadMs,
       };
       return commit({ ...state, anchor }, memberId, "play");
     }

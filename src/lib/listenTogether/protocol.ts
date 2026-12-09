@@ -19,6 +19,9 @@ export const LIMITS = {
   emptyRoomMs: 600_000,
   /** A new song starts this far in the future, so slow and fast apps begin together. */
   songChangeLeadMs: 1_500,
+  /** A resume from pause starts this far in the future: long enough for the news to reach
+   *  everyone, so each app presses play at the same moment and nobody has to catch up. */
+  resumeLeadMs: 500,
   /** How far in the past a client-sent `at` may be. */
   pastAtMs: 5_000,
   nameMax: 32,
