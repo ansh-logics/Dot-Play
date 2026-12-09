@@ -143,6 +143,10 @@ without it, installed apps can't be updated, and a new key means everyone reinst
 
 Bug reports and ideas are very welcome: [open an issue](https://github.com/ansh-logics/Dot-Play/issues).
 
+## License
+
+[MIT](LICENSE). Song titles, lyrics and cover art belong to their artists and labels.
+
 ## Author
 
 **Ansh Bhatt**
