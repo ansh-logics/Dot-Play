@@ -140,7 +140,8 @@ h1, h2, h3, h4, h5, h6, b, strong, th {
   .app-top-bar {
     background: #000 !important;
   }
-  .top-search-input {
+  .top-search-input,
+  .top-search-panel {
     background: #1c1c20 !important;
   }
   .nothing-modal-backdrop {

@@ -20,6 +20,23 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.14),
     inset 0 -1px 0 rgba(0, 0, 0, 0.18);
   --glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+
+  /* Floating panels (search drop-down, sheets, menus): clear frosted glass, not a dark tint.
+     The fill is a faint white; what keeps text readable over bright artwork is the backdrop
+     itself being blurred hard and dimmed a little, so the colours behind still come through. */
+  --glass-panel-fill: rgba(255, 255, 255, 0.1);
+  --glass-panel-sheen: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.17) 0%,
+    rgba(255, 255, 255, 0.08) 42%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+  --glass-panel-blur: blur(44px) saturate(190%) brightness(0.74);
+  --glass-panel-rim: rgba(255, 255, 255, 0.2);
+  --glass-panel-shadow:
+    0 26px 60px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.07);
 }
 
 .glass {

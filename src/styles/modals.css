@@ -4,9 +4,8 @@
 .nothing-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.76);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  /* A light dim only: the sheet is glass, and glass over black is just grey. */
+  background: rgba(0, 0, 0, 0.3);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -27,20 +26,12 @@
 .nothing-modal-card {
   width: 100%;
   max-width: 500px;
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(255, 255, 255, 0.02) 40%,
-    rgba(14, 14, 18, 0.7) 100%
-  ), rgba(16, 16, 20, 0.75);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: var(--glass-panel-sheen);
+  backdrop-filter: var(--glass-panel-blur);
+  -webkit-backdrop-filter: var(--glass-panel-blur);
+  border: 1px solid var(--glass-panel-rim);
   border-radius: var(--radius-xl);
-  box-shadow:
-    0 28px 70px rgba(0, 0, 0, 0.85),
-    inset 0 1px 1px rgba(255, 255, 255, 0.2),
-    inset 0 0 16px rgba(255, 255, 255, 0.02);
+  box-shadow: var(--glass-panel-shadow);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -725,19 +716,8 @@
 
 
 /* Settings: a wide glass panel with a sidebar, like System Settings. */
-.nothing-modal-backdrop:has(> .settings-modal) { background: rgba(0, 0, 0, 0.42); }
 .settings-modal.nothing-modal-card {
   max-width: 780px;
-  background:
-    linear-gradient(150deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 38%, rgba(255, 255, 255, 0.01) 100%),
-    rgba(18, 18, 24, 0.5);
-  backdrop-filter: blur(44px) saturate(200%) brightness(1.04);
-  -webkit-backdrop-filter: blur(44px) saturate(200%) brightness(1.04);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow:
-    0 40px 90px rgba(0, 0, 0, 0.6),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
 }
 .settings-modal .nothing-modal-body {
   flex-direction: row;

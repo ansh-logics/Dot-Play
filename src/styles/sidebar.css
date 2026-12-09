@@ -162,10 +162,10 @@
   bottom: calc(100% + 10px);
   left: 0;
   right: 0;
-  background: rgba(16, 16, 20, 0.84);
-  backdrop-filter: blur(30px) saturate(190%);
-  -webkit-backdrop-filter: blur(30px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--glass-panel-sheen);
+  backdrop-filter: var(--glass-panel-blur);
+  -webkit-backdrop-filter: var(--glass-panel-blur);
+  border: 1px solid var(--glass-panel-rim);
   border-radius: var(--radius-lg);
   padding: 14px;
   box-shadow:
