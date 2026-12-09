@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && npm run prerender",
+    "prerender": "vite build --ssr src/prerender.tsx --outDir node_modules/.prerender && node node_modules/.prerender/prerender.js",
     "preview": "vite preview",
     "capture": "node scripts/capture.mjs",
     "og": "node scripts/og.mjs",

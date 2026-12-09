@@ -17,14 +17,9 @@ function siteUrl(): Plugin {
   return {
     name: "site-url",
     transformIndexHtml: (html) => html.replaceAll("%SITE_URL%", origin),
-    // robots.txt and the sitemap need the same absolute origin.
+    // robots.txt needs the same absolute origin. The sitemap is written by src/prerender.tsx, which knows every page.
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "robots.txt", source: `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n` });
-      this.emitFile({
-        type: "asset",
-        fileName: "sitemap.xml",
-        source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${origin}/</loc></url>\n</urlset>\n`,
-      });
     },
   };
 }

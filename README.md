@@ -1,35 +1,77 @@
-# DOT Music
+# dot(.)music: a YouTube Music desktop app for Mac and Windows
 
-![DOT Music desktop experience](docs/social-preview.png)
+![dot(.)music, a YouTube Music desktop player, showing synced lyrics](docs/social-preview.png)
 
-**DOT Music is a macOS-first desktop music client that gives YouTube Music discovery a focused, personal library experience.** It combines a custom React interface with a Tauri desktop shell and the YouTube IFrame Player API, so the application owns the browsing and playback experience while YouTube remains responsible for media delivery.
+**dot(.)music is a free, open-source YouTube Music desktop app for macOS and Windows.** It plays your YouTube Music library in its own small, fast window, with word-synced lyrics, four player styles (including a spinning vinyl and a cassette deck), a phone remote, and Listen Together rooms for listening with friends in sync.
 
-> Built as a product exploration of what a calmer, more intentional desktop music library can feel like.
+[**Download for Mac or Windows**](https://dot-music.anshbhatt.space/#install) · [Website](https://dot-music.anshbhatt.space) · [Latest release](https://github.com/ansh-logics/Dot-Play/releases/latest) · [Report an issue](https://github.com/ansh-logics/Dot-Play/issues)
 
-## Product Vision
+If you like it, a star helps other people find it.
 
-Music players should feel like libraries, not crowded feeds. DOT Music is designed around fast discovery, readable collections, strong artwork, and playback controls that stay out of the way until they are needed.
+## Features
 
-The current experience is built for macOS first, with a technical foundation that can later support Windows, Linux, Android, and additional approved music sources.
+- **Word-synced lyrics.** Lyrics light up word by word as the song plays. Songs without real timing show as plain text.
+- **Kinetic lyrics.** Lyrics cut like a music video, moving on the beat, in five styles (Edit, Fade, Lens, Dust and Typewriter) with a look picked from the song's genre.
+- **Four player styles.** Apple (frosted glass in your album's colours), Nothing (dot matrix), Vinyl (a record that spins up and coasts to a stop) and Cassette (a hi-fi deck with a tape counter).
+- **Listen Together.** Start a room, send a link, and up to 15 friends hear the same second of the same song, each in their own app. No audio is sent between you.
+- **Phone Remote.** Scan a QR code and control the player from your phone's browser over any network. End-to-end encrypted, nothing to install.
+- **Playlist import.** Paste a public playlist or album link from Spotify, Apple Music, Deezer or YouTube, or a plain list of songs, and each song is matched on YouTube Music.
+- **Immersive mode.** A full-screen clock, big synced lyrics or the artwork across as many displays as you like. It can start by itself as a screensaver on Mac.
+- **Menu bar mini player.** One click away, and it uses no memory while it is closed.
+- **Native controls.** Media keys, AirPods, Control Center and the lock screen.
+- **Small and fast.** Built with Tauri and Rust instead of a bundled browser: the app is about 17 MB and the download about 6 MB.
+- **Automatic updates** on both Mac and Windows.
 
-## What You Can Do Today
+| Apple style | Vinyl style |
+| --- | --- |
+| ![dot(.)music in the Apple style with synced lyrics](site/public/shots/app-apple.jpg) | ![dot(.)music in the Vinyl style with a spinning record](site/public/shots/app-vinyl.jpg) |
 
-- Search YouTube Music tracks and playlists from a custom desktop interface.
-- Browse recommendation shelves and open playlist details.
-- Play, pause, seek, and move between tracks through a persistent player.
-- Use high-resolution artwork where it is available.
-- Keep recent searches locally for faster rediscovery.
-- Optionally connect a YouTube Music account for personalized library content.
-- Run the same React interface in a browser for UI development.
+| Cassette style | Immersive mode |
+| --- | --- |
+| ![dot(.)music in the Cassette style, a hi-fi tape deck](site/public/shots/app-cassette.jpg) | ![Immersive mode showing big synced lyrics on a second display](site/public/shots/immersive-lyrics.jpg) |
 
-## Product Principles
+## Install
 
-1. **Music first**: artwork, title, artist, and controls should always be easy to scan.
-2. **Native where it matters**: use Tauri for desktop integration while keeping product UI flexible in React.
-3. **Respect the source**: DOT Music does not host music files or bypass content restrictions. Playback availability remains subject to YouTube's embedding and rights rules.
-4. **Build for expansion**: separate the UI, playback controls, data contracts, and native commands so additional supported sources can be evaluated later.
+### macOS
 
-## How It Works
+Requires a Mac with Apple silicon (M1 or later) and macOS 13 Ventura or newer.
+
+The fastest way is one command in Terminal. It downloads the latest release from GitHub, checks it, puts it in Applications and opens it:
+
+```bash
+curl -fsSL https://dot-music.anshbhatt.space/install.sh | sh
+```
+
+You can [read the script](site/public/install.sh) first. Or download the `.dmg` from the [latest release](https://github.com/ansh-logics/Dot-Play/releases/latest) and drag dot-music into Applications. The app is not yet signed with a paid Apple Developer ID, so the first launch is blocked: open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
+
+### Windows
+
+Requires 64-bit Windows 10 or 11.
+
+Download the installer (`.exe`) from the newest `windows-v*` entry on the [releases page](https://github.com/ansh-logics/Dot-Play/releases) and run it. The installer is not code-signed yet, so SmartScreen may stop it: click **More info**, then **Run anyway**. Updates install themselves after that.
+
+## FAQ
+
+**Is it free?** Yes. dot(.)music is free and the code is in this repository.
+
+**Do I need a YouTube Music account?** You sign in with your own YouTube Music account inside the app, so your library, playlists and history come with you.
+
+**Is this an official YouTube Music app?** No. dot(.)music is an independent project and is not affiliated with or endorsed by YouTube or Google.
+
+**Is there a Linux or Intel Mac version?** Not yet. It runs on Apple silicon Macs and on Windows today.
+
+More answers are on the [website](https://dot-music.anshbhatt.space/#faq).
+
+## Guides
+
+- [YouTube Music desktop app for Mac](https://dot-music.anshbhatt.space/youtube-music-desktop-app-mac)
+- [YouTube Music desktop app for Windows](https://dot-music.anshbhatt.space/youtube-music-desktop-app-windows)
+- [Synced lyrics for YouTube Music](https://dot-music.anshbhatt.space/youtube-music-synced-lyrics)
+- [Listen to YouTube Music together](https://dot-music.anshbhatt.space/listen-to-youtube-music-together)
+- [Import a Spotify playlist into YouTube Music](https://dot-music.anshbhatt.space/import-spotify-playlist-to-youtube-music)
+- [Control YouTube Music from your phone](https://dot-music.anshbhatt.space/youtube-music-phone-remote)
+
+## How it works
 
 ```text
 React interface
@@ -39,20 +81,19 @@ React interface
   -> player events synchronized back into React state
 ```
 
-The visible player is DOT Music's UI. The hidden YouTube player is the playback engine: it supplies the real playback state, current time, duration, and error events.
+The visible player is dot(.)music's own interface. A hidden YouTube player is the playback engine: it supplies the real playback state, current time, duration and error events. dot(.)music does not host music files or bypass content restrictions; what can be played remains subject to YouTube's embedding and rights rules.
 
-## Tech Stack
+## Tech stack
 
 | Layer | Technology |
 | --- | --- |
 | Desktop application | Tauri 2 |
 | Frontend | React 19, TypeScript, Vite |
 | Native layer | Rust |
-| Icons | Lucide React |
 | Playback | YouTube IFrame Player API |
-| Data and artwork | YouTube Music endpoints and YouTube image CDN |
+| Website | Vite and React, in [`site/`](site) |
 
-## Local Development
+## Build from source
 
 ### Prerequisites
 
@@ -78,6 +119,7 @@ npm run tauri dev
 ```bash
 npm run build
 npm run lint
+npm test
 cargo check --manifest-path src-tauri/Cargo.toml
 ```
 
@@ -97,27 +139,18 @@ To publish a release:
 The private signing key lives at `~/.tauri/dot-music.key` and is never committed. Keep a backup:
 without it, installed apps can't be updated, and a new key means everyone reinstalls by hand.
 
-## Current Scope
+## Contributing
 
-DOT Music is an active personal product project, not a production streaming service. Account connection, persistent session handling, source reliability, desktop packaging, and cross-platform support are still evolving. Do not treat it as a replacement for official music-provider clients.
-
-## Roadmap
-
-- Refine the now-playing and queue experience.
-- Strengthen account-session security with platform credential storage.
-- Improve search resilience and artwork loading performance.
-- Add a macOS companion surface, including an exploration of notch-aware interactions.
-- Evaluate Android support with a mobile-first navigation and playback design.
-- Introduce a source abstraction for local music and future licensed provider integrations.
+Bug reports and ideas are very welcome: [open an issue](https://github.com/ansh-logics/Dot-Play/issues).
 
 ## Author
 
 **Ansh Bhatt**
 
-Full-stack developer and builder of DOT Music
+Full-stack developer and builder of dot(.)music
 
 Email: [anshbhatt140@icloud.com](mailto:anshbhatt140@icloud.com)
 
 ## Acknowledgements
 
-DOT Music uses the YouTube IFrame Player API for playback. YouTube and YouTube Music are trademarks of their respective owners. DOT Music is an independent project and is not affiliated with or endorsed by YouTube or Google.
+dot(.)music uses the YouTube IFrame Player API for playback. YouTube and YouTube Music are trademarks of their respective owners. dot(.)music is an independent project and is not affiliated with or endorsed by YouTube or Google.

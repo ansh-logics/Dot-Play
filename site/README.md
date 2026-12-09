@@ -21,6 +21,11 @@ sweeps the lyrics headline, and the menu bar player drops from its icon.
   Install, FAQ and Footer.
 - `public/shots/`: the product screenshots.
 - `src/lib/github.ts`: the live star count and the latest release, with plain-link fallbacks.
+- `src/prerender.tsx`: runs at the end of `npm run build`. It writes the homepage's text into
+  `dist/index.html` (so crawlers that don't run JavaScript can read it), one static page per guide,
+  the structured data, `sitemap.xml` and `llms.txt`.
+- `src/lib/guides.ts`: the text of the guide pages (`/youtube-music-desktop-app-mac` and so on).
+  To add one, add it there and to `src/lib/guideLinks.ts`; the build fails if the two lists differ.
 
 ### Updating the screenshots
 

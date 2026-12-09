@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { animate, motion, useInView, useReducedMotion } from "motion/react";
 import { Check, Copy, Download, FolderInput, ShieldCheck, Terminal } from "lucide-react";
+import { GUIDE_LINKS } from "../lib/guideLinks";
 import { ISSUES_URL, RELEASES_URL, REPO_URL, VISITOR_PLATFORM, downloadFor, visitorDownload, type Platform, type RepoInfo } from "../lib/github";
 import { Logo, StarButton } from "./Nav";
 
@@ -220,7 +221,12 @@ export function Install({ info }: { info: RepoInfo }) {
   );
 }
 
-const FAQ = [
+/** Also the source of the FAQ structured data (src/prerender.tsx). */
+export const FAQ = [
+  {
+    q: "What is dot(.)music?",
+    a: "A free, open-source desktop app for YouTube Music on Mac and Windows. It plays your YouTube Music library in its own window, with word-synced lyrics, four player styles, a phone remote and Listen Together rooms.",
+  },
   { q: "Is it free?", a: "Yes. dot(.)music is free, and the code is on GitHub." },
   { q: "Do I need a YouTube Music account?", a: "You sign in with your own YouTube Music account inside the app, so your library, playlists and history come with you." },
   {
@@ -255,6 +261,7 @@ const FAQ = [
     q: "Where can I import playlists from?",
     a: "Paste a public playlist or album link from Spotify, Apple Music, Deezer or YouTube, or a plain list of songs, in Library → Import Playlist. Each song is matched on YouTube Music and the playlist is kept on your computer. Spotify shares the first 100 songs of a playlist.",
   },
+  { q: "Is there a Linux version?", a: "Not yet. dot(.)music runs on Mac and Windows today." },
   { q: "Found a bug or have an idea?", a: "Open an issue on GitHub. Feedback is very welcome." },
 ];
 
@@ -306,6 +313,13 @@ export function Footer() {
         <a href={REPO_URL}>GitHub</a>
         <a href={RELEASES_URL}>Releases</a>
         <a href={ISSUES_URL}>Report an issue</a>
+      </nav>
+      <nav className="footer-links footer-guides" aria-label="Guides">
+        {GUIDE_LINKS.map((link) => (
+          <a key={link.slug} href={`/${link.slug}`}>
+            {link.label}
+          </a>
+        ))}
       </nav>
       <p className="footer-note">
         Built by Ansh Bhatt · Not affiliated with YouTube or Google · Song titles and cover art belong to their artists and labels.
