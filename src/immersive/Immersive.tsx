@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { Clock, Image, MessageSquareQuote, Monitor, Pause, Play, SkipBack, SkipForward, Type, X } from "lucide-react";
 import { MiniVinyl } from "../components/vinyl/MiniVinyl";
 import { activeRowIndex, type LyricRow } from "../components/now-playing/lyricRows";
@@ -570,8 +570,30 @@ function Controls({
       : `Auto: genre "${songMood.genre}" from ${SOURCE_NAME[songMood.source]}. M to change.`;
   const resolvedStyle = MOODS[songMood.mood].style;
   const resolvedLabel = KINETIC_STYLES.find((s) => s.id === resolvedStyle)?.label ?? resolvedStyle;
+
+  // One row while it fits the display; otherwise the kinetic options move to a second row.
+  // Measured rather than a fixed breakpoint: the bar's width depends on the labels and displays.
+  const barRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const fit = () => {
+      bar.removeAttribute("data-stacked");
+      if (bar.scrollWidth > bar.clientWidth + 1) bar.setAttribute("data-stacked", "");
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(bar);
+    window.addEventListener("resize", fit);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  });
+
   return (
-    <div className="im-controls" role="toolbar" aria-label="Immersive controls">
+    <div ref={barRef} className="im-controls" role="toolbar" aria-label="Immersive controls">
+      <div className="im-controls-main">
       {np && (
         <>
           <button type="button" aria-label="Previous" onClick={() => media({ action: "previous" })}>
@@ -603,8 +625,9 @@ function Controls({
         ))}
       </div>
       <span className="im-controls-divider" />
+      </div>
       {view === "kinetic" && (
-        <>
+        <div className="im-kinetic-options">
           <div className="im-views" role="radiogroup" aria-label="Kinetic style">
             {KINETIC_STYLES.map((s) => {
               // Line-only songs: Dust is shown as chosen and the rest are off (the saved choice is kept).
@@ -652,8 +675,9 @@ function Controls({
             ))}
           </div>
           <span className="im-controls-divider" />
-        </>
+        </div>
       )}
+      <div className="im-controls-trail">
       {displays.displays.length > 1 && (
         <>
           <DisplayChips state={displays} />
@@ -663,6 +687,7 @@ function Controls({
       <button type="button" aria-label="Leave immersive mode" title="Leave (Esc goes back to the player)" onClick={closeImmersive}>
         <X size={20} />
       </button>
+      </div>
     </div>
   );
 }

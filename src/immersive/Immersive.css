@@ -590,7 +590,51 @@ body,
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
   translate: -50% 0;
   transition: opacity 0.4s, translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* As wide as its controls, never wider than the display; labels stay on one line. */
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 24px);
 }
+
+/* The bar's three parts. On one row they are just its children. */
+.im-controls-main,
+.im-kinetic-options,
+.im-controls-trail { display: contents; }
+
+/* Too narrow for one row (set by Controls after measuring): playback, views, displays and
+   close stay on the first row, the kinetic options get their own row underneath. */
+.im-controls[data-stacked] {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  border-radius: 30px;
+}
+.im-controls[data-stacked] .im-controls-main,
+.im-controls[data-stacked] .im-controls-trail,
+.im-controls[data-stacked] .im-kinetic-options {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.im-controls[data-stacked] .im-controls-main { justify-self: end; }
+.im-controls[data-stacked] .im-controls-trail { justify-self: start; }
+.im-controls[data-stacked] .im-kinetic-options {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-width: 0;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  /* Narrower still: this row scrolls sideways instead of squeezing its labels. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.im-controls[data-stacked] .im-kinetic-options::-webkit-scrollbar { display: none; }
+/* Centres the row, and gives way to nothing when the row has to scroll. */
+.im-controls[data-stacked] .im-kinetic-options::before,
+.im-controls[data-stacked] .im-kinetic-options::after { content: ""; flex: 1; }
+.im-controls[data-stacked] .im-kinetic-options > .im-controls-divider:last-of-type { display: none; }
 
 .im-root.is-idle .im-controls {
   opacity: 0;
@@ -613,6 +657,8 @@ body,
   font: 600 13px var(--font-ui);
   cursor: pointer;
   transition: background 0.2s, color 0.2s;
+  flex: none;
+  white-space: nowrap;
 }
 .im-controls button:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
 .im-controls .im-play {
@@ -628,6 +674,7 @@ body,
   height: 24px;
   margin: 0 4px;
   background: rgba(255, 255, 255, 0.14);
+  flex: none;
 }
 
 .im-views {
