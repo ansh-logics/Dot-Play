@@ -1,8 +1,10 @@
 import { memo } from "react";
+import { MoodTiles } from "../components/MoodTiles";
 import { TopPicksCarousel } from "../components/TopPicksCarousel";
 import { CardGrid } from "../components/TrackCard";
 import { playableOnly } from "../lib/trackItems";
 import { SectionHeader } from "../components/SectionHeader";
+import type { MoodTile } from "../lib/moods";
 import type { HomeSection, SearchResult } from "../lib/search";
 import type { BrowseProps } from "./types";
 
@@ -15,9 +17,11 @@ interface HomeViewProps extends BrowseProps {
   isPlaying: boolean;
   onPlay: (track: SearchResult) => void;
   onOpenPlaylist: (playlistId: string) => void;
+  moodTiles: MoodTile[];
+  onOpenMood: (tile: MoodTile) => void;
 }
 
-/** Personalised home feed: Top Picks carousel, then the recommendation shelves. */
+/** Personalised home feed: Top Picks carousel, the mood tiles, then the recommendation shelves. */
 export const HomeView = memo(function HomeView({
   sections,
   topPicksItems,
@@ -26,6 +30,8 @@ export const HomeView = memo(function HomeView({
   isPlaying,
   onPlay,
   onOpenPlaylist,
+  moodTiles,
+  onOpenMood,
   ...browse
 }: HomeViewProps) {
   const hasTopPicks = topPicksItems.length > 0;
@@ -45,6 +51,8 @@ export const HomeView = memo(function HomeView({
           isPlaying={isPlaying}
         />
       )}
+
+      <MoodTiles tiles={moodTiles} onOpen={onOpenMood} />
 
       {sections.map((section, idx) =>
         hasTopPicks && idx === topPicksShelfIndex ? null : (

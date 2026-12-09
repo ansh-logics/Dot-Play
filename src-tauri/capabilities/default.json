@@ -28,6 +28,8 @@
     "allow-save-queue-session",
     "allow-get-queue-session",
     "allow-get-related-recommendations",
+    "allow-get-mood-mix",
+    "allow-get-for-you-mix",
     "allow-get-player-server-url",
     "allow-get-lyrics",
     "allow-get-lyrics-candidates",

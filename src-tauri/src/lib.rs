@@ -13,6 +13,7 @@ mod library;
 mod lyrics;
 mod media_controls;
 mod models;
+mod moods;
 mod playback;
 mod player_server;
 mod playlist;
@@ -229,6 +230,8 @@ pub fn run() {
             session::get_auth_status,
             session::logout,
             feed::get_home_feed,
+            moods::get_mood_mix,
+            moods::get_for_you_mix,
             feed::get_home_feed_continuation,
             playlist::get_playlist_details,
             playlist::get_playlist_continuation,

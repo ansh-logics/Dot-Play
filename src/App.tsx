@@ -42,6 +42,9 @@ import {
 } from "./lib/imports";
 import { createPlaylist } from "./lib/playlists";
 import { cacheTracks } from "./lib/trackCache";
+import { FOR_YOU, MOOD_TILES, clearMoodMixes, getMoodMix, hasForYou, isMoodPlaylistId, moodTileForPlaylistId, type MoodTile } from "./lib/moods";
+import { CardGrid } from "./components/TrackCard";
+import { SectionHeader } from "./components/SectionHeader";
 import { loadFeedbackPrefs, saveFeedbackPrefs, type FeedbackPrefs } from "./lib/feedback";
 import { HISTORY_REFRESH_MS } from "./lib/listeningHistory";
 import { useAccountData } from "./lib/useAccountData";
@@ -89,6 +92,8 @@ function App() {
   const [selectedPlaylist, setSelectedPlaylist] = useState<PlaylistDetails | null>(null);
   const [isLoadingPlaylist, setIsLoadingPlaylist] = useState(false);
   const [playlistError, setPlaylistError] = useState<string | null>(null);
+  /** The open mood mix's own playlists on YouTube Music, shown under its songs. */
+  const [moodSources, setMoodSources] = useState<SearchResult[]>([]);
   const playlistRequestRef = useRef(0);
   /** The artist page under the same rules: one at a time, and only the latest request may show. */
   const [selectedArtist, setSelectedArtist] = useState<ArtistPage | null>(null);
@@ -156,12 +161,17 @@ function App() {
       setActiveNav((current) => (current === "library" || current === "history" ? "home" : current));
       playback.clearSessionHistory();
       clearLikes();
+      clearMoodMixes();
       setSaveTarget(null);
       setShowNewPlaylist(false);
     },
   });
 
   const { isLoggedIn } = account;
+  // Mixes are ordered for whoever was using the app: signing in or out starts them afresh.
+  useEffect(() => {
+    clearMoodMixes();
+  }, [isLoggedIn]);
   const [saveTarget, setSaveTarget] = useState<SearchResult | null>(null);
   const [showNewPlaylist, setShowNewPlaylist] = useState(false);
   const openSaveToPlaylist = useCallback(
@@ -313,10 +323,59 @@ function App() {
     }
   }, []);
 
+  // A mood tile: its mix is built by the backend, then shown as a playlist page.
+  const { storedHistory } = account;
+  const openMood = useCallback(
+    async (tile: MoodTile) => {
+      rememberReturn(null);
+      const requestId = ++playlistRequestRef.current;
+      setIsLoadingPlaylist(true);
+      setPlaylistError(null);
+      setSelectedPlaylist(null);
+      setOpenLocal(null);
+      setImportOpen(false);
+      closeArtist();
+      try {
+        const mix = await getMoodMix(tile, storedHistory);
+        if (requestId !== playlistRequestRef.current) return;
+        setMoodSources(mix.sources);
+        setSelectedPlaylist(mix.playlist);
+        cacheTracks(mix.playlist.tracks);
+      } catch (err) {
+        if (requestId !== playlistRequestRef.current) return;
+        setPlaylistError(
+          tile.id === FOR_YOU
+            ? "Could not build your mix. Play a few songs and try again."
+            : `Could not load the ${tile.label} mix.`,
+        );
+        console.error(err);
+      } finally {
+        if (requestId === playlistRequestRef.current) setIsLoadingPlaylist(false);
+      }
+    },
+    [storedHistory, closeArtist, rememberReturn],
+  );
+  // "For you" needs listening history to go on; without any it is left out.
+  const moodTiles = useMemo(
+    () => MOOD_TILES.filter((tile) => tile.id !== FOR_YOU || hasForYou(storedHistory)),
+    [storedHistory],
+  );
+
   // Playlists: only the latest request may fill the view.
   const openPlaylist = useCallback(async (playlistId: string) => {
+    // A mood mix has no page on YouTube Music: it is rebuilt (or read from today's copy).
+    const moodTile = moodTileForPlaylistId(playlistId);
+    if (moodTile) return openMood(moodTile);
     const fromArtist = openArtistIdRef.current;
-    rememberReturn(fromArtist ? { kind: "artist", id: fromArtist } : null);
+    const fromPlaylist = openPlaylistIdRef.current;
+    // A playlist opened from a mood mix goes back to that mix.
+    rememberReturn(
+      fromArtist
+        ? { kind: "artist", id: fromArtist }
+        : fromPlaylist && isMoodPlaylistId(fromPlaylist)
+          ? { kind: "playlist", id: fromPlaylist }
+          : null,
+    );
     const requestId = ++playlistRequestRef.current;
     setIsLoadingPlaylist(true);
     setPlaylistError(null);
@@ -357,7 +416,7 @@ function App() {
     } finally {
       if (requestId === playlistRequestRef.current) setIsLoadingPlaylist(false);
     }
-  }, [closeArtist, rememberReturn]);
+  }, [closeArtist, openMood, rememberReturn]);
 
   const closePlaylist = useCallback(() => {
     // Also abandons a playlist still loading (and its error), so it can't pop in afterwards.
@@ -414,8 +473,11 @@ function App() {
     if (previous?.kind === "artist") {
       goingBackRef.current = true;
       void openArtist(previous.id);
+    } else if (previous?.kind === "playlist") {
+      goingBackRef.current = true;
+      void openPlaylist(previous.id);
     }
-  }, [closePlaylist, openArtist]);
+  }, [closePlaylist, openArtist, openPlaylist]);
   const backFromArtist = useCallback(() => {
     const previous = returnToRef.current;
     returnToRef.current = null;
@@ -749,6 +811,14 @@ function App() {
           onContextMenu={handleContextMenu}
           onFindMissing={findMissingSong}
           importActions={importActions}
+          footer={
+            isMoodPlaylistId(selectedPlaylist.id) && moodSources.length > 0 ? (
+              <section className="content-section mood-more-section">
+                <SectionHeader title="More playlists for this mood" />
+                <CardGrid items={moodSources} keyPrefix="mood-source-" fallbackKind="playlist" {...browse} />
+              </section>
+            ) : undefined
+          }
         />
       );
     }
@@ -861,6 +931,8 @@ function App() {
         isPlaying={playback.playerState === "playing"}
         onPlay={selectTrack}
         onOpenPlaylist={openCollection}
+        moodTiles={moodTiles}
+        onOpenMood={openMood}
         {...browse}
       />
     );

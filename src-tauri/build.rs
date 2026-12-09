@@ -24,6 +24,8 @@ fn main() {
         "save_queue_session",
         "get_queue_session",
         "get_related_recommendations",
+        "get_mood_mix",
+        "get_for_you_mix",
         "get_player_server_url",
         "get_lyrics",
         "get_lyrics_candidates",

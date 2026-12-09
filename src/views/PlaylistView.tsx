@@ -1,5 +1,5 @@
 import { activateOnKey } from "../lib/a11y";
-import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ChevronLeft, CornerDownRight, ListEnd, Play, Search, Shuffle, Trash2, Upload } from "lucide-react";
 import { ArtworkImage } from "../components/ArtworkImage";
 import { ArtistLinks } from "../components/ArtistLinks";
@@ -23,6 +23,8 @@ interface PlaylistViewProps {
   onFindMissing?: (track: PlaylistTrack) => void;
   /** Imported playlists: keep it on YouTube Music too, or delete the local copy. */
   importActions?: { onSaveToYouTube?: () => void; onDelete: () => void };
+  /** Shown under the songs (a mood mix lists the mood's own playlists there). */
+  footer?: ReactNode;
 }
 
 const ALBUM_KINDS = ["Album", "Single", "EP"];
@@ -67,6 +69,7 @@ export const PlaylistView = memo(function PlaylistView({
   onContextMenu,
   onFindMissing,
   importActions,
+  footer,
 }: PlaylistViewProps) {
   const { tracks: allTracks } = playlist;
   // Imported songs that weren't found stay listed but never play.
@@ -407,6 +410,8 @@ export const PlaylistView = memo(function PlaylistView({
 
         {allTracks.length === 0 && <p className="empty-message">No playable tracks found in this playlist.</p>}
       </section>
+
+      {footer}
     </div>
   );
 });

@@ -79,6 +79,9 @@ export async function setLiked(videoId: string, liked: boolean): Promise<void> {
 
 export const isLiked = (videoId: string) => statuses.get(videoId) === "LIKE"
 
+/** Every song known to be liked so far (songs are looked up as they are shown). */
+export const likedIds = (): string[] => [...statuses].filter(([, status]) => status === "LIKE").map(([id]) => id)
+
 /** Forgets every song's state, on sign-out. */
 export function clearLikes() {
   accountEpoch++

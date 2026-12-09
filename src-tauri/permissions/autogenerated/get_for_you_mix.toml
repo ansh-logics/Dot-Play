@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-for-you-mix"
+description = "Enables the get_for_you_mix command without any pre-configured scope."
+commands.allow = ["get_for_you_mix"]
+
+[[permission]]
+identifier = "deny-get-for-you-mix"
+description = "Denies the get_for_you_mix command without any pre-configured scope."
+commands.deny = ["get_for_you_mix"]
