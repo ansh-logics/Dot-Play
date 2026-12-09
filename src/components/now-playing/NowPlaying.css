@@ -1510,6 +1510,35 @@
 }
 .np-lyrics-mode:hover { background: rgba(255, 255, 255, 0.2); }
 
+/* One line per control: the short label is on the button, the explanation in its tooltip. */
+.np-lyrics-mode,
+.np-lyrics-offset { flex: none; white-space: nowrap; }
+.np-lyrics-mode[data-tip] { position: relative; }
+.np-lyrics-mode[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(20, 20, 22, 0.92);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+.np-lyrics-mode[data-tip]:hover::after,
+.np-lyrics-mode[data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.25s;
+}
+
 .np-lyrics-offset { display: flex; align-items: center; padding: 0 2px; }
 .np-lyrics-offset button {
   min-width: 26px;

@@ -464,13 +464,25 @@ export function LyricsPanel({
             </div>
           )}
           {canChoose && (
-            <button type="button" className="np-lyrics-mode" onClick={togglePlain}>
-              {showPlain ? "Show synced lyrics" : "Out of sync? Show as text"}
+            <button
+              type="button"
+              className="np-lyrics-mode"
+              onClick={togglePlain}
+              aria-label={showPlain ? "Show synced lyrics" : "Out of sync? Show the lyrics as plain text"}
+              data-tip={showPlain ? "Back to lyrics that follow the song" : "Out of sync? Show the lyrics as plain text"}
+            >
+              {showPlain ? "Synced" : "As text"}
             </button>
           )}
           {onOpenLyricsPicker && (
-            <button type="button" className="np-lyrics-mode" onClick={onOpenLyricsPicker}>
-              Wrong lyrics?
+            <button
+              type="button"
+              className="np-lyrics-mode"
+              onClick={onOpenLyricsPicker}
+              aria-label="Wrong lyrics? Pick another source"
+              data-tip="Wrong lyrics? Pick another source"
+            >
+              Source
             </button>
           )}
         </div>
