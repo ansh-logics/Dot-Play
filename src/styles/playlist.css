@@ -541,4 +541,27 @@
   white-space: nowrap;
 }
 .album-glass-btn.is-armed { background: var(--accent-red); border-color: var(--accent-red); }
+
+/* A toggle that is on: saved to the library. */
+.album-glass-btn.is-on { background: rgba(255, 255, 255, 0.92); border-color: transparent; color: #0c0c0e; }
+.album-glass-btn.is-on:hover:not(:disabled) { background: #fff; }
+
+/* Subscribe on an artist page: a text pill beside the round buttons. */
+.artist-subscribe-btn {
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.artist-subscribe-btn:hover { background: rgba(255, 255, 255, 0.18); }
+.artist-subscribe-btn.is-on { background: rgba(255, 255, 255, 0.92); border-color: transparent; color: #0c0c0e; }
+.artist-subscribe-btn.is-on:hover { background: #fff; }
 .album-glass-btn.is-armed:hover:not(:disabled) { background: var(--accent-red-hover); }

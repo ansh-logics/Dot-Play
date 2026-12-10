@@ -101,6 +101,7 @@ pub(crate) async fn fetch_playlist_details(
         .unwrap_or_default();
 
     let HeaderFacts { kind, artist, artists, year } = header_facts(header_opt);
+    let HeaderActions { saved, save_id, radio_id } = header_actions(header_opt, clean_id);
 
     let thumb = header_opt
         .and_then(|h| {
@@ -153,7 +154,88 @@ pub(crate) async fn fetch_playlist_details(
         track_count,
         tracks,
         continuation,
+        saved,
+        save_id,
+        radio_id,
     })
+}
+
+/// What the header's buttons say can be done with the page.
+#[derive(Debug, Default, PartialEq)]
+struct HeaderActions {
+    saved: Option<bool>,
+    save_id: Option<String>,
+    radio_id: Option<String>,
+}
+
+/// Every value stored under `key` anywhere inside `value`, in document order.
+fn find_all<'a>(value: &'a serde_json::Value, key: &str, out: &mut Vec<&'a serde_json::Value>) {
+    match value {
+        serde_json::Value::Object(map) => {
+            for (k, v) in map {
+                if k == key {
+                    out.push(v);
+                }
+                find_all(v, key, out);
+            }
+        }
+        serde_json::Value::Array(items) => items.iter().for_each(|v| find_all(v, key, out)),
+        _ => {}
+    }
+}
+
+/// Reads Save to library and Start radio from a playlist or album header. The Save button
+/// is a bookmark toggle; a playlist the user owns has none, so it can't be "saved".
+fn header_actions(header: Option<&serde_json::Value>, page_id: &str) -> HeaderActions {
+    let Some(header) = header else {
+        return HeaderActions::default();
+    };
+
+    let mut playlist_ids: Vec<&str> = Vec::new();
+    let mut endpoints = Vec::new();
+    find_all(header, "watchPlaylistEndpoint", &mut endpoints);
+    for endpoint in endpoints {
+        if let Some(id) = endpoint.get("playlistId").and_then(|v| v.as_str()) {
+            playlist_ids.push(id);
+        }
+    }
+    let radio_id = playlist_ids.iter().find(|id| id.starts_with("RDAMPL")).map(|id| id.to_string());
+
+    let bookmark = header
+        .get("buttons")
+        .and_then(|v| v.as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|button| button.get("toggleButtonRenderer"))
+        .find(|toggle| {
+            matches!(
+                toggle.pointer("/defaultIcon/iconType").and_then(|v| v.as_str()),
+                Some("BOOKMARK_BORDER" | "LIBRARY_ADD")
+            )
+        });
+    let Some(bookmark) = bookmark else {
+        return HeaderActions { saved: None, save_id: None, radio_id };
+    };
+
+    // Signed in, the button itself names what it saves. Signed out it only asks to sign in,
+    // so fall back to the album's playlist id, or the playlist's own.
+    let mut like_endpoints = Vec::new();
+    find_all(bookmark, "likeEndpoint", &mut like_endpoints);
+    let save_id = like_endpoints
+        .iter()
+        .find_map(|endpoint| endpoint.pointer("/target/playlistId").and_then(|v| v.as_str()))
+        .map(str::to_string)
+        .or_else(|| {
+            if page_id.starts_with("MPRE") {
+                playlist_ids.iter().find(|id| id.starts_with("OLAK")).map(|id| id.to_string())
+            } else {
+                Some(page_id.strip_prefix("VL").unwrap_or(page_id).to_string())
+            }
+        });
+    let saved = save_id
+        .as_ref()
+        .map(|_| bookmark.get("isToggled").and_then(|v| v.as_bool()).unwrap_or(false));
+    HeaderActions { saved, save_id, radio_id }
 }
 
 /// The next page of a playlist, from the token the previous page returned.
@@ -332,6 +414,69 @@ mod tests {
                 { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": "Artist" }] } } }
             ]
         }})
+    }
+
+    fn watch_playlist(id: &str) -> serde_json::Value {
+        json!({ "menuNavigationItemRenderer": { "navigationEndpoint": { "watchPlaylistEndpoint": { "playlistId": id } } } })
+    }
+
+    fn bookmark(toggled: bool, extra: serde_json::Value) -> serde_json::Value {
+        let mut button = json!({ "isToggled": toggled, "defaultIcon": { "iconType": "BOOKMARK_BORDER" } });
+        if let (Some(target), Some(more)) = (button.as_object_mut(), extra.as_object()) {
+            target.extend(more.clone());
+        }
+        json!({ "toggleButtonRenderer": button })
+    }
+
+    #[test]
+    fn an_album_is_saved_by_its_playlist_id_and_has_a_radio() {
+        let header = json!({ "buttons": [
+            bookmark(false, json!({})),
+            { "musicPlayButtonRenderer": { "playNavigationEndpoint": { "watchPlaylistEndpoint": { "playlistId": "OLAK5uy_album" } } } },
+            { "menuRenderer": { "items": [watch_playlist("OLAK5uy_album"), watch_playlist("RDAMPLOLAK5uy_album")] } },
+        ] });
+        assert_eq!(
+            header_actions(Some(&header), "MPREb_album"),
+            HeaderActions {
+                saved: Some(false),
+                save_id: Some("OLAK5uy_album".to_string()),
+                radio_id: Some("RDAMPLOLAK5uy_album".to_string()),
+            }
+        );
+    }
+
+    #[test]
+    fn a_playlist_is_saved_by_its_own_id() {
+        let header = json!({ "buttons": [
+            bookmark(true, json!({})),
+            { "menuRenderer": { "items": [watch_playlist("RDCLAK5uy_list"), watch_playlist("RDAMPLRDCLAK5uy_list")] } },
+        ] });
+        let actions = header_actions(Some(&header), "VLRDCLAK5uy_list");
+        assert_eq!(actions.saved, Some(true));
+        assert_eq!(actions.save_id.as_deref(), Some("RDCLAK5uy_list"));
+        assert_eq!(actions.radio_id.as_deref(), Some("RDAMPLRDCLAK5uy_list"));
+    }
+
+    #[test]
+    fn a_signed_in_save_button_names_what_it_saves() {
+        let header = json!({ "buttons": [bookmark(false, json!({
+            "defaultServiceEndpoint": { "likeEndpoint": { "status": "LIKE", "target": { "playlistId": "OLAK5uy_named" } } },
+        }))] });
+        assert_eq!(header_actions(Some(&header), "MPREb_album").save_id.as_deref(), Some("OLAK5uy_named"));
+    }
+
+    #[test]
+    fn a_page_without_a_save_button_cannot_be_saved() {
+        // The user's own playlist: an edit button, no bookmark.
+        let own = json!({ "buttons": [
+            { "toggleButtonRenderer": { "isToggled": false, "defaultIcon": { "iconType": "EDIT" } } },
+            { "menuRenderer": { "items": [watch_playlist("RDAMPLPLmine")] } },
+        ] });
+        let actions = header_actions(Some(&own), "VLPLmine");
+        assert_eq!(actions.saved, None);
+        assert_eq!(actions.save_id, None);
+        assert_eq!(actions.radio_id.as_deref(), Some("RDAMPLPLmine"));
+        assert_eq!(header_actions(None, "VLPLmine"), HeaderActions::default());
     }
 
     #[test]

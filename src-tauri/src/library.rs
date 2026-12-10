@@ -76,6 +76,41 @@ pub(crate) async fn rate_song(state: State<'_, SessionState>, video_id: String, 
     post_signed_in(cookies, &format!("like/{endpoint}"), body).await.map(|_| ())
 }
 
+/// Saves an album or playlist to the user's library, or takes it out again. `playlist_id`
+/// is the page's `saveId` (an album's "OLAK…" id).
+#[tauri::command]
+pub(crate) async fn set_playlist_saved(
+    state: State<'_, SessionState>,
+    playlist_id: String,
+    saved: bool,
+) -> Result<(), String> {
+    let cookies = signed_in_cookies(&state).ok_or("Sign in to save to your library")?;
+    let playlist_id = playlist_id.strip_prefix("VL").unwrap_or(&playlist_id).to_string();
+    if playlist_id.is_empty() {
+        return Err("Nothing to save".to_string());
+    }
+    let endpoint = if saved { "like/like" } else { "like/removelike" };
+    let body = serde_json::json!({ "context": web_remix_context(), "target": { "playlistId": playlist_id } });
+    post_signed_in(cookies, endpoint, body).await.map(|_| ())
+}
+
+/// Subscribes the user to an artist's channel, or unsubscribes. `channel_id` is the
+/// artist page's `channelId`.
+#[tauri::command]
+pub(crate) async fn set_artist_subscribed(
+    state: State<'_, SessionState>,
+    channel_id: String,
+    subscribed: bool,
+) -> Result<(), String> {
+    let cookies = signed_in_cookies(&state).ok_or("Sign in to subscribe to artists")?;
+    if !channel_id.starts_with("UC") {
+        return Err("Not an artist channel".to_string());
+    }
+    let endpoint = if subscribed { "subscription/subscribe" } else { "subscription/unsubscribe" };
+    let body = serde_json::json!({ "context": web_remix_context(), "channelIds": [channel_id] });
+    post_signed_in(cookies, endpoint, body).await.map(|_| ())
+}
+
 /// One of the user's playlists, as the "Save to playlist" picker shows it.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]

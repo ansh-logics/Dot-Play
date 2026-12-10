@@ -1,6 +1,6 @@
 import { activateOnKey } from "../lib/a11y";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ChevronLeft, CornerDownRight, ListEnd, ListX, Play, Search, Shuffle, Trash2, Upload, X } from "lucide-react";
+import { Bookmark, BookmarkCheck, ChevronLeft, CornerDownRight, ListEnd, ListX, Play, Radio, Search, Shuffle, Trash2, Upload, X } from "lucide-react";
 import { ArtworkImage } from "../components/ArtworkImage";
 import { ArtistLinks } from "../components/ArtistLinks";
 import { cleanDisplayTitle } from "../lib/displayText";
@@ -28,6 +28,10 @@ interface PlaylistViewProps {
   footer?: ReactNode;
   /** The listener can edit this playlist, so selected songs can be removed from it. */
   onRemoveTracks?: (tracks: SearchResult[]) => void;
+  /** Saves it to the library or takes it out. Absent when this page can't be saved. */
+  onToggleSaved?: () => void;
+  /** Plays the radio built from this album or playlist. Absent when it has none. */
+  onStartRadio?: () => void;
 }
 
 const ALBUM_KINDS = ["Album", "Single", "EP"];
@@ -74,6 +78,8 @@ export const PlaylistView = memo(function PlaylistView({
   importActions,
   footer,
   onRemoveTracks,
+  onToggleSaved,
+  onStartRadio,
 }: PlaylistViewProps) {
   const { tracks: allTracks } = playlist;
   // Imported songs that weren't found stay listed but never play.
@@ -314,6 +320,29 @@ export const PlaylistView = memo(function PlaylistView({
               >
                 <ListEnd size={17} />
               </button>
+              {onToggleSaved && (
+                <button
+                  type="button"
+                  className={`album-glass-btn ${playlist.saved ? "is-on" : ""}`}
+                  onClick={onToggleSaved}
+                  aria-pressed={Boolean(playlist.saved)}
+                  aria-label={playlist.saved ? "Remove from library" : "Save to library"}
+                  title={playlist.saved ? "Remove from library" : "Save to library"}
+                >
+                  {playlist.saved ? <BookmarkCheck size={17} /> : <Bookmark size={17} />}
+                </button>
+              )}
+              {onStartRadio && (
+                <button
+                  type="button"
+                  className="album-glass-btn"
+                  onClick={onStartRadio}
+                  aria-label="Start radio"
+                  title="Start radio"
+                >
+                  <Radio size={17} />
+                </button>
+              )}
               {importActions?.onSaveToYouTube && (
                 <button
                   type="button"

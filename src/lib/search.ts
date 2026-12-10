@@ -55,6 +55,18 @@ export interface PlaylistDetails {
   source?: string
   /** Set when YouTube Music has more songs than the first page (about 100). */
   continuation?: string
+  /** Whether it is in the signed-in user's library; absent when it can't be saved. */
+  saved?: boolean
+  /** The id Save to library acts on (an album's is not its page id). */
+  saveId?: string
+  /** The radio built from this album or playlist. */
+  radioId?: string
+}
+
+/** A radio to start: the song it opens with and the mix playlist behind it. */
+export interface RadioRef {
+  videoId: string
+  playlistId: string
 }
 
 /** An opened artist channel page. */
@@ -72,6 +84,12 @@ export interface ArtistPage {
   songsPlaylistId?: string
   albums: SearchResult[]
   singles: SearchResult[]
+  /** Whether the signed-in user is subscribed; absent when the page has no Subscribe button. */
+  subscribed?: boolean
+  /** The channel Subscribe acts on. */
+  channelId?: string
+  /** The artist's radio, when the page has one. */
+  radio?: RadioRef
 }
 
 export interface PlaylistPage {
@@ -519,6 +537,13 @@ export async function searchSuggestions(query: string): Promise<string[]> {
   } catch {
     return []
   }
+}
+
+/** The songs of a radio (an album's, a playlist's or an artist's mix), in its order. */
+export async function getRadio(playlistId: string, videoId?: string): Promise<SearchResult[]> {
+  if (!isTauriEnvironment() || !playlistId) return []
+  const songs = await invoke<SearchResult[]>("get_radio", { playlistId, videoId: videoId ?? null })
+  return songs.map(cleanSearchResultMetadata)
 }
 
 /** A song by its video id (what a pasted link needs to play), or null when there is none. */

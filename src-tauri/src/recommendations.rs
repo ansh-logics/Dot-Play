@@ -224,6 +224,38 @@ pub(crate) async fn get_song_album(
     Ok(album_id_in_next(&json, clean_id))
 }
 
+/// The songs of a radio (an album's, a playlist's or an artist's mix), in its order.
+/// `video_id` is the song the radio opens with, when the page names one.
+#[tauri::command]
+pub(crate) async fn get_radio(
+    state: State<'_, SessionState>,
+    playlist_id: String,
+    video_id: Option<String>,
+) -> Result<Vec<SearchResult>, String> {
+    let playlist_id = playlist_id.trim();
+    if !playlist_id.starts_with("RD") {
+        return Err("Not a radio".to_string());
+    }
+    let cookies = state.cookies.lock().unwrap().clone();
+    let mut body = serde_json::json!({
+        "context": web_remix_context(),
+        "playlistId": playlist_id,
+        "isAudioOnly": true
+    });
+    if let Some(video_id) = video_id.as_deref().map(str::trim).filter(|id| !id.is_empty()) {
+        body["videoId"] = serde_json::Value::String(video_id.to_string());
+    }
+    let json = post_watch_next(&HTTP_CLIENT, &cookies, &body)
+        .await
+        .ok_or("Couldn't load the radio")?;
+    Ok(json
+        .pointer(RADIO_PANEL)
+        .and_then(|panel| panel.get("contents"))
+        .and_then(|v| v.as_array())
+        .map(|items| items.iter().filter_map(parse_radio_item).collect())
+        .unwrap_or_default())
+}
+
 /// A song by its video id, as a playable result: what a pasted link needs to start playing.
 /// None when YouTube Music has no such song.
 #[tauri::command]

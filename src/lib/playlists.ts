@@ -22,3 +22,11 @@ export type PlaylistPrivacy = NonNullable<PlaylistOption["privacy"]>
 /** Creates a playlist (optionally with songs in it) and returns its ID. */
 export const createPlaylist = (title: string, privacy: PlaylistPrivacy, videoIds: string[] = []) =>
   invoke<string>("create_playlist", { title, privacy, videoIds })
+
+/** Saves an album or playlist to the library, or takes it out. `saveId` is the page's own. */
+export const setPlaylistSaved = (saveId: string, saved: boolean) =>
+  invoke<void>("set_playlist_saved", { playlistId: saveId, saved })
+
+/** Subscribes to an artist's channel, or unsubscribes. */
+export const setArtistSubscribed = (channelId: string, subscribed: boolean) =>
+  invoke<void>("set_artist_subscribed", { channelId, subscribed })

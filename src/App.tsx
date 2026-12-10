@@ -30,7 +30,7 @@ import { ListenTogetherView } from "./views/ListenTogetherView";
 import type { CardClickHandler, CardContextMenuHandler, NavTab } from "./views/types";
 import { ArrowLeft } from "lucide-react";
 import { WithCurrentTime } from "./lib/playbackClock";
-import { fetchArtist, getPlaylistDetails, getRelatedRecommendations, getSong, getSongAlbumId, loadRemainingPlaylistPages, type ArtistPage, type PlaylistDetails, type PlaylistTrack, type SearchResult } from "./lib/search";
+import { fetchArtist, getPlaylistDetails, getRadio, getRelatedRecommendations, getSong, getSongAlbumId, loadRemainingPlaylistPages, type ArtistPage, type PlaylistDetails, type PlaylistTrack, type SearchResult } from "./lib/search";
 import { shareUrl } from "./lib/shareLink";
 import { parseMusicLink } from "./lib/musicLink";
 import {
@@ -43,7 +43,7 @@ import {
   toPlaylistDetails,
   type LocalPlaylist,
 } from "./lib/imports";
-import { createPlaylist, getPlaylistsForSong, setSongInPlaylist } from "./lib/playlists";
+import { createPlaylist, getPlaylistsForSong, setArtistSubscribed, setPlaylistSaved, setSongInPlaylist } from "./lib/playlists";
 import { ownsPlaylist, playlistEditKind, withoutLocalSong } from "./lib/playlistEdit";
 import { cacheTracks } from "./lib/trackCache";
 import { FOR_YOU, MOOD_TILES, clearMoodMixes, getMoodMix, hasForYou, isMoodPlaylistId, moodTileForPlaylistId, type MoodTile } from "./lib/moods";
@@ -663,6 +663,80 @@ function App() {
     [handleAppendTracksToQueue, handleClearUpcoming, playingVideoId, selectTrack, showToast],
   );
 
+  // Page buttons: the radio of an album, playlist or artist, Save to library and Subscribe.
+  const startPageRadio = useCallback(
+    async (playlistId: string, videoId?: string) => {
+      try {
+        const radio = await getRadio(playlistId, videoId);
+        if (radio.length === 0) {
+          showToast("Couldn't start the radio.");
+          return;
+        }
+        selectTrack(radio[0], radio);
+        showToast("Radio started");
+      } catch {
+        showToast("Couldn't start the radio. Try again.");
+      }
+    },
+    [selectTrack, showToast],
+  );
+
+  const openPlaylistSaveId = selectedPlaylist?.saveId;
+  const { fetchLibrary: refreshLibrary } = account;
+  const openPlaylistSaved = Boolean(selectedPlaylist?.saved);
+  const togglePlaylistSaved = useCallback(async () => {
+    if (!openPlaylistId || !openPlaylistSaveId) return;
+    if (!isLoggedIn) {
+      showToast("Sign in to save to your library.");
+      return;
+    }
+    const playlistId = openPlaylistId;
+    const saved = !openPlaylistSaved;
+    // Shown at once, and put back if YouTube Music refuses.
+    const show = (value: boolean) =>
+      setSelectedPlaylist((current) => (current && current.id === playlistId ? { ...current, saved: value } : current));
+    show(saved);
+    try {
+      await setPlaylistSaved(openPlaylistSaveId, saved);
+      showToast(saved ? "Saved to your library" : "Removed from your library");
+      void refreshLibrary();
+    } catch {
+      show(!saved);
+      showToast("Couldn't update your library. Try again.");
+    }
+  }, [refreshLibrary, isLoggedIn, openPlaylistId, openPlaylistSaveId, openPlaylistSaved, showToast]);
+
+  const openArtistPageId = selectedArtist?.id;
+  const openArtistChannelId = selectedArtist?.channelId;
+  const openArtistSubscribed = Boolean(selectedArtist?.subscribed);
+  const toggleArtistSubscribed = useCallback(async () => {
+    if (!openArtistPageId || !openArtistChannelId) return;
+    if (!isLoggedIn) {
+      showToast("Sign in to subscribe to artists.");
+      return;
+    }
+    const artistId = openArtistPageId;
+    const subscribed = !openArtistSubscribed;
+    const show = (value: boolean) =>
+      setSelectedArtist((current) => (current && current.id === artistId ? { ...current, subscribed: value } : current));
+    show(subscribed);
+    try {
+      await setArtistSubscribed(openArtistChannelId, subscribed);
+      showToast(subscribed ? "Subscribed" : "Unsubscribed");
+    } catch {
+      show(!subscribed);
+      showToast("Couldn't update your subscription. Try again.");
+    }
+  }, [isLoggedIn, openArtistChannelId, openArtistPageId, openArtistSubscribed, showToast]);
+  const artistRadio = selectedArtist?.radio;
+  const startArtistRadio = useCallback(() => {
+    if (artistRadio) void startPageRadio(artistRadio.playlistId, artistRadio.videoId);
+  }, [artistRadio, startPageRadio]);
+  const openPlaylistRadioId = selectedPlaylist?.radioId;
+  const startPlaylistRadio = useCallback(() => {
+    if (openPlaylistRadioId) void startPageRadio(openPlaylistRadioId);
+  }, [openPlaylistRadioId, startPageRadio]);
+
   const goToAlbum = useCallback(
     async (track: SearchResult) => {
       try {
@@ -971,6 +1045,8 @@ function App() {
           onFindMissing={findMissingSong}
           importActions={importActions}
           onRemoveTracks={canRemoveFromPlaylist ? removeFromPlaylist : undefined}
+          onToggleSaved={openPlaylistSaveId && selectedPlaylist.saved !== undefined ? togglePlaylistSaved : undefined}
+          onStartRadio={openPlaylistRadioId ? startPlaylistRadio : undefined}
           footer={
             isMoodPlaylistId(selectedPlaylist.id) && moodSources.length > 0 ? (
               <section className="content-section mood-more-section">
@@ -993,6 +1069,8 @@ function App() {
           onSelectTrack={selectTrack}
           onPlayNext={playback.handlePlayNext}
           onAddToQueue={playback.handleAddToQueue}
+          onToggleSubscribed={toggleArtistSubscribed}
+          onStartRadio={startArtistRadio}
         />
       );
     }

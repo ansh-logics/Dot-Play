@@ -1,6 +1,6 @@
 //! Artist page browsing and parsing.
 
-use crate::models::ArtistPage;
+use crate::models::{ArtistPage, RadioRef};
 use crate::session::SessionState;
 use crate::ytmusic::parse::{parse_feed_item, upscale_thumbnail_url};
 use crate::ytmusic::{attach_youtube_auth, web_remix_context, with_ytm_headers, HTTP_CLIENT};
@@ -133,6 +133,25 @@ pub(crate) fn parse_artist_page(browse_id: &str, json: &serde_json::Value) -> Ar
         }
     });
 
+    let subscribe_button = header.and_then(|h| h.pointer("/subscriptionButton/subscribeButtonRenderer"));
+    let channel_id = subscribe_button
+        .and_then(|b| b.get("channelId"))
+        .and_then(|v| v.as_str())
+        .filter(|id| !id.is_empty())
+        .map(str::to_string);
+    let subscribed = channel_id
+        .as_ref()
+        .and_then(|_| subscribe_button.and_then(|b| b.get("subscribed")).and_then(|v| v.as_bool()));
+
+    let radio = header
+        .and_then(|h| h.pointer("/startRadioButton/buttonRenderer/navigationEndpoint/watchEndpoint"))
+        .and_then(|watch| {
+            Some(RadioRef {
+                video_id: watch.get("videoId")?.as_str()?.to_string(),
+                playlist_id: watch.get("playlistId")?.as_str()?.to_string(),
+            })
+        });
+
     // 2. Extract sections (songs shelf, albums carousel, singles carousel)
     let mut songs = Vec::new();
     let mut songs_playlist_id = None;
@@ -237,6 +256,9 @@ pub(crate) fn parse_artist_page(browse_id: &str, json: &serde_json::Value) -> Ar
         songs_playlist_id,
         albums,
         singles,
+        subscribed,
+        channel_id,
+        radio,
     }
 }
 
@@ -244,6 +266,38 @@ pub(crate) fn parse_artist_page(browse_id: &str, json: &serde_json::Value) -> Ar
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn reads_subscribe_and_radio_from_the_header() {
+        let page = json!({ "header": { "musicImmersiveHeaderRenderer": {
+            "title": { "runs": [{ "text": "Daft Punk" }] },
+            "subscriptionButton": { "subscribeButtonRenderer": {
+                "subscribed": true,
+                "channelId": "UC_channel",
+                "subscriberCountText": { "runs": [{ "text": "7.23M" }] },
+            } },
+            "startRadioButton": { "buttonRenderer": { "navigationEndpoint": { "watchEndpoint": {
+                "videoId": "gdfEIQ7QdLw",
+                "playlistId": "RDEMni3jl65KF37F9JYsJM8DGg",
+            } } } },
+        } } });
+        let artist = parse_artist_page("UCbrowse", &page);
+        assert_eq!(artist.subscribed, Some(true));
+        assert_eq!(artist.channel_id.as_deref(), Some("UC_channel"));
+        assert_eq!(
+            artist.radio,
+            Some(RadioRef { video_id: "gdfEIQ7QdLw".to_string(), playlist_id: "RDEMni3jl65KF37F9JYsJM8DGg".to_string() })
+        );
+    }
+
+    #[test]
+    fn a_header_without_those_buttons_offers_neither() {
+        let page = json!({ "header": { "musicImmersiveHeaderRenderer": { "title": { "runs": [{ "text": "Someone" }] } } } });
+        let artist = parse_artist_page("UCbrowse", &page);
+        assert_eq!(artist.subscribed, None);
+        assert_eq!(artist.channel_id, None);
+        assert_eq!(artist.radio, None);
+    }
 
     #[test]
     fn validates_browse_id() {
