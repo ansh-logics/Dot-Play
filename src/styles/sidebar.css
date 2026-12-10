@@ -163,8 +163,8 @@
   left: 0;
   right: 0;
   background: var(--glass-panel-sheen);
-  backdrop-filter: var(--glass-panel-blur);
   -webkit-backdrop-filter: var(--glass-panel-blur);
+  backdrop-filter: var(--glass-panel-blur);
   border: 1px solid var(--glass-panel-rim);
   border-radius: var(--radius-lg);
   padding: 14px;

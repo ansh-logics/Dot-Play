@@ -27,8 +27,8 @@
   width: 100%;
   max-width: 500px;
   background: var(--glass-panel-sheen);
-  backdrop-filter: var(--glass-panel-blur);
   -webkit-backdrop-filter: var(--glass-panel-blur);
+  backdrop-filter: var(--glass-panel-blur);
   border: 1px solid var(--glass-panel-rim);
   border-radius: var(--radius-xl);
   box-shadow: var(--glass-panel-shadow);
@@ -858,7 +858,7 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .settings-modal.nothing-modal-card { background: rgb(22, 22, 28); backdrop-filter: none; -webkit-backdrop-filter: none; }
-  .settings-modal .settings-row { background: rgb(32, 32, 38); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .settings-modal.nothing-modal-card { background: rgb(22, 22, 28); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .settings-modal .settings-row { background: rgb(32, 32, 38); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-reduced-motion: reduce) { .settings-pane { animation: none; } }

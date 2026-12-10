@@ -27,8 +27,8 @@
   /* Clear glass, the same as the song menu: a hard blur of what is behind, dimmed a little
      so the text stays readable, and a thin rim. No dark fill and no white sheet. */
   background: rgba(14, 14, 18, 0.22);
-  backdrop-filter: blur(44px) saturate(190%) brightness(0.8);
   -webkit-backdrop-filter: blur(44px) saturate(190%) brightness(0.8);
+  backdrop-filter: blur(44px) saturate(190%) brightness(0.8);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: var(--radius-md);
   box-shadow: none;
@@ -39,8 +39,8 @@
 /* The glass surface's own sheet is switched off; only its soft shadow is kept. */
 .liquid-glass-surface.variant-toast.nothing-toast-card::before {
   background: none;
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   border: none;
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.4);
 }
@@ -108,7 +108,7 @@ body:has(.np-root) .nothing-toast-container {
 @media (prefers-reduced-transparency: reduce) {
   .liquid-glass-surface.nothing-toast-card {
     background: rgb(28, 28, 34);
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

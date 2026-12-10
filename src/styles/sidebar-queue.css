@@ -135,8 +135,8 @@
     rgba(255, 255, 255, 0.01) 50%,
     rgba(14, 14, 18, 0.45) 100%
   ), rgba(16, 16, 20, 0.5);
-  backdrop-filter: blur(16px) saturate(170%);
   -webkit-backdrop-filter: blur(16px) saturate(170%);
+  backdrop-filter: blur(16px) saturate(170%);
   border: 1px solid rgba(255, 255, 255, 0.08);
   cursor: pointer;
   transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;

@@ -146,8 +146,8 @@
   background: rgba(255, 255, 255, 0.16);
   border-color: rgba(255, 255, 255, 0.22);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 14px rgba(0, 0, 0, 0.12);
-  backdrop-filter: blur(20px) saturate(150%);
   -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
 }
 
 /* Close sits top-left, opposite the top bar's buttons. */
@@ -468,8 +468,8 @@
   flex-direction: column;
   border-radius: var(--np-card-radius) var(--np-card-radius) 0 0;
   background-color: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(40px) saturate(160%);
   -webkit-backdrop-filter: blur(40px) saturate(160%);
+  backdrop-filter: blur(40px) saturate(160%);
   border: 1px solid var(--np-hairline);
   border-bottom: 0;
   box-shadow:
@@ -892,8 +892,8 @@
   border-radius: 14px;
   background: transparent;
   box-shadow: none;
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   transition: background 0.18s ease;
 }
 
@@ -1092,8 +1092,8 @@
 /* Nothing wants a solid surface rather than tinted glass. */
 .np-root[data-skin="nothing"] .np-card {
   background-color: rgba(8, 8, 10, 0.94);
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   border-color: rgba(255, 255, 255, 0.12);
   box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5);
   --np-card-radius: 28px;
@@ -1149,8 +1149,8 @@
   color: #000;
   border-color: #fff;
   box-shadow: none;
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* Lyrics stay in Inter; the active line gets the red dot and a crisp, digital sweep edge. */
