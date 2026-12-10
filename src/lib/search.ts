@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core"
 import { withoutBlocked } from "./blockedArtists"
+import { coverOrFirstSong, firstSongCover, isMissingCover, rememberCover, rememberedCover } from "./playlistCovers"
 
 /** An artist credited on a track, album or playlist; browseId opens their channel page. */
 export interface ArtistRef {
@@ -294,11 +295,54 @@ export async function getPlaylistDetails(
   playlistId: string,
 ): Promise<PlaylistDetails> {
   if (isTauriEnvironment() && playlistId) {
-    return await invoke<PlaylistDetails>("get_playlist_details", {
+    return withFirstSongCover(
+      await invoke<PlaylistDetails>("get_playlist_details", {
+        playlistId,
+      }),
       playlistId,
-    })
+    )
   }
   throw new Error("Tauri environment not available")
+}
+
+/**
+ * A playlist without a cover of its own takes its first song's artwork. The cover is
+ * remembered under the id it was asked for as well as its own, which can differ ("VL…").
+ */
+export function withFirstSongCover(details: PlaylistDetails, askedId?: string): PlaylistDetails {
+  if (!isMissingCover(details.thumbnailUrl)) return details
+  const cover = firstSongCover(details.tracks ?? [])
+  if (!cover) return details
+  rememberCover(details.id, cover)
+  if (askedId) rememberCover(askedId, cover)
+  return { ...details, thumbnailUrl: cover }
+}
+
+/** How many coverless playlists are looked up for their first song in one Library load. */
+const MAX_COVER_LOOKUPS = 8
+
+/**
+ * Library shelves with first-song covers on the playlists that have none. One not opened
+ * before is looked up (a few at a time); a lookup that fails leaves that card as it was.
+ */
+async function withFirstSongCovers(feed: HomeFeedResponse): Promise<HomeFeedResponse> {
+  const coverless = feed.sections
+    .flatMap((section) => section.items)
+    .filter((item) => item.playlistId && item.itemType !== "artist" && isMissingCover(item.thumbnailUrl))
+  if (coverless.length === 0) return feed
+  const unknown = coverless.filter((item) => !rememberedCover(item.playlistId)).slice(0, MAX_COVER_LOOKUPS)
+  await Promise.allSettled(unknown.map((item) => getPlaylistDetails(item.playlistId!)))
+  return {
+    ...feed,
+    sections: feed.sections.map((section) => ({
+      ...section,
+      items: section.items.map((item) => {
+        if (!item.playlistId || !isMissingCover(item.thumbnailUrl)) return item
+        const cover = coverOrFirstSong(item.playlistId, item.thumbnailUrl)
+        return cover ? { ...item, thumbnailUrl: cover } : item
+      }),
+    })),
+  }
 }
 
 export async function getPlaylistContinuation(continuation: string): Promise<PlaylistPage> {
@@ -390,7 +434,7 @@ export async function getHistory(): Promise<HomeFeedResponse> {
 /** Rejects when YouTube can't be reached, so callers keep the playlists already shown. */
 export async function getLibraryPlaylists(): Promise<HomeFeedResponse> {
   if (isTauriEnvironment()) {
-    return await invoke<HomeFeedResponse>("get_library_playlists")
+    return withFirstSongCovers(await invoke<HomeFeedResponse>("get_library_playlists"))
   }
   return { sections: [] }
 }

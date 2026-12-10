@@ -15,12 +15,15 @@ import {
   ListX,
   Ban,
   Info,
+  Pin,
+  PinOff,
 } from "lucide-react";
 import type { SearchResult } from "../lib/search";
 import { ArtworkImage } from "./ArtworkImage";
 import { LiquidGlassSurface } from "./ui/LiquidGlassSurface";
 import { useLikeStatus } from "../lib/likes";
 import { shareUrl } from "../lib/shareLink";
+import { isPinned, pinPlaylist, unpinPlaylist, usePinnedPlaylists } from "../lib/pinnedPlaylists";
 import { artistToBlock, isArtistBlocked, useBlockedArtists, type BlockedArtist } from "../lib/blockedArtists";
 import { ArtistNavigationContext } from "./ArtistLinks";
 
@@ -140,6 +143,7 @@ export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
   const liked = likeStatus === "LIKE";
   const disliked = likeStatus === "DISLIKE";
   const blockedArtists = useBlockedArtists();
+  const pinnedPlaylists = usePinnedPlaylists();
 
   if (!target) return null;
 
@@ -150,6 +154,7 @@ export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
   // A song has an album to go to; an album, playlist or artist card is already a page.
   const isSong = hasPlayableTrack && !isPlaylistType && track.itemType !== "artist";
   const canCopyLink = shareUrl(track) !== null;
+  const pinned = isPlaylistType && isPinned(track.playlistId, pinnedPlaylists);
   const blockable = isSong ? artistToBlock(track) : null;
   const artistIsBlocked = blockable !== null && isArtistBlocked(blockable, blockedArtists);
   const artistRefs = (track.artists ?? []).filter(
@@ -368,6 +373,23 @@ export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
               <span>Save to Playlist…</span>
             </button>
           </>
+        )}
+
+        {/* Pin to Sidebar (playlists and albums) */}
+        {isPlaylistType && track.playlistId && (
+          <button
+            type="button"
+            className="music-context-item"
+            role="menuitem"
+            onClick={() => {
+              onClose();
+              if (pinned) unpinPlaylist(track.playlistId!);
+              else pinPlaylist(track);
+            }}
+          >
+            {pinned ? <PinOff size={14} className="music-context-icon" /> : <Pin size={14} className="music-context-icon" />}
+            <span>{pinned ? "Unpin from Sidebar" : "Pin to Sidebar"}</span>
+          </button>
         )}
 
         {/* Don't play this artist: keeps them out of radio, autoplay and Home */}

@@ -1349,6 +1349,9 @@ function App() {
             onNavigate={handleNavigate}
             onOpenSupport={openSupport}
             onOpenSettings={openSettings}
+            openPlaylistId={selectedPlaylist?.id}
+            onOpenPinned={openCollection}
+            onPinnedContextMenu={handleContextMenu}
           />
           <ListenTogetherStatus room={listenTogether} onOpen={() => handleNavigate("together")} />
 

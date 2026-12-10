@@ -330,3 +330,25 @@
 .nothing-status-dot.offline {
   background: var(--text-tertiary);
 }
+
+/* ---- Pinned playlists and albums ---- */
+.sidebar-pin {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+.sidebar-pin-art {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  object-fit: cover;
+  flex: none;
+}
+
+.sidebar-pin .nav-item-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
