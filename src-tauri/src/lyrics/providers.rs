@@ -8,12 +8,16 @@ use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
 use tokio::sync::watch;
 
+/// How long one lyrics request may take: 3.2 s, or 12 s on Windows, where the services
+/// answer slowly.
+const REQUEST_TIMEOUT: Duration = Duration::from_millis(if cfg!(windows) { 12_000 } else { 3200 });
+
 /// Shared client for every lyrics provider request, so connections and TLS sessions are
-/// reused. Each request gives up after 12 s; a lookup's own deadline usually ends it sooner.
+/// reused.
 static LYRICS_CLIENT: LazyLock<Result<reqwest::Client, String>> = LazyLock::new(|| {
     let builder = reqwest::Client::builder()
         .user_agent(concat!("DotMusic/", env!("CARGO_PKG_VERSION"), " (https://github.com/dot-music)"))
-        .timeout(Duration::from_secs(12));
+        .timeout(REQUEST_TIMEOUT);
     // On Windows only YouTube Music answered through the system TLS; rustls behaves the same
     // on every system.
     #[cfg(windows)]
@@ -37,9 +41,10 @@ pub(crate) const PROVIDERS: [&str; 8] = [
 /// The whole lookup ends after this; whatever the best answer is by then is used.
 const LOOKUP_DEADLINE: Duration = Duration::from_secs(6);
 
-/// The listener asked for this themselves (opened the sources list, or chose one source), so
-/// a slow provider gets longer before it counts as having nothing.
-const PICKED_DEADLINE: Duration = Duration::from_secs(15);
+/// On Windows, where the services answer slowly: the listener asked for this themselves
+/// (opened the sources list, or chose one source), so a slow provider gets longer before it
+/// counts as having nothing. Everywhere else it is the same as [`LOOKUP_DEADLINE`].
+const PICKED_DEADLINE: Duration = if cfg!(windows) { Duration::from_secs(15) } else { LOOKUP_DEADLINE };
 
 /// One provider in the order means the listener chose that source.
 fn lookup_deadline(order: &[String]) -> Duration {
@@ -774,7 +779,7 @@ mod deadline_tests {
         assert_eq!(lookup_deadline(&["LRCLIB".to_string()]), PICKED_DEADLINE);
         assert_eq!(lookup_deadline(&[]), LOOKUP_DEADLINE);
         assert_eq!(lookup_deadline(&["LRCLIB".to_string(), "Unison".to_string()]), LOOKUP_DEADLINE);
-        assert!(PICKED_DEADLINE > LOOKUP_DEADLINE);
+        assert_eq!(PICKED_DEADLINE > LOOKUP_DEADLINE, cfg!(windows));
     }
 }
 
