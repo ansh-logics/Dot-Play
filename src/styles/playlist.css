@@ -274,15 +274,16 @@
 
 /* ---------- Slim bar once the banner has scrolled away ---------- */
 
-/* Fixed over the scroll area's content edge (below the floating top bar);
-   PlaylistView measures where the scroll area is. */
+/* Fixed at the top of the scroll area, on the same line as the search bar: the top bar
+   floats above it (higher z-index), so the search box sits in the middle with Back, cover
+   and title to its left and Play to its right. PlaylistView measures where the scroll area is. */
 .album-sticky-bar {
   position: fixed;
-  top: calc(var(--bar-top, 0px) + var(--topbar-height));
+  top: var(--bar-top, 0px);
   left: var(--bar-left, 0);
   width: var(--bar-width, 100%);
   z-index: 30;
-  height: 56px;
+  height: var(--topbar-height);
   padding: 0 28px;
   display: flex;
   align-items: center;
@@ -309,8 +310,12 @@
 
 .album-sticky-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
+/* Stops short of the search box in the middle (500px wide): half the bar, less half the
+   box, the bar's padding and the Back button and cover before the title. */
 .album-sticky-title {
-  flex: 1;
+  flex: 0 1 auto;
+  max-width: calc(50% - 250px - 16px - 28px - 88px);
+  margin-right: auto;
   min-width: 0;
   font-size: var(--fs-base);
   font-weight: 600;
