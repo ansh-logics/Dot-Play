@@ -632,6 +632,12 @@ export async function getRelatedRecommendations(
   return []
 }
 
+/** The album a song is on (its browse id, to open as a page), or null when it has none. */
+export async function getSongAlbumId(videoId: string): Promise<string | null> {
+  if (!isTauriEnvironment() || !videoId) return null
+  return (await invoke<string | null>("get_song_album", { videoId })) ?? null
+}
+
 /** Songs autoplay suggested recently, so a skipped suggestion isn't pushed again soon. */
 const RECENTLY_RECOMMENDED_MAX = 200
 const recentlyRecommended: string[] = []

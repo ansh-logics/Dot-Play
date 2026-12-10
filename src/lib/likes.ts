@@ -56,12 +56,11 @@ export function useLikeStatus(videoId: string | undefined, enabled: boolean): Li
   return enabled ? status : undefined
 }
 
-/** Likes or unlikes a song. Rejects (after putting the old state back) when YouTube Music refuses. */
-export async function setLiked(videoId: string, liked: boolean): Promise<void> {
+/** Sets a song's rating. Rejects (after putting the old state back) when YouTube Music refuses. */
+async function rate(videoId: string, next: LikeStatus): Promise<void> {
   const previous = statuses.get(videoId)
   const version = (versions.get(videoId) ?? 0) + 1
   versions.set(videoId, version)
-  const next: LikeStatus = liked ? "LIKE" : "INDIFFERENT"
   set(videoId, next)
   try {
     await invoke("rate_song", { videoId, rating: next })
@@ -77,7 +76,17 @@ export async function setLiked(videoId: string, liked: boolean): Promise<void> {
   }
 }
 
+/** Likes or unlikes a song. Rejects (after putting the old state back) when YouTube Music refuses. */
+export const setLiked = (videoId: string, liked: boolean): Promise<void> =>
+  rate(videoId, liked ? "LIKE" : "INDIFFERENT")
+
+/** Dislikes a song or takes the dislike back. A disliked song is no longer liked. */
+export const setDisliked = (videoId: string, disliked: boolean): Promise<void> =>
+  rate(videoId, disliked ? "DISLIKE" : "INDIFFERENT")
+
 export const isLiked = (videoId: string) => statuses.get(videoId) === "LIKE"
+
+export const isDisliked = (videoId: string) => statuses.get(videoId) === "DISLIKE"
 
 /** Every song known to be liked so far (songs are looked up as they are shown). */
 export const likedIds = (): string[] => [...statuses].filter(([, status]) => status === "LIKE").map(([id]) => id)

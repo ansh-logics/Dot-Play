@@ -30,7 +30,8 @@ import { ListenTogetherView } from "./views/ListenTogetherView";
 import type { CardClickHandler, CardContextMenuHandler, NavTab } from "./views/types";
 import { ArrowLeft } from "lucide-react";
 import { WithCurrentTime } from "./lib/playbackClock";
-import { fetchArtist, getPlaylistDetails, loadRemainingPlaylistPages, type ArtistPage, type PlaylistDetails, type PlaylistTrack, type SearchResult } from "./lib/search";
+import { fetchArtist, getPlaylistDetails, getRelatedRecommendations, getSongAlbumId, loadRemainingPlaylistPages, type ArtistPage, type PlaylistDetails, type PlaylistTrack, type SearchResult } from "./lib/search";
+import { shareUrl } from "./lib/shareLink";
 import {
   deleteLocalPlaylist,
   getLocalPlaylist,
@@ -48,7 +49,7 @@ import { SectionHeader } from "./components/SectionHeader";
 import { loadFeedbackPrefs, saveFeedbackPrefs, type FeedbackPrefs } from "./lib/feedback";
 import { HISTORY_REFRESH_MS } from "./lib/listeningHistory";
 import { useAccountData } from "./lib/useAccountData";
-import { clearLikes, isLiked, setLiked } from "./lib/likes";
+import { clearLikes, isDisliked, isLiked, setDisliked, setLiked } from "./lib/likes";
 import { SaveToPlaylistModal } from "./components/modals/SaveToPlaylistModal";
 import { NewPlaylistModal } from "./components/modals/NewPlaylistModal";
 import { RemotePairModal } from "./components/modals/RemotePairModal";
@@ -196,6 +197,37 @@ function App() {
       }
     },
     [isLoggedIn, showToast],
+  );
+
+  const toggleDislike = useCallback(
+    async (track: SearchResult) => {
+      if (!isLoggedIn) {
+        showToast("Sign in to dislike songs.");
+        return;
+      }
+      const disliked = !isDisliked(track.videoId);
+      try {
+        await setDisliked(track.videoId, disliked);
+        showToast(disliked ? "Marked as disliked" : "Dislike removed");
+      } catch {
+        showToast("Couldn't update your rating. Try again.");
+      }
+    },
+    [isLoggedIn, showToast],
+  );
+
+  const copyLink = useCallback(
+    async (item: SearchResult) => {
+      const url = shareUrl(item);
+      if (!url) return;
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast("Link copied");
+      } catch {
+        showToast("Couldn't copy the link.");
+      }
+    },
+    [showToast],
   );
 
   // The songs of whichever detail page is open, so "next" walks through them in order.
@@ -540,6 +572,42 @@ function App() {
       if (contextVideoId) removeUpcomingTrack(index, contextVideoId);
     },
     [contextVideoId, removeUpcomingTrack],
+  );
+
+  // Start Radio: the song, then songs like it. A song that is already playing keeps
+  // playing; only what comes after it changes.
+  const { handleClearUpcoming, handleAppendTracksToQueue } = playback;
+  const playingVideoId = playback.currentTrack?.videoId;
+  const startRadio = useCallback(
+    async (track: SearchResult) => {
+      if (!track.videoId) return;
+      const radio = await getRelatedRecommendations(track.videoId, 20);
+      if (radio.length === 0) {
+        showToast("Couldn't start a radio for this song.");
+        return;
+      }
+      if (track.videoId === playingVideoId) {
+        handleClearUpcoming();
+        handleAppendTracksToQueue(radio);
+      } else {
+        selectTrack(track, [track, ...radio]);
+      }
+      showToast("Radio started");
+    },
+    [handleAppendTracksToQueue, handleClearUpcoming, playingVideoId, selectTrack, showToast],
+  );
+
+  const goToAlbum = useCallback(
+    async (track: SearchResult) => {
+      try {
+        const albumId = await getSongAlbumId(track.videoId);
+        if (albumId) void openPlaylist(albumId);
+        else showToast("This song isn't on an album.");
+      } catch {
+        showToast("Couldn't open the album. Try again.");
+      }
+    },
+    [openPlaylist, showToast],
   );
 
   // Navigation
@@ -1121,6 +1189,10 @@ function App() {
         canLike={isLoggedIn}
         onToggleLike={(track) => void toggleLike(track)}
         onSaveToPlaylist={openSaveToPlaylist}
+        onToggleDislike={(track) => void toggleDislike(track)}
+        onStartRadio={(track) => void startRadio(track)}
+        onGoToAlbum={(track) => void goToAlbum(track)}
+        onCopyLink={(item) => void copyLink(item)}
       />
 
       {saveTarget && (

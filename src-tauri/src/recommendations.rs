@@ -1,4 +1,5 @@
-//! Autoplay recommendations from the seed song's YouTube Music radio.
+//! Autoplay recommendations from the seed song's YouTube Music radio, and the album a
+//! song is on (read from the same `next` page).
 
 use crate::lyrics::matching::{clean_query_artist, clean_query_title};
 use crate::models::SearchResult;
@@ -178,4 +179,107 @@ pub(crate) async fn get_related_recommendations(
     }
 
     Ok(picks)
+}
+
+/// The album `video_id` is on, from the byline of its own row on its `next` page
+/// ("Daft Punk • Random Access Memories • 2013"). A music video has no album run.
+fn album_id_in_next(json: &serde_json::Value, video_id: &str) -> Option<String> {
+    json.pointer(RADIO_PANEL)?
+        .get("contents")?
+        .as_array()?
+        .iter()
+        .filter_map(|item| item.get("playlistPanelVideoRenderer"))
+        .find(|row| row.get("videoId").and_then(|v| v.as_str()) == Some(video_id))?
+        .pointer("/longBylineText/runs")?
+        .as_array()?
+        .iter()
+        .find_map(|run| {
+            let browse = run.pointer("/navigationEndpoint/browseEndpoint")?;
+            let page_type = browse
+                .pointer("/browseEndpointContextSupportedConfigs/browseEndpointContextMusicConfig/pageType")?
+                .as_str()?;
+            if page_type != "MUSIC_PAGE_TYPE_ALBUM" {
+                return None;
+            }
+            browse.get("browseId")?.as_str().map(str::to_string)
+        })
+}
+
+/// The browse id of the album a song is on, to open as a page. None when the song has no
+/// album (a music video, a user upload).
+#[tauri::command]
+pub(crate) async fn get_song_album(
+    state: State<'_, SessionState>,
+    video_id: String,
+) -> Result<Option<String>, String> {
+    let clean_id = video_id.trim();
+    if clean_id.is_empty() {
+        return Ok(None);
+    }
+    let cookies = state.cookies.lock().unwrap().clone();
+    let body = serde_json::json!({ "context": web_remix_context(), "videoId": clean_id });
+    let json = post_watch_next(&HTTP_CLIENT, &cookies, &body)
+        .await
+        .ok_or("Couldn't look up this song's album")?;
+    Ok(album_id_in_next(&json, clean_id))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn browse_run(text: &str, id: &str, page_type: &str) -> serde_json::Value {
+        json!({ "text": text, "navigationEndpoint": { "browseEndpoint": {
+            "browseId": id,
+            "browseEndpointContextSupportedConfigs": {
+                "browseEndpointContextMusicConfig": { "pageType": page_type }
+            }
+        } } })
+    }
+
+    fn next_page(rows: Vec<serde_json::Value>) -> serde_json::Value {
+        json!({ "contents": { "singleColumnMusicWatchNextResultsRenderer": { "tabbedRenderer": {
+            "watchNextTabbedResultsRenderer": { "tabs": [{ "tabRenderer": { "content": {
+                "musicQueueRenderer": { "content": { "playlistPanelRenderer": { "contents": rows } } }
+            } } }] }
+        } } } })
+    }
+
+    fn row(video_id: &str, byline: serde_json::Value) -> serde_json::Value {
+        json!({ "playlistPanelVideoRenderer": { "videoId": video_id, "longBylineText": { "runs": byline } } })
+    }
+
+    #[test]
+    fn finds_the_album_in_the_songs_own_row() {
+        let page = next_page(vec![
+            json!({ "automixPreviewVideoRenderer": {} }),
+            row("other", json!([browse_run("Other Album", "MPREb_other", "MUSIC_PAGE_TYPE_ALBUM")])),
+            row("song1", json!([
+                browse_run("Daft Punk", "UCdaft", "MUSIC_PAGE_TYPE_ARTIST"),
+                { "text": " • " },
+                browse_run("Random Access Memories", "MPREb_ram", "MUSIC_PAGE_TYPE_ALBUM"),
+                { "text": " • " },
+                { "text": "2013" },
+            ])),
+        ]);
+        assert_eq!(album_id_in_next(&page, "song1").as_deref(), Some("MPREb_ram"));
+    }
+
+    #[test]
+    fn a_music_video_has_no_album() {
+        let page = next_page(vec![row("video1", json!([
+            browse_run("Daft Punk", "UCdaft", "MUSIC_PAGE_TYPE_ARTIST"),
+            { "text": " • " },
+            { "text": "143M views" },
+        ]))]);
+        assert_eq!(album_id_in_next(&page, "video1"), None);
+    }
+
+    #[test]
+    fn a_missing_row_or_an_unexpected_page_gives_none() {
+        let page = next_page(vec![row("other", json!([browse_run("An Album", "MPREb_x", "MUSIC_PAGE_TYPE_ALBUM")]))]);
+        assert_eq!(album_id_in_next(&page, "song1"), None);
+        assert_eq!(album_id_in_next(&json!({ "contents": {} }), "song1"), None);
+    }
 }
