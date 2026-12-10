@@ -348,11 +348,14 @@ function App() {
   // System-wide playback keys, if the listener turned them on, are taken again at launch.
   useEffect(() => applyGlobalShortcuts(), []);
 
-  // Home feed: the first shelf with at least 3 items feeds the Top Picks carousel and
-  // is left out of the shelf list so it isn't shown twice.
+  // Home feed: one shelf feeds the Top Picks carousel and is left out of the shelf list so
+  // it isn't shown twice. A shelf near the top that fills the carousel (6 or more) is
+  // preferred; YouTube Music sometimes leads with a short one, which leaves it looking empty.
   const { homeSections, historySections } = account;
   const topPicksShelfIndex = useMemo(() => {
     if (homeSections.length === 0) return -1;
+    const full = homeSections.slice(0, 4).findIndex((s) => s.items.length >= 6);
+    if (full !== -1) return full;
     const idx = homeSections.findIndex((s) => s.items.length >= 3);
     return idx === -1 ? 0 : idx;
   }, [homeSections]);
@@ -1448,7 +1451,9 @@ function App() {
               )}
             </WithCurrentTime>
           )}
+        </aside>
 
+        <div className="app-main-area">
           <AccountCard
             profile={account.userProfile}
             isLoggedIn={isLoggedIn}
@@ -1460,9 +1465,6 @@ function App() {
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}
           />
-        </aside>
-
-        <div className="app-main-area">
           <SearchBar
             ref={searchInputRef}
             query={searchQuery}

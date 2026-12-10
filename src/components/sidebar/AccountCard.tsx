@@ -15,7 +15,7 @@ interface AccountCardProps {
   onSignOut: () => void;
 }
 
-/** Account card at the foot of the sidebar, with its popover menu. */
+/** The account: a round picture in the page's top-right corner, with its popover menu. */
 export const AccountCard = memo(function AccountCard({
   profile,
   isLoggedIn,
@@ -159,6 +159,7 @@ export const AccountCard = memo(function AccountCard({
         role="button"
         tabIndex={0}
         aria-label="Account details"
+        title={isLoggingIn ? "Connecting…" : authSyncError ? "Sync incomplete. Click to retry" : isLoggedIn ? profile?.name || "Account" : "Sign in"}
       >
         <div className="account-avatar-wrapper">
           {profile?.avatarUrl ? (

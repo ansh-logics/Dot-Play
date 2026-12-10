@@ -170,9 +170,11 @@
 }
 
 .music-app-layout.is-artwork-theme .app-main-area {
-  background: transparent;
+  background: rgba(255, 255, 255, 0.025);
 }
 
 .music-app-layout.is-artwork-theme .app-sidebar {
-  background: color-mix(in srgb, var(--bg-sidebar) 72%, transparent);
+  /* No blur of its own: the backdrop is already soft, and glass inside a blurred panel
+     would only see the panel (Chromium), not the page. */
+  background: color-mix(in srgb, var(--bg-sidebar) 58%, transparent);
 }
