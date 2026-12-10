@@ -36,6 +36,7 @@ fn main() {
         "set_artist_subscribed",
         "edit_playlist",
         "delete_playlist",
+        "move_playlist_song",
         "get_mood_mix",
         "get_for_you_mix",
         "get_player_server_url",

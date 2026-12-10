@@ -341,6 +341,11 @@ pub(crate) fn parse_track(item: &serde_json::Value, fallback_thumb: &str) -> Opt
         artists,
         duration: duration.to_string(),
         thumbnail_url: upscale_thumbnail_url(track_thumb),
+        set_video_id: r
+            .pointer("/playlistItemData/playlistSetVideoId")
+            .and_then(|v| v.as_str())
+            .filter(|id| !id.is_empty())
+            .map(str::to_string),
     })
 }
 
@@ -477,6 +482,14 @@ mod tests {
         assert_eq!(actions.save_id, None);
         assert_eq!(actions.radio_id.as_deref(), Some("RDAMPLPLmine"));
         assert_eq!(header_actions(None, "VLPLmine"), HeaderActions::default());
+    }
+
+    #[test]
+    fn a_playlist_row_carries_its_own_id() {
+        let mut item = row("a");
+        assert_eq!(parse_track(&item, "").unwrap().set_video_id, None);
+        item["musicResponsiveListItemRenderer"]["playlistItemData"]["playlistSetVideoId"] = json!("56B44F6D10557CC6");
+        assert_eq!(parse_track(&item, "").unwrap().set_video_id.as_deref(), Some("56B44F6D10557CC6"));
     }
 
     #[test]

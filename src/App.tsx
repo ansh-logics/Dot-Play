@@ -43,7 +43,7 @@ import {
   toPlaylistDetails,
   type LocalPlaylist,
 } from "./lib/imports";
-import { createPlaylist, deletePlaylist, getPlaylistsForSong, setArtistSubscribed, setPlaylistSaved, setSongInPlaylist, type PlaylistChanges } from "./lib/playlists";
+import { createPlaylist, deletePlaylist, movePlaylistSong, getPlaylistsForSong, setArtistSubscribed, setPlaylistSaved, setSongInPlaylist, type PlaylistChanges } from "./lib/playlists";
 import { EditPlaylistModal } from "./components/modals/EditPlaylistModal";
 import { ownsPlaylist, playlistEditKind, withoutLocalSong } from "./lib/playlistEdit";
 import { cacheTracks } from "./lib/trackCache";
@@ -60,6 +60,7 @@ import { RemotePairModal } from "./components/modals/RemotePairModal";
 import { answerPairRequest, type PairRequest } from "./lib/remote";
 import { useKeyboardShortcuts } from "./lib/useKeyboardShortcuts";
 import { announceSong } from "./lib/songNotifications";
+import { isRealMove, moveItem } from "./lib/reorder";
 import { EMPTY_HISTORY, stepBack, stepForward, visit, type Page, type PageHistory } from "./lib/pageHistory";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -656,6 +657,47 @@ function App() {
     [openLocal, openPlaylistId, showToast],
   );
 
+  // Drag to reorder. The page shows the new order at once; an imported playlist is saved
+  // on this Mac, a YouTube Music one is moved there and put back here if that fails.
+  const openPlaylistTracks = selectedPlaylist?.tracks;
+  const moveInPlaylist = useCallback(
+    async (from: number, to: number) => {
+      const playlistId = openPlaylistId;
+      const tracks = openPlaylistTracks;
+      if (!playlistId || !tracks || !isRealMove(tracks.length, from, to)) return;
+      const showTracks = (next: PlaylistTrack[]) =>
+        setSelectedPlaylist((current) => (current && current.id === playlistId ? { ...current, tracks: next } : current));
+      if (openLocal && openLocal.id === playlistId) {
+        // Shown at once, so the row stays where it was dropped while the playlist saves.
+        showTracks(moveItem(tracks, from, to));
+        try {
+          const saved = await saveLocalPlaylist({ ...openLocal, tracks: moveItem(openLocal.tracks, from, to) });
+          setOpenLocal(saved);
+          setLocalPlaylists((list) => list.map((p) => (p.id === saved.id ? saved : p)));
+          setSelectedPlaylist((current) => (current && current.id === playlistId ? toPlaylistDetails(saved) : current));
+        } catch {
+          showTracks(tracks);
+          showToast("Couldn't save the new order. Try again.");
+        }
+        return;
+      }
+      const moved = tracks[from].setVideoId;
+      const before = to < tracks.length ? tracks[to].setVideoId : undefined;
+      if (!moved || (to < tracks.length && !before)) {
+        showToast("This song can't be moved.");
+        return;
+      }
+      showTracks(moveItem(tracks, from, to));
+      try {
+        await movePlaylistSong(playlistId, moved, before);
+      } catch {
+        showTracks(tracks);
+        showToast("Couldn't move the song. Try again.");
+      }
+    },
+    [openLocal, openPlaylistId, openPlaylistTracks, showToast],
+  );
+
   // Start Radio: the song, then songs like it. A song that is already playing keeps
   // playing; only what comes after it changes.
   const { handleClearUpcoming, handleAppendTracksToQueue } = playback;
@@ -1110,6 +1152,7 @@ function App() {
           onStartRadio={openPlaylistRadioId ? startPlaylistRadio : undefined}
           onEdit={ownsOpenPlaylist ? () => setShowEditPlaylist(true) : undefined}
           onDelete={ownsOpenPlaylist ? deleteOpenPlaylist : undefined}
+          onMoveTrack={canRemoveFromPlaylist ? moveInPlaylist : undefined}
           footer={
             isMoodPlaylistId(selectedPlaylist.id) && moodSources.length > 0 ? (
               <section className="content-section mood-more-section">

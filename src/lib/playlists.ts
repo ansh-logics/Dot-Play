@@ -49,3 +49,10 @@ export const editPlaylist = (playlistId: string, changes: PlaylistChanges) =>
 
 /** Deletes one of the user's playlists for good. */
 export const deletePlaylist = (playlistId: string) => invoke<void>("delete_playlist", { playlistId })
+
+/**
+ * Moves a song within one of the user's playlists: the row `setVideoId` lands above the
+ * row `before`, or at the end when `before` is left out.
+ */
+export const movePlaylistSong = (playlistId: string, setVideoId: string, before?: string) =>
+  invoke<void>("move_playlist_song", { playlistId, setVideoId, before: before ?? null })

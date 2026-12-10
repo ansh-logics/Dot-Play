@@ -34,6 +34,8 @@ export interface PlaylistTrack {
   thumbnailUrl: string
   /** An imported song that wasn't found on YouTube Music (its videoId is empty). */
   missing?: boolean
+  /** This row's own id within its playlist; moving a song on YouTube Music needs it. */
+  setVideoId?: string
 }
 
 export interface PlaylistDetails {

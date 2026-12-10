@@ -383,6 +383,39 @@
   color: #fff;
 }
 
+/* Drag to reorder: on a playlist the listener can edit, hovering a row swaps its number
+   for a grip; a line shows where the dragged row will land. */
+.track-row-grip { display: none; align-items: center; justify-content: center; color: var(--text-secondary); cursor: grab; touch-action: none; }
+.tracklist-row.can-reorder:hover .col-num-value,
+.tracklist-row.is-dragged .col-num-value { display: none; }
+.tracklist-row.can-reorder:hover .track-row-grip,
+.tracklist-row.is-dragged .track-row-grip { display: inline-flex; }
+.tracklist-rows.is-dragging { cursor: grabbing; user-select: none; }
+.tracklist-rows.is-dragging .track-row-grip { cursor: grabbing; }
+/* Rows the lifted one passes slide aside, with a soft settle. */
+.tracklist-rows.is-dragging .tracklist-row { transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* The lifted row: slightly larger, on a raised card, glued to the pointer (no easing on its travel). */
+.tracklist-rows.is-dragging .tracklist-row.is-dragged {
+  position: relative;
+  z-index: 5;
+  scale: 1.02;
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  transition: scale 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+/* Let go: it glides into its gap and sets down. */
+.tracklist-rows.is-dragging .tracklist-row.is-dragged.is-settling {
+  scale: 1;
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+  transition: transform 0.19s cubic-bezier(0.2, 0.8, 0.2, 1), scale 0.19s ease, box-shadow 0.19s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tracklist-rows.is-dragging .tracklist-row { transition: none; }
+}
+
 .col-num {
   font-family: var(--font-body);
   font-size: var(--fs-md);

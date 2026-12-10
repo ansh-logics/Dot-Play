@@ -1,6 +1,7 @@
 import { activateOnKey } from "../lib/a11y";
-import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Bookmark, BookmarkCheck, Pencil, ChevronLeft, CornerDownRight, ListEnd, ListX, Play, Radio, Search, Shuffle, Trash2, Upload, X } from "lucide-react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { gapAt, isRealMove } from "../lib/reorder";
+import { Bookmark, BookmarkCheck, GripVertical, Pencil, ChevronLeft, CornerDownRight, ListEnd, ListX, Play, Radio, Search, Shuffle, Trash2, Upload, X } from "lucide-react";
 import { ArtworkImage } from "../components/ArtworkImage";
 import { ArtistLinks } from "../components/ArtistLinks";
 import { cleanDisplayTitle } from "../lib/displayText";
@@ -10,6 +11,9 @@ import type { PlaylistDetails, PlaylistTrack, SearchResult } from "../lib/search
 import { NO_SELECTION, clickSelection, selectedItems, type RowSelection } from "../lib/selection";
 import { useArtworkPalette } from "../lib/useArtworkPalette";
 import type { CardContextMenuHandler } from "./types";
+
+/** How long a dropped row takes to glide into its place; matches the CSS. */
+const DROP_SETTLE_MS = 190;
 
 interface PlaylistViewProps {
   playlist: PlaylistDetails;
@@ -36,6 +40,8 @@ interface PlaylistViewProps {
   onEdit?: () => void;
   /** Deletes the listener's own YouTube Music playlist, after a second click. */
   onDelete?: () => void;
+  /** Moves the row at `from` into the gap `to` (0 = top, the row count = end). Present only when the listener can reorder this playlist. */
+  onMoveTrack?: (from: number, to: number) => void;
 }
 
 const ALBUM_KINDS = ["Album", "Single", "EP"];
@@ -86,6 +92,7 @@ export const PlaylistView = memo(function PlaylistView({
   onStartRadio,
   onEdit,
   onDelete,
+  onMoveTrack,
 }: PlaylistViewProps) {
   const { tracks: allTracks } = playlist;
   // Imported songs that weren't found stay listed but never play.
@@ -192,6 +199,84 @@ export const PlaylistView = memo(function PlaylistView({
       return { scope: selectionScope, value: typeof next === "function" ? next(current) : next };
     });
   const selecting = selection.selected.size > 0;
+
+  // Drag a row by its grip to a new place, the way lists move on a phone: the row lifts and
+  // follows the pointer, the rows it passes slide out of its way, and it settles where it lands.
+  const rowsRef = useRef<HTMLDivElement>(null);
+  /** Where the pointer, the list and its rows were when the drag began. */
+  const dragStartRef = useRef<{ y: number; listTop: number; rows: Array<{ top: number; bottom: number }> } | null>(null);
+  const settleTimerRef = useRef<number | null>(null);
+  const [drag, setDrag] = useState<{
+    from: number;
+    /** The gap the lifted row is over. */
+    over: number;
+    /** How far the lifted row has moved from where it started, in px. */
+    dy: number;
+    /** One row's share of the list's height, the distance a passed row slides. */
+    rowHeight: number;
+    /** Let go: the row is gliding into its place. */
+    settling: boolean;
+  } | null>(null);
+  useEffect(
+    () => () => {
+      if (settleTimerRef.current) window.clearTimeout(settleTimerRef.current);
+    },
+    [],
+  );
+  const canReorder = Boolean(onMoveTrack) && !selecting && allTracks.length > 1;
+  const gripHandlers = (idx: number) => ({
+    onPointerDown: (e: ReactPointerEvent<HTMLSpanElement>) => {
+      const list = rowsRef.current;
+      if (e.button !== 0 || drag || !list) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const rows = Array.from(list.children).map((row) => {
+        const { top, bottom } = row.getBoundingClientRect();
+        return { top, bottom };
+      });
+      const neighbour = rows[idx + 1] ? rows[idx + 1].top - rows[idx].top : rows[idx].top - rows[idx - 1].top;
+      dragStartRef.current = { y: e.clientY, listTop: list.getBoundingClientRect().top, rows };
+      setDrag({ from: idx, over: idx, dy: 0, rowHeight: neighbour, settling: false });
+    },
+    onPointerMove: (e: ReactPointerEvent<HTMLSpanElement>) => {
+      const start = dragStartRef.current;
+      const list = rowsRef.current;
+      if (!drag || drag.settling || !start || !list) return;
+      // The list may have scrolled under the pointer since the drag began.
+      const scrolled = list.getBoundingClientRect().top - start.listTop;
+      const dy = e.clientY - start.y - scrolled;
+      const row = start.rows[drag.from];
+      setDrag({ ...drag, dy, over: gapAt(start.rows, (row.top + row.bottom) / 2 + dy) });
+    },
+    onPointerUp: () => {
+      if (!drag || drag.settling) return;
+      const { from, over, rowHeight } = drag;
+      const moves = isRealMove(allTracks.length, from, over);
+      const steps = moves ? (over > from ? over - 1 - from : over - from) : 0;
+      // Glide into the gap first; the list takes its new order once the row is there.
+      setDrag({ ...drag, dy: steps * rowHeight, settling: true });
+      settleTimerRef.current = window.setTimeout(() => {
+        settleTimerRef.current = null;
+        dragStartRef.current = null;
+        if (moves) onMoveTrack?.(from, over);
+        setDrag(null);
+      }, DROP_SETTLE_MS);
+    },
+    onPointerCancel: () => {
+      dragStartRef.current = null;
+      setDrag(null);
+    },
+    onClick: (e: ReactMouseEvent) => e.stopPropagation(),
+  });
+  /** The lifted row follows the pointer; rows between it and its gap slide one row over. */
+  const dragStyle = (idx: number): CSSProperties | undefined => {
+    if (!drag) return undefined;
+    if (idx === drag.from) return { transform: `translateY(${drag.dy}px)` };
+    const shift =
+      drag.from < idx && idx < drag.over ? -drag.rowHeight : drag.over <= idx && idx < drag.from ? drag.rowHeight : 0;
+    return shift ? { transform: `translateY(${shift}px)` } : undefined;
+  };
   useEffect(() => {
     if (!selecting) return;
     const onKey = (e: KeyboardEvent) => {
@@ -409,13 +494,14 @@ export const PlaylistView = memo(function PlaylistView({
           <span className="col-time">Duration</span>
         </div>
 
-        <div className="tracklist-rows">
+        <div className={`tracklist-rows ${drag ? "is-dragging" : ""}`} ref={rowsRef}>
           {allTracks.map((track, idx) => {
             if (track.missing) {
               return (
                 <div
                   key={`missing-${idx}`}
                   className="tracklist-row is-missing"
+                  style={dragStyle(idx)}
                   onClick={() => onFindMissing?.(track)}
                   onKeyDown={activateOnKey(() => onFindMissing?.(track))}
                   role="button"
@@ -447,7 +533,8 @@ export const PlaylistView = memo(function PlaylistView({
             return (
               <div
                 key={`${track.videoId}-${idx}`}
-                className={`tracklist-row ${isTrackActive ? "active" : ""} ${isSelected ? "is-selected" : ""}`}
+                className={`tracklist-row ${isTrackActive ? "active" : ""} ${isSelected ? "is-selected" : ""} ${canReorder ? "can-reorder" : ""} ${drag?.from === idx ? (drag.settling ? "is-dragged is-settling" : "is-dragged") : ""}`}
+                style={dragStyle(idx)}
                 onClick={(e) => {
                   if (selecting || e.metaKey || e.ctrlKey || e.shiftKey) {
                     setSelection((current) => clickSelection(current, idx, e.shiftKey));
@@ -464,7 +551,14 @@ export const PlaylistView = memo(function PlaylistView({
                 onContextMenu={(e) => onContextMenu(e, trackItem, "playlist", { contextList: tracks })}
               >
                 <span className="col-num">
-                  {isTrackActive ? <Play size={12} fill="currentColor" strokeWidth={0} /> : idx + 1}
+                  <span className="col-num-value">
+                    {isTrackActive ? <Play size={12} fill="currentColor" strokeWidth={0} /> : idx + 1}
+                  </span>
+                  {canReorder && (
+                    <span className="track-row-grip" title="Drag to reorder" aria-hidden="true" {...gripHandlers(idx)}>
+                      <GripVertical size={14} />
+                    </span>
+                  )}
                 </span>
                 <div className="col-title-wrap">
                   {/* Every song on an album shares its cover, so albums list numbers only. */}

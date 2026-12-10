@@ -40,6 +40,10 @@ pub struct PlaylistTrack {
     pub duration: String,
     #[serde(rename = "thumbnailUrl")]
     pub thumbnail_url: String,
+    /// This row's own id within its playlist (a song can be in a playlist twice). Moving a
+    /// song needs it; rows outside a playlist page have none.
+    #[serde(default, rename = "setVideoId", skip_serializing_if = "Option::is_none")]
+    pub set_video_id: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
