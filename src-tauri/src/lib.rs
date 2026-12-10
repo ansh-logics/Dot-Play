@@ -2,6 +2,7 @@ mod artist;
 mod audio_probe;
 mod beat;
 mod beat_engine;
+mod desktop;
 mod discord;
 mod feed;
 mod fsutil;
@@ -66,6 +67,7 @@ const MAIN_WINDOW_PERMISSIONS: &[&str] = &[
     "allow-get-song-album",
     "allow-get-song",
     "allow-get-radio",
+    "allow-notify-song",
     "allow-set-playlist-saved",
     "allow-set-artist-subscribed",
     "allow-edit-playlist",
@@ -171,7 +173,9 @@ pub fn run() {
         // Info and up only: the default (trace) logs every websocket frame and window event, to the
         // terminal, the log file and the web views, which slows the app down.
         .plugin(tauri_plugin_log::Builder::default().level(log::LevelFilter::Info).build())
-        .plugin(tauri_plugin_updater::Builder::new().build());
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(desktop::window_state_plugin());
 
     let builder = if let Some(port) = local_app_port {
         builder.plugin(
@@ -265,6 +269,7 @@ pub fn run() {
             recommendations::get_song_album,
             recommendations::get_song,
             recommendations::get_radio,
+            desktop::notify_song,
             library::set_playlist_saved,
             library::set_artist_subscribed,
             library::edit_playlist,

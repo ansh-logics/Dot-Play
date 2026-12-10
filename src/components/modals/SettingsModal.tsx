@@ -36,6 +36,7 @@ import {
   useDiscordPresenceStatus,
   type DiscordPresenceStatus,
 } from "../../lib/discordPresence";
+import { setSongNotificationsEnabled, useSongNotificationsEnabled } from "../../lib/songNotifications";
 import { setMeshBackdrop, setThemeMode, useMeshBackdrop, useThemeMode } from "../../lib/artworkTheme";
 
 interface SettingsModalProps {
@@ -171,6 +172,7 @@ export function SettingsModal({
         {page === "lyrics" && <LyricsSources />}
         {page === "connections" && (
           <>
+            <SongNotificationSettings />
             <DiscordSettings />
             <ScrobbleSettings />
             <PhoneRemoteSettings />
@@ -596,6 +598,22 @@ function LyricsSources() {
           Reset to default
         </button>
       </div>
+    </div>
+  );
+}
+
+/** A system notification when a new song starts in the background. Off by default. */
+function SongNotificationSettings() {
+  const enabled = useSongNotificationsEnabled();
+  return (
+    <div className="settings-section">
+      <span className="settings-section-title">Notifications</span>
+      <SwitchRow
+        label="Announce each new song"
+        description="A notification with the song and artist when a new song starts while DOT Music is not in front."
+        checked={enabled}
+        onToggle={() => setSongNotificationsEnabled(!enabled)}
+      />
     </div>
   );
 }

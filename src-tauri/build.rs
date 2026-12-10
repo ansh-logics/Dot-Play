@@ -31,6 +31,7 @@ fn main() {
         "get_song_album",
         "get_song",
         "get_radio",
+        "notify_song",
         "set_playlist_saved",
         "set_artist_subscribed",
         "edit_playlist",

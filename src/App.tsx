@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import "./App.css";
 import { PlaybackDecks } from "./components/PlaybackDecks";
 import { ArtistNavigationContext } from "./components/ArtistLinks";
@@ -59,6 +59,7 @@ import { NewPlaylistModal } from "./components/modals/NewPlaylistModal";
 import { RemotePairModal } from "./components/modals/RemotePairModal";
 import { answerPairRequest, type PairRequest } from "./lib/remote";
 import { useKeyboardShortcuts } from "./lib/useKeyboardShortcuts";
+import { announceSong } from "./lib/songNotifications";
 import { EMPTY_HISTORY, stepBack, stepForward, visit, type Page, type PageHistory } from "./lib/pageHistory";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -298,6 +299,11 @@ function App() {
   );
 
   const currentVideoId = currentTrack?.videoId;
+  // A new song announces itself when the listener asked for that and the app isn't in front.
+  const announceCurrentSong = useEffectEvent(() => announceSong(currentTrack ?? null));
+  useEffect(() => {
+    if (currentVideoId) announceCurrentSong();
+  }, [currentVideoId]);
   const currentPlaylistId = currentTrack?.playlistId;
 
   // Home feed: the first shelf with at least 3 items feeds the Top Picks carousel and
