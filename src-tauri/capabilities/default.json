@@ -27,6 +27,7 @@
     "allow-get-user-profile",
     "allow-get-history",
     "allow-get-library-playlists",
+    "allow-get-library-tab",
     "allow-record-playback",
     "allow-save-queue-session",
     "allow-get-queue-session",

@@ -9,3 +9,37 @@
 }
 
 .library-header-actions { display: flex; align-items: center; gap: 8px; }
+
+/* Tabs, the find box and the sort button, on one line under the header. */
+.library-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.library-find {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 1 240px;
+  height: 30px;
+  margin-left: auto;
+  padding: 0 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-tertiary);
+}
+
+.library-find:focus-within { border-color: rgba(255, 255, 255, 0.3); color: var(--text-primary); }
+
+.library-find input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+
+.library-find input::placeholder { color: var(--text-tertiary); }
+
+.library-empty { margin: 32px 0; text-align: center; color: var(--text-tertiary); font-size: var(--fs-sm); }

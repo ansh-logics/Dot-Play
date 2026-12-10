@@ -23,6 +23,7 @@ fn main() {
         "get_user_profile",
         "get_history",
         "get_library_playlists",
+        "get_library_tab",
         "record_playback",
         "save_queue_session",
         "get_queue_session",

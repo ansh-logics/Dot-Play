@@ -382,6 +382,13 @@ export async function getLibraryPlaylists(): Promise<HomeFeedResponse> {
   return { sections: [] }
 }
 
+/** One tab of the signed-in user's library: saved albums, subscribed artists or liked songs. */
+export async function getLibraryTab(tab: "albums" | "artists" | "songs"): Promise<SearchResult[]> {
+  if (!isTauriEnvironment()) return []
+  const items = await invoke<SearchResult[]>("get_library_tab", { tab })
+  return items.map(cleanSearchResultMetadata)
+}
+
 const RECENT_SEARCHES_KEY = "dot_music_recent_searches"
 const MAX_RECENT_SEARCHES = 12
 
