@@ -15,10 +15,13 @@ import {
   playNextUpcoming,
   playTrackImmediate,
   removeUpcoming,
+  restoreUpcoming,
   shuffleUpcoming,
   unshuffleUpcoming,
   type QueueSession,
+  type RemovedUpcoming,
 } from "./queueManager";
+import type { ShowToast } from "./toast";
 import {
   loadPlaybackModes,
   loadVolume,
@@ -85,7 +88,7 @@ export interface DeckStatsSnapshot {
 }
 
 interface PlaybackOptions {
-  showToast: (message: string) => void;
+  showToast: ShowToast;
   /** Called once per song when it is recorded to YouTube Music history. */
   onPlaybackRecorded: (track: SearchResult) => void;
   /** Tracks of the open playlist; Next falls back to them when the queue is empty. */
@@ -297,12 +300,28 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
     [commitSession, intercepted],
   );
 
+  /** Says what left the queue and offers to put it back. Not in a room: its queue is shared. */
+  const offerQueueUndo = useCallback(
+    (removed: RemovedUpcoming[], message: string) => {
+      if (removed.length === 0) return;
+      showToast(message, {
+        label: "Undo",
+        run: () => {
+          if (!roomRef.current?.active) commitSession((prev) => restoreUpcoming(prev, removed));
+        },
+      });
+    },
+    [commitSession, showToast],
+  );
+
   const handleRemoveUpcoming = useCallback(
     (indexToRemove: number) => {
       if (intercepted({ kind: "removeUpcoming", index: indexToRemove })) return;
+      const track = sessionRef.current.upcoming[indexToRemove];
       commitSession((prev) => removeUpcoming(prev, indexToRemove));
+      if (track) offerQueueUndo([{ track, index: indexToRemove }], "Removed from queue");
     },
-    [commitSession, intercepted],
+    [commitSession, intercepted, offerQueueUndo],
   );
 
   /** Removes by song, re-finding its position: the queue may have moved since the UI drew it. */
@@ -318,14 +337,23 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
             : prev.upcoming.findIndex((t) => t.videoId === videoId);
         return found >= 0 ? removeUpcoming(prev, found) : prev;
       });
+      if (at >= 0) offerQueueUndo([{ track: shown[at], index: at }], "Removed from queue");
     },
-    [commitSession, intercepted],
+    [commitSession, intercepted, offerQueueUndo],
   );
 
   const handleClearUpcoming = useCallback(() => {
     if (intercepted({ kind: "clearUpcoming" })) return;
     commitSession((prev) => clearUpcoming(prev));
   }, [commitSession, intercepted]);
+
+  /** Clear, when the listener pressed it: the same, with a way back. */
+  const clearUpcomingWithUndo = useCallback(() => {
+    if (intercepted({ kind: "clearUpcoming" })) return;
+    const removed = sessionRef.current.upcoming.map((track, index) => ({ track, index }));
+    commitSession((prev) => clearUpcoming(prev));
+    offerQueueUndo(removed, "Queue cleared");
+  }, [commitSession, intercepted, offerQueueUndo]);
 
   const handleAddToQueue = useCallback(
     (track: SearchResult) => {
@@ -818,7 +846,8 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
       if (error.unplayable && skipsInARowRef.current < MAX_SKIPS_IN_A_ROW) {
         skipsInARowRef.current += 1;
         const title = sessionRef.current.currentTrack?.title;
-        showToast(title ? `Skipped “${title}”: it can't be played here.` : "Skipped a song that can't be played here.");
+        const reason = error.reason ?? "it can't be played here.";
+        showToast(title ? `Skipped “${title}”: ${reason}` : `Skipped a song: ${reason}`);
         void handleNextTrackRef.current();
       }
     },
@@ -1283,6 +1312,7 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
     handleRemoveUpcoming,
     removeUpcomingTrack,
     handleClearUpcoming,
+    clearUpcomingWithUndo,
     handleAddToQueue,
     handleAppendTracksToQueue,
     handleSelectUpcoming,

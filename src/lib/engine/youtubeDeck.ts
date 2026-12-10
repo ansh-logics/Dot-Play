@@ -17,6 +17,17 @@ const ERROR_MESSAGES: Record<number, string> = {
  *  embedded player); playback moves on to the next song instead of stopping. */
 const UNPLAYABLE = new Set([2, 100, 101, 150, 153]);
 
+/** Why an unplayable song can't play, as far as the player's error code says. The player
+ *  gives one code for every owner-side block (region, age limit, Premium only), so that
+ *  case is worded to cover them all. */
+const UNPLAYABLE_REASONS: Record<number, string> = {
+  2: "its link is broken.",
+  100: "it was removed or made private.",
+  101: "its owner only lets it play on YouTube.",
+  150: "its owner only lets it play on YouTube.",
+  153: "YouTube turned the player away.",
+};
+
 /** The IFrame API's state code for "buffering". */
 const BUFFERING_STATE = 3;
 /** …and for "playing". */
@@ -26,6 +37,7 @@ export function youtubeError(code: number): DeckError {
   return {
     message: ERROR_MESSAGES[code] ?? `Playback failed with error code ${code}.`,
     unplayable: UNPLAYABLE.has(code),
+    ...(UNPLAYABLE_REASONS[code] ? { reason: UNPLAYABLE_REASONS[code] } : {}),
   };
 }
 

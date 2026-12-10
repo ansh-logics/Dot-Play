@@ -61,6 +61,7 @@ import { answerPairRequest, type PairRequest } from "./lib/remote";
 import { useKeyboardShortcuts } from "./lib/useKeyboardShortcuts";
 import { announceSong } from "./lib/songNotifications";
 import { applyGlobalShortcuts } from "./lib/desktopSettings";
+import type { ShowToast, ToastAction } from "./lib/toast";
 import { isRealMove, moveItem } from "./lib/reorder";
 import { EMPTY_HISTORY, stepBack, stepForward, visit, type Page, type PageHistory } from "./lib/pageHistory";
 import { listen } from "@tauri-apps/api/event";
@@ -142,8 +143,15 @@ function App() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const contentRef = useRef<HTMLElement>(null);
 
-  const showToast = useCallback((msg: string) => setToastMessage(msg), []);
-  const dismissToast = useCallback(() => setToastMessage(null), []);
+  const [toastAction, setToastAction] = useState<ToastAction | null>(null);
+  const showToast = useCallback<ShowToast>((msg, action) => {
+    setToastMessage(msg);
+    setToastAction(action ?? null);
+  }, []);
+  const dismissToast = useCallback(() => {
+    setToastMessage(null);
+    setToastAction(null);
+  }, []);
 
   const search = useSearch();
   const { searchQuery, setSearchQuery, rememberSearch } = search;
@@ -202,7 +210,14 @@ function App() {
       const liked = !isLiked(track.videoId);
       try {
         await setLiked(track.videoId, liked);
-        showToast(liked ? "Added to Liked Music" : "Removed from Liked Music");
+        if (liked) showToast("Added to Liked Music");
+        else {
+          showToast("Removed from Liked Music", {
+            label: "Undo",
+            run: () =>
+              void setLiked(track.videoId, true).catch(() => showToast("Couldn't update Liked Music. Try again.")),
+          });
+        }
       } catch {
         showToast("Couldn't update Liked Music. Try again.");
       }
@@ -1229,7 +1244,7 @@ function App() {
           getSeed={getRoomSeed}
           onSelectUpcoming={playback.handleSelectUpcoming}
           onRemoveUpcoming={playback.handleRemoveUpcoming}
-          onClearUpcoming={playback.handleClearUpcoming}
+          onClearUpcoming={playback.clearUpcomingWithUndo}
         />
       );
     }
@@ -1350,7 +1365,7 @@ function App() {
                     onReorder={playback.handleUpcomingReorder}
                     onSelect={handleSelectUpcoming}
                     onRemove={playback.handleRemoveUpcoming}
-                    onClear={playback.handleClearUpcoming}
+                    onClear={playback.clearUpcomingWithUndo}
                     onSaveAsPlaylist={isLoggedIn ? saveQueueAsPlaylist : undefined}
                     onPlayNext={playback.handlePlayNext}
                     onAddToQueue={playback.handleAddToQueue}
@@ -1452,7 +1467,7 @@ function App() {
             onSelectTrack={handleSelectUpcoming}
             onReorderUpcoming={playback.handleUpcomingReorder}
             onRemoveUpcoming={playback.handleRemoveUpcoming}
-            onClearUpcoming={playback.handleClearUpcoming}
+            onClearUpcoming={playback.clearUpcomingWithUndo}
             onPlayNext={playback.handlePlayNext}
             onAddToQueue={playback.handleAddToQueue}
             onContextMenu={handleContextMenu}
@@ -1529,7 +1544,7 @@ function App() {
 
       {pairRequest && <RemotePairModal request={pairRequest} onDone={() => setPairRequest(null)} />}
 
-      <Toast message={toastMessage} onDismiss={dismissToast} />
+      <Toast message={toastMessage} action={toastAction} onDismiss={dismissToast} />
 
       <UpdatePrompt />
       </ArtistNavigationContext.Provider>

@@ -57,8 +57,14 @@ describe("youtubeDeck", () => {
   });
 
   it("says which errors mean the song can never play here", () => {
-    expect(youtubeError(150)).toEqual({ message: "Embedded playback blocked by track owner.", unplayable: true });
+    expect(youtubeError(150)).toEqual({
+      message: "Embedded playback blocked by track owner.",
+      unplayable: true,
+      reason: "its owner only lets it play on YouTube.",
+    });
+    expect(youtubeError(100).reason).toBe("it was removed or made private.");
     expect(youtubeError(5).unplayable).toBe(false);
+    expect(youtubeError(5).reason).toBeUndefined();
     expect(youtubeError(999).message).toBe("Playback failed with error code 999.");
   });
 
