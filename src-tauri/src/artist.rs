@@ -1,6 +1,6 @@
 //! Artist page browsing and parsing.
 
-use crate::models::{ArtistPage, RadioRef};
+use crate::models::{ArtistPage, PlaylistTrack, RadioRef};
 use crate::session::SessionState;
 use crate::ytmusic::parse::{parse_feed_item, upscale_thumbnail_url};
 use crate::ytmusic::{attach_youtube_auth, web_remix_context, with_ytm_headers, HTTP_CLIENT};
@@ -57,13 +57,36 @@ pub(crate) async fn get_artist(
         .await
         .map_err(|e| format!("Failed to parse artist JSON: {}", e))?;
 
-    let page = parse_artist_page(clean_id, &json);
+    let mut page = parse_artist_page(clean_id, &json);
     // A channel that isn't an artist (or no longer exists) parses to nothing: say so, so the
     // app shows its error screen rather than a blank page.
     if page.name.is_empty() && page.songs.is_empty() && page.albums.is_empty() && page.singles.is_empty() {
         return Err("This isn't an artist page.".to_string());
     }
+
+    // The artist page lists its top songs with play counts, not lengths. The playlist
+    // behind that list has them, so read it; the page still opens if that is slow or fails.
+    if page.songs.iter().any(|song| song.duration.is_empty()) {
+        if let Some(playlist_id) = page.songs_playlist_id.clone() {
+            let lookup = crate::playlist::fetch_playlist_details(&maybe_cookies, &playlist_id);
+            if let Ok(Ok(playlist)) = tokio::time::timeout(DURATION_LOOKUP_TIMEOUT, lookup).await {
+                fill_durations(&mut page.songs, &playlist.tracks);
+            }
+        }
+    }
     Ok(page)
+}
+
+/// How long the artist page waits for its songs' lengths before opening without them.
+const DURATION_LOOKUP_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(4);
+
+/// Gives each song without a length the one its twin in `source` has.
+fn fill_durations(songs: &mut [PlaylistTrack], source: &[PlaylistTrack]) {
+    for song in songs.iter_mut().filter(|song| song.duration.is_empty()) {
+        if let Some(found) = source.iter().find(|t| t.video_id == song.video_id && !t.duration.is_empty()) {
+            song.duration = found.duration.clone();
+        }
+    }
 }
 
 pub(crate) fn parse_artist_page(browse_id: &str, json: &serde_json::Value) -> ArtistPage {
@@ -297,6 +320,29 @@ mod tests {
         assert_eq!(artist.subscribed, None);
         assert_eq!(artist.channel_id, None);
         assert_eq!(artist.radio, None);
+    }
+
+    #[test]
+    fn songs_without_a_length_take_it_from_the_songs_playlist() {
+        let row = |id: &str, time: Option<&str>| {
+            let mut item = json!({ "musicResponsiveListItemRenderer": {
+                "playlistItemData": { "videoId": id },
+                "flexColumns": [
+                    { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": id }] } } },
+                    { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": "Artist" }] } } }
+                ]
+            }});
+            if let Some(time) = time {
+                item["musicResponsiveListItemRenderer"]["fixedColumns"] = json!([
+                    { "musicResponsiveListItemFixedColumnRenderer": { "text": { "runs": [{ "text": time }] } } }
+                ]);
+            }
+            crate::playlist::parse_track(&item, "").unwrap()
+        };
+        let mut songs = vec![row("a", None), row("b", Some("3:00")), row("c", None)];
+        fill_durations(&mut songs, &[row("b", Some("9:99")), row("a", Some("5:38"))]);
+        let times: Vec<&str> = songs.iter().map(|s| s.duration.as_str()).collect();
+        assert_eq!(times, ["5:38", "3:00", ""]);
     }
 
     #[test]
