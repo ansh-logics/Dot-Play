@@ -862,8 +862,7 @@ function App() {
         <SearchResultsView
           query={searchQuery}
           isSearching={search.isSearching}
-          totalResults={search.searchResults.length}
-          results={search.filteredSearchResults}
+          results={search.searchResults}
           filter={search.searchFilter}
           onFilterChange={search.setSearchFilter}
           onClear={clearSearch}

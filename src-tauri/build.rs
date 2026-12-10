@@ -8,6 +8,7 @@ fn main() {
     tauri_build::Attributes::new().app_manifest(
       tauri_build::AppManifest::new().commands(&[
         "search_tracks",
+        "search_all",
         "open_login_window",
         "get_auth_status",
         "logout",

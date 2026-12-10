@@ -14,7 +14,8 @@ export interface SearchResult {
   artists?: ArtistRef[]
   thumbnailUrl: string
   playlistId?: string
-  itemType?: "playlist" | "song" | "album"
+  /** An "artist" has no videoId; its playlistId is the artist's channel id (UC…). */
+  itemType?: "playlist" | "song" | "album" | "artist"
   /**
    * "user": queued by the listener (Add to Queue / Play Next / add playlist to queue).
    * Those stay when a different song is played directly; autoplay suggestions and the rest
@@ -76,6 +77,56 @@ export interface ArtistPage {
 export interface PlaylistPage {
   tracks: PlaylistTrack[]
   continuation?: string
+}
+
+/** The kinds of result a search can be narrowed to. */
+export type SearchKind = "song" | "video" | "artist" | "album" | "playlist"
+
+/** Everything a search returns, grouped the way the results page shows it. */
+export interface SearchResults {
+  /** YouTube Music's top result, when it names one: a song, artist, album or playlist. */
+  top?: SearchResult
+  songs: SearchResult[]
+  /** Music videos. They play like songs, so their itemType is "song". */
+  videos: SearchResult[]
+  artists: SearchResult[]
+  albums: SearchResult[]
+  playlists: SearchResult[]
+}
+
+export const EMPTY_SEARCH_RESULTS: SearchResults = {
+  songs: [],
+  videos: [],
+  artists: [],
+  albums: [],
+  playlists: [],
+}
+
+/** The list in `results` that holds one kind. */
+export function resultsOfKind(results: SearchResults, kind: SearchKind): SearchResult[] {
+  switch (kind) {
+    case "song":
+      return results.songs
+    case "video":
+      return results.videos
+    case "artist":
+      return results.artists
+    case "album":
+      return results.albums
+    case "playlist":
+      return results.playlists
+  }
+}
+
+/** How many results there are across every group (the top result is also in its group or stands alone). */
+export function countSearchResults(results: SearchResults): number {
+  return (
+    results.songs.length +
+    results.videos.length +
+    results.artists.length +
+    results.albums.length +
+    results.playlists.length
+  )
 }
 
 /** Stops runaway paging; far beyond any real playlist the app is likely to show. */
@@ -399,6 +450,32 @@ export function cleanSearchResultMetadata(item: SearchResult): SearchResult {
  * - In Browser with API key: uses YouTube Data API v3.
  * - In Browser without API key: falls back to local demo catalog.
  */
+/**
+ * Searches for songs, videos, artists, albums and playlists at once. With `kind`, asks for
+ * a longer list of just that kind (the other groups come back empty).
+ */
+export async function searchAll(query: string, kind?: SearchKind): Promise<SearchResults> {
+  const cleanQuery = query.trim()
+  if (!cleanQuery) return EMPTY_SEARCH_RESULTS
+
+  if (!isTauriEnvironment()) {
+    // In a plain browser only the song search exists.
+    if (kind && kind !== "song") return EMPTY_SEARCH_RESULTS
+    return { ...EMPTY_SEARCH_RESULTS, songs: await searchTracks(cleanQuery) }
+  }
+
+  const results = await invoke<SearchResults>("search_all", { query: cleanQuery, filter: kind ?? null })
+  return {
+    top: results.top ? cleanSearchResultMetadata(results.top) : undefined,
+    songs: results.songs.map(cleanSearchResultMetadata),
+    videos: results.videos.map(cleanSearchResultMetadata),
+    // Artists, albums and playlists arrive clean: their second line is not an artist credit to tidy.
+    artists: results.artists,
+    albums: results.albums,
+    playlists: results.playlists,
+  }
+}
+
 export async function searchTracks(
   query: string,
   apiKey?: string,

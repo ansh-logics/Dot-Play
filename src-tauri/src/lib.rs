@@ -43,6 +43,7 @@ const MAIN_WINDOW_PERMISSIONS: &[&str] = &[
     "core:window:allow-set-fullscreen",
     "core:window:allow-minimize",
     "allow-search-tracks",
+    "allow-search-all",
     "allow-open-login-window",
     "allow-get-auth-status",
     "allow-logout",
@@ -229,6 +230,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             search::search_tracks,
+            search::search_all,
             session::open_login_window,
             session::get_auth_status,
             session::logout,

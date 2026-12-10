@@ -116,6 +116,21 @@
   display: inline-block;
 }
 
+/* An artist card is a round photo with the name centred under it; the shape says "artist". */
+.track-card.artist .card-thumb-wrap {
+  border-radius: 50%;
+}
+
+.track-card.artist .card-type-pill,
+.track-card.artist .card-play-indicator {
+  display: none;
+}
+
+.track-card.artist .card-meta {
+  align-items: center;
+  text-align: center;
+}
+
 .card-play-indicator {
   position: absolute;
   right: 8px;

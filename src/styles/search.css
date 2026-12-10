@@ -120,6 +120,45 @@
   display: block;
 }
 
+/* A group under "All": its name on the left, "Show all" on the right. */
+.search-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.search-section-head .search-subheading-label {
+  margin-bottom: 0;
+}
+
+.search-show-all-btn {
+  padding: 2px 0;
+  background: none;
+  border: none;
+  color: var(--text-tertiary);
+  font-family: var(--font-heading);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.search-show-all-btn:hover,
+.search-show-all-btn:focus-visible {
+  color: #fff;
+}
+
+.search-grid-section + .search-grid-section {
+  margin-top: 32px;
+}
+
+/* Six filters don't fit beside the title on a narrow window: let them wrap. */
+.search-filter-pills {
+  flex-wrap: wrap;
+}
+
 /* Top Match Hero Card */
 .search-top-spotlight {
   margin-bottom: 24px;
@@ -352,4 +391,9 @@
 .search-empty-clear-btn:hover {
   background: #e8e8ed;
   transform: translateY(-1px);
+}
+
+/* An artist's photo is round, here and on the cards. */
+.top-match-card.artist .top-match-cover-wrap {
+  border-radius: 50%;
 }

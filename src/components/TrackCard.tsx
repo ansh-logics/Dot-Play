@@ -22,11 +22,12 @@ export function TrackCard({ item, isActive, fallbackKind, onClick, onContextMenu
   const kind = item.itemType || fallbackKind;
   const isPlaylist = fallbackKind === "song" ? kind === "playlist" : kind !== "song";
   // An album is neither a playlist nor a plain song, but it is a page you can open.
-  const pillLabel = kind === "album" ? "Album" : isPlaylist ? "Playlist" : "Song";
+  // An artist is a page too; its card is a round photo, so it needs no pill.
+  const pillLabel = kind === "artist" ? "Artist" : kind === "album" ? "Album" : isPlaylist ? "Playlist" : "Song";
   return (
     <button
       type="button"
-      className={`track-card ${isActive ? "active" : ""}`}
+      className={`track-card ${kind === "artist" ? "artist" : ""} ${isActive ? "active" : ""}`}
       onClick={onClick}
       onContextMenu={onContextMenu}
     >

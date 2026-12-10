@@ -12,6 +12,7 @@
     "core:window:allow-set-fullscreen",
     "core:window:allow-minimize",
     "allow-search-tracks",
+    "allow-search-all",
     "allow-open-login-window",
     "allow-get-auth-status",
     "allow-logout",

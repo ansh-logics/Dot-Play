@@ -5,7 +5,7 @@ export interface TrackMetadata {
   thumbnailUrl: string;
   duration?: string;
   playlistId?: string;
-  itemType?: "song" | "playlist" | "album";
+  itemType?: "song" | "playlist" | "album" | "artist";
   verifiedArtwork?: boolean;
   updatedAt: number;
 }
