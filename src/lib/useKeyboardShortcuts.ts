@@ -10,6 +10,17 @@ interface KeyboardShortcutOptions {
   onFocusSearch: () => void;
   onOpenImmersive: () => void;
   onShowShortcuts: () => void;
+  onNext: () => void;
+  onPrevious: () => void;
+  /** Volume up or down by this many points out of 100. */
+  onVolumeStep: (delta: number) => void;
+  onToggleMute: () => void;
+  onToggleShuffle: () => void;
+  onCycleRepeat: () => void;
+  onToggleLike: () => void;
+  /** Back and forward through the pages opened, like a browser. */
+  onGoBack: () => void;
+  onGoForward: () => void;
 }
 
 const isTyping = (target: EventTarget | null) => {
@@ -24,7 +35,8 @@ const isTyping = (target: EventTarget | null) => {
 };
 
 /**
- * In-window shortcuts: Space play/pause, ←/→ seek 5 s, F Now Playing, I immersive mode,
+ * In-window shortcuts: Space play/pause, ←/→ seek 5 s, N/P next and previous, Shift+↑/↓ volume,
+ * M mute, S shuffle, R repeat, H like, ⌘[ and ⌘] back and forward, F Now Playing, I immersive mode,
  * / search, ? the shortcut list, Esc back one step. The full list is in lib/shortcuts.ts. Playback keys are ignored while typing.
  */
 export function useKeyboardShortcuts(options: KeyboardShortcutOptions) {
@@ -36,7 +48,36 @@ export function useKeyboardShortcuts(options: KeyboardShortcutOptions) {
     // Typing, or a key a focused control (e.g. the Top Picks carousel) already handled.
     if (isTyping(e.target) || e.defaultPrevented) return;
 
-    if (e.code === "Space") {
+    // A letter with ⌘, Ctrl or Alt belongs to the system (⌘R, ⌘M, ⌘H…), never to these.
+    const plain = !e.metaKey && !e.ctrlKey && !e.altKey;
+    const letter = plain ? e.key.toLowerCase() : "";
+
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key === "[" || e.key === "]")) {
+      e.preventDefault();
+      if (e.key === "[") options.onGoBack();
+      else options.onGoForward();
+    } else if (plain && e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      e.preventDefault();
+      options.onVolumeStep(e.key === "ArrowUp" ? 5 : -5);
+    } else if (letter === "n") {
+      e.preventDefault();
+      options.onNext();
+    } else if (letter === "p") {
+      e.preventDefault();
+      options.onPrevious();
+    } else if (letter === "m") {
+      e.preventDefault();
+      options.onToggleMute();
+    } else if (letter === "s") {
+      e.preventDefault();
+      options.onToggleShuffle();
+    } else if (letter === "r") {
+      e.preventDefault();
+      options.onCycleRepeat();
+    } else if (letter === "h") {
+      e.preventDefault();
+      options.onToggleLike();
+    } else if (e.code === "Space") {
       // A control reached with Tab gets Space as usual (keyboard users press buttons with it);
       // a mouse click doesn't leave a visible focus ring, so Space still plays and pauses then.
       const target = e.target as HTMLElement | null;

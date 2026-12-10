@@ -59,6 +59,7 @@ import { NewPlaylistModal } from "./components/modals/NewPlaylistModal";
 import { RemotePairModal } from "./components/modals/RemotePairModal";
 import { answerPairRequest, type PairRequest } from "./lib/remote";
 import { useKeyboardShortcuts } from "./lib/useKeyboardShortcuts";
+import { EMPTY_HISTORY, stepBack, stepForward, visit, type Page, type PageHistory } from "./lib/pageHistory";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isTauriEnvironment } from "./lib/search";
@@ -350,16 +351,13 @@ function App() {
   useEffect(() => {
     openPlaylistIdRef.current = selectedPlaylist?.id ?? null;
   }, [selectedPlaylist]);
-  const returnToRef = useRef<{ kind: "artist" | "playlist"; id: string } | null>(null);
-  /** Set while Back reopens the previous page, so that reopening doesn't record a new step. */
-  const goingBackRef = useRef(false);
-  const rememberReturn = useCallback((previous: { kind: "artist" | "playlist"; id: string } | null) => {
-    if (goingBackRef.current) {
-      goingBackRef.current = false;
-      returnToRef.current = null;
-    } else {
-      returnToRef.current = previous;
-    }
+  /** The pages Back and Forward lead to. */
+  const pageHistoryRef = useRef<PageHistory>(EMPTY_HISTORY);
+  /** Set while Back or Forward reopens a page, so that reopening doesn't record a new step. */
+  const travellingRef = useRef(false);
+  const rememberReturn = useCallback((previous: Page | null) => {
+    if (travellingRef.current) travellingRef.current = false;
+    else pageHistoryRef.current = visit(pageHistoryRef.current, previous);
   }, []);
 
   // A mood tile: its mix is built by the backend, then shown as a playlist page.
@@ -407,13 +405,9 @@ function App() {
     if (moodTile) return openMood(moodTile);
     const fromArtist = openArtistIdRef.current;
     const fromPlaylist = openPlaylistIdRef.current;
-    // A playlist opened from a mood mix goes back to that mix.
+    // Opened from another page, Back returns to that page.
     rememberReturn(
-      fromArtist
-        ? { kind: "artist", id: fromArtist }
-        : fromPlaylist && isMoodPlaylistId(fromPlaylist)
-          ? { kind: "playlist", id: fromPlaylist }
-          : null,
+      fromArtist ? { kind: "artist", id: fromArtist } : fromPlaylist ? { kind: "playlist", id: fromPlaylist } : null,
     );
     const requestId = ++playlistRequestRef.current;
     setIsLoadingPlaylist(true);
@@ -474,7 +468,10 @@ function App() {
       // The artist already on screen (their own name in their top songs): nothing to do.
       if (browseId === openArtistIdRef.current) return;
       const fromPlaylist = openPlaylistIdRef.current;
-      rememberReturn(fromPlaylist ? { kind: "playlist", id: fromPlaylist } : null);
+      const fromArtist = openArtistIdRef.current;
+      rememberReturn(
+        fromPlaylist ? { kind: "playlist", id: fromPlaylist } : fromArtist ? { kind: "artist", id: fromArtist } : null,
+      );
       const requestId = ++artistRequestRef.current;
       setIsLoadingArtist(true);
       setArtistError(null);
@@ -504,28 +501,37 @@ function App() {
     [openArtist, openPlaylist],
   );
 
-  // Back from a detail page: to the page it was opened from (one level), else to the list.
-  const backFromPlaylist = useCallback(() => {
-    const previous = returnToRef.current;
-    returnToRef.current = null;
-    closePlaylist();
-    if (previous?.kind === "artist") {
-      goingBackRef.current = true;
-      void openArtist(previous.id);
-    } else if (previous?.kind === "playlist") {
-      goingBackRef.current = true;
-      void openPlaylist(previous.id);
+  // Back and Forward through the detail pages opened, as far as they go; past the first
+  // one, Back returns to the list (Home, Search, Library) the page was opened from.
+  const travelTo = useCallback(
+    (target: Page) => {
+      closePlaylist();
+      closeArtist();
+      travellingRef.current = true;
+      void (target.kind === "artist" ? openArtist(target.id) : openPlaylist(target.id));
+    },
+    [closeArtist, closePlaylist, openArtist, openPlaylist],
+  );
+  const currentPage = (): Page | null =>
+    openArtistIdRef.current
+      ? { kind: "artist", id: openArtistIdRef.current }
+      : openPlaylistIdRef.current
+        ? { kind: "playlist", id: openPlaylistIdRef.current }
+        : null;
+  const goBack = useCallback(() => {
+    const { history, target } = stepBack(pageHistoryRef.current, currentPage());
+    pageHistoryRef.current = history;
+    if (target) travelTo(target);
+    else {
+      closePlaylist();
+      closeArtist();
     }
-  }, [closePlaylist, openArtist, openPlaylist]);
-  const backFromArtist = useCallback(() => {
-    const previous = returnToRef.current;
-    returnToRef.current = null;
-    closeArtist();
-    if (previous?.kind === "playlist") {
-      goingBackRef.current = true;
-      void openPlaylist(previous.id);
-    }
-  }, [closeArtist, openPlaylist]);
+  }, [closeArtist, closePlaylist, travelTo]);
+  const goForward = useCallback(() => {
+    const { history, target } = stepForward(pageHistoryRef.current, currentPage());
+    pageHistoryRef.current = history;
+    if (target) travelTo(target);
+  }, [travelTo]);
 
   const handleCardClick = useCallback<CardClickHandler>(
     (item) => {
@@ -983,8 +989,8 @@ function App() {
       else if (showProfileMenu) setShowProfileMenu(false);
       else if (showQueue) setShowQueue(false);
       // Also a page still loading or showing an error, not only a loaded one.
-      else if (selectedPlaylist || isLoadingPlaylist || playlistError) backFromPlaylist();
-      else if (selectedArtist || isLoadingArtist || artistError) backFromArtist();
+      else if (selectedPlaylist || isLoadingPlaylist || playlistError) goBack();
+      else if (selectedArtist || isLoadingArtist || artistError) goBack();
       // Esc never abandons an import that's still merging.
       else if (importOpen) {
         if (!importBusy) setImportOpen(false);
@@ -1007,6 +1013,17 @@ function App() {
     onFocusSearch: focusSearch,
     onOpenImmersive: openImmersive,
     onShowShortcuts: () => setShowSupportModal(true),
+    onNext: () => void playback.handleNextTrack(),
+    onPrevious: playback.handlePreviousTrack,
+    onVolumeStep: (delta) => playback.changeVolume(playback.volume + delta),
+    onToggleMute: playback.toggleMute,
+    onToggleShuffle: playback.toggleShuffle,
+    onCycleRepeat: playback.cycleRepeatMode,
+    onToggleLike: () => {
+      if (currentTrack) void toggleLike(currentTrack);
+    },
+    onGoBack: goBack,
+    onGoForward: goForward,
   });
 
   const browse = {
@@ -1074,7 +1091,7 @@ function App() {
         <PlaylistView
           playlist={selectedPlaylist}
           currentVideoId={currentVideoId}
-          onBack={backFromPlaylist}
+          onBack={goBack}
           onSelectTrack={selectTrack}
           onAppendToQueue={playback.handleAppendTracksToQueue}
           onPlayNext={playback.handlePlayNext}
@@ -1105,7 +1122,7 @@ function App() {
           artist={selectedArtist}
           isLoading={isLoadingArtist}
           error={artistError}
-          onBack={backFromArtist}
+          onBack={goBack}
           onSelectTrack={selectTrack}
           onPlayNext={playback.handlePlayNext}
           onAddToQueue={playback.handleAddToQueue}

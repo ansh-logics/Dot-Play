@@ -7,6 +7,13 @@ export const SHORTCUT_GROUPS: Array<{ title: string; items: Array<{ keys: string
     items: [
       { keys: ["Space"], label: "Play / pause" },
       { keys: ["←", "→"], label: "Back / forward 5 seconds" },
+      { keys: ["N", "P"], label: "Next / previous song" },
+      { keys: ["Shift", "↑", "↓"], label: "Volume up / down" },
+      { keys: ["M"], label: "Mute" },
+      { keys: ["S"], label: "Shuffle" },
+      { keys: ["R"], label: "Repeat: off, all, one" },
+      { keys: ["H"], label: "Like the song playing" },
+      { keys: [IS_MAC ? "⌘" : "Ctrl", "[", "]"], label: "Back / forward through the pages you opened" },
       { keys: ["F"], label: "Now Playing" },
       { keys: ["I"], label: "Immersive mode (clock and song on your displays)" },
       { keys: ["/"], label: "Search" },
