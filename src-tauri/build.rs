@@ -9,6 +9,8 @@ fn main() {
       tauri_build::AppManifest::new().commands(&[
         "search_tracks",
         "search_all",
+        "search_more",
+        "search_suggestions",
         "open_login_window",
         "get_auth_status",
         "logout",
@@ -26,6 +28,7 @@ fn main() {
         "get_queue_session",
         "get_related_recommendations",
         "get_song_album",
+        "get_song",
         "get_mood_mix",
         "get_for_you_mix",
         "get_player_server_url",

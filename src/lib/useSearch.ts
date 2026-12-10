@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  appendSearchResults,
   clearRecentSearches,
   countSearchResults,
   EMPTY_SEARCH_RESULTS,
@@ -7,6 +8,8 @@ import {
   removeRecentSearch,
   saveRecentSearch,
   searchAll,
+  searchMore,
+  searchSuggestions,
   type SearchKind,
   type SearchResults,
 } from "./search";
@@ -15,6 +18,10 @@ import { cacheTracks } from "./trackCache";
 export type SearchFilter = "all" | SearchKind;
 
 const SEARCH_DEBOUNCE_MS = 350;
+/** Suggestions follow the typing more closely than the results do. */
+const SUGGEST_DEBOUNCE_MS = 160;
+
+const EMPTY_SUGGESTIONS: string[] = [];
 
 /** What one request (a query under one filter) came back with. */
 interface LoadedSearch {
@@ -82,6 +89,47 @@ export function useSearch() {
     };
   }, [cleanQuery, searchFilter, isLoaded]);
 
+  // Suggestions for what is typed so far. Kept with the text they were for, so the list
+  // for an older, longer query never shows under a newer one.
+  const [suggested, setSuggested] = useState<{ query: string; items: string[] }>({ query: "", items: [] });
+  useEffect(() => {
+    if (!cleanQuery) return;
+    let isStale = false;
+    const timer = setTimeout(async () => {
+      const items = await searchSuggestions(cleanQuery);
+      if (!isStale) setSuggested({ query: cleanQuery, items });
+    }, SUGGEST_DEBOUNCE_MS);
+    return () => {
+      isStale = true;
+      clearTimeout(timer);
+    };
+  }, [cleanQuery]);
+  const suggestions = suggested.query === cleanQuery ? suggested.items : EMPTY_SUGGESTIONS;
+
+  // The next page of a one-kind list, added under what is already shown.
+  const continuation = current?.results.continuation;
+  const [loadingMoreFor, setLoadingMoreFor] = useState<string | null>(null);
+  const loadMore = useCallback(async () => {
+    if (!continuation || loadingMoreFor) return;
+    setLoadingMoreFor(continuation);
+    try {
+      const more = await searchMore(continuation);
+      cacheTracks([...more.songs, ...more.videos]);
+      setLoaded((entries) =>
+        entries.map((entry) =>
+          // Only the list this page belongs to; a newer search has another token.
+          entry.results.continuation === continuation
+            ? { ...entry, results: appendSearchResults(entry.results, more) }
+            : entry,
+        ),
+      );
+    } catch {
+      // The button stays, so it can be tried again.
+    } finally {
+      setLoadingMoreFor(null);
+    }
+  }, [continuation, loadingMoreFor]);
+
   const rememberSearch = useCallback((query: string) => {
     const clean = query.trim();
     if (clean) setRecentSearches(saveRecentSearch(clean));
@@ -108,6 +156,10 @@ export function useSearch() {
     setSearchFilter,
     isSearching: hasQuery && !isLoaded,
     searchResults: current?.results ?? EMPTY_SEARCH_RESULTS,
+    suggestions,
+    canLoadMore: Boolean(continuation),
+    isLoadingMore: loadingMoreFor !== null && loadingMoreFor === continuation,
+    loadMore,
     recentSearches,
     rememberSearch,
     selectRecentSearch,

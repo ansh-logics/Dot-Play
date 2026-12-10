@@ -30,8 +30,9 @@ import { ListenTogetherView } from "./views/ListenTogetherView";
 import type { CardClickHandler, CardContextMenuHandler, NavTab } from "./views/types";
 import { ArrowLeft } from "lucide-react";
 import { WithCurrentTime } from "./lib/playbackClock";
-import { fetchArtist, getPlaylistDetails, getRelatedRecommendations, getSongAlbumId, loadRemainingPlaylistPages, type ArtistPage, type PlaylistDetails, type PlaylistTrack, type SearchResult } from "./lib/search";
+import { fetchArtist, getPlaylistDetails, getRelatedRecommendations, getSong, getSongAlbumId, loadRemainingPlaylistPages, type ArtistPage, type PlaylistDetails, type PlaylistTrack, type SearchResult } from "./lib/search";
 import { shareUrl } from "./lib/shareLink";
+import { parseMusicLink } from "./lib/musicLink";
 import {
   deleteLocalPlaylist,
   getLocalPlaylist,
@@ -736,6 +737,31 @@ function App() {
     [setSearchQuery],
   );
   const clearSearch = useCallback(() => setSearchQuery(""), [setSearchQuery]);
+
+  // A YouTube or YouTube Music link pasted (or typed and entered) in the search field opens
+  // what it points at. Returns false for anything that isn't such a link.
+  const openMusicLink = useCallback(
+    (text: string): boolean => {
+      const link = parseMusicLink(text);
+      if (!link) return false;
+      setSearchQuery("");
+      if (link.kind === "artist") void openArtist(link.id);
+      else if (link.kind === "playlist" || link.kind === "album") void openPlaylist(link.id);
+      else
+        getSong(link.videoId).then(
+          (song) => (song ? selectTrack(song) : showToast("Couldn't find the song in that link.")),
+          () => showToast("Couldn't open that link. Try again."),
+        );
+      return true;
+    },
+    [openArtist, openPlaylist, selectTrack, setSearchQuery, showToast],
+  );
+  const handleSearchSubmit = useCallback(
+    (query: string) => {
+      if (!openMusicLink(query)) rememberSearch(query);
+    },
+    [openMusicLink, rememberSearch],
+  );
   // A detail page (playlist or artist) is showing, so a click in the field must not steal it.
   const hasOpenPlaylist = selectedPlaylist !== null || selectedArtist !== null;
   const handleSearchFocus = useCallback(() => {
@@ -999,6 +1025,9 @@ function App() {
           results={search.searchResults}
           filter={search.searchFilter}
           onFilterChange={search.setSearchFilter}
+          canLoadMore={search.canLoadMore}
+          isLoadingMore={search.isLoadingMore}
+          onLoadMore={() => void search.loadMore()}
           onClear={clearSearch}
           {...browse}
         />
@@ -1161,7 +1190,9 @@ function App() {
             onQueryChange={handleQueryChange}
             onClear={clearSearch}
             onFocus={handleSearchFocus}
-            onSubmit={rememberSearch}
+            onSubmit={handleSearchSubmit}
+            suggestions={search.suggestions}
+            onPasteText={openMusicLink}
             recentSearches={search.recentSearches}
             onSelectRecent={handleSelectRecent}
             onDeleteRecent={search.deleteRecentSearch}

@@ -150,6 +150,26 @@
   color: #fff;
 }
 
+/* Under a one-kind list that has another page. */
+.search-load-more-btn {
+  display: block;
+  margin: 28px auto 0;
+  height: 36px;
+  padding: 0 22px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.search-load-more-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
+.search-load-more-btn:disabled { opacity: 0.55; cursor: default; }
+
 .search-grid-section + .search-grid-section {
   margin-top: 32px;
 }

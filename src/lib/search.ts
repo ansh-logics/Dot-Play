@@ -92,6 +92,8 @@ export interface SearchResults {
   artists: SearchResult[]
   albums: SearchResult[]
   playlists: SearchResult[]
+  /** A one-kind list that has more: pass it to `searchMore` for the next page. */
+  continuation?: string
 }
 
 export const EMPTY_SEARCH_RESULTS: SearchResults = {
@@ -464,7 +466,10 @@ export async function searchAll(query: string, kind?: SearchKind): Promise<Searc
     return { ...EMPTY_SEARCH_RESULTS, songs: await searchTracks(cleanQuery) }
   }
 
-  const results = await invoke<SearchResults>("search_all", { query: cleanQuery, filter: kind ?? null })
+  return cleanSearchResults(await invoke<SearchResults>("search_all", { query: cleanQuery, filter: kind ?? null }))
+}
+
+function cleanSearchResults(results: SearchResults): SearchResults {
   return {
     top: results.top ? cleanSearchResultMetadata(results.top) : undefined,
     songs: results.songs.map(cleanSearchResultMetadata),
@@ -473,7 +478,54 @@ export async function searchAll(query: string, kind?: SearchKind): Promise<Searc
     artists: results.artists,
     albums: results.albums,
     playlists: results.playlists,
+    continuation: results.continuation,
   }
+}
+
+/** The next page of a one-kind search, from the `continuation` its last page came with. */
+export async function searchMore(continuation: string): Promise<SearchResults> {
+  if (!isTauriEnvironment() || !continuation) return EMPTY_SEARCH_RESULTS
+  return cleanSearchResults(await invoke<SearchResults>("search_more", { continuation }))
+}
+
+const resultKey = (item: SearchResult) => item.videoId || item.playlistId || ""
+
+/**
+ * `results` with the next page added to each group, skipping anything already listed.
+ * The continuation becomes the new page's, so a last page ends the list.
+ */
+export function appendSearchResults(results: SearchResults, more: SearchResults): SearchResults {
+  const join = (have: SearchResult[], extra: SearchResult[]) => {
+    const seen = new Set(have.map(resultKey))
+    return [...have, ...extra.filter((item) => resultKey(item) && !seen.has(resultKey(item)))]
+  }
+  return {
+    top: results.top,
+    songs: join(results.songs, more.songs),
+    videos: join(results.videos, more.videos),
+    artists: join(results.artists, more.artists),
+    albums: join(results.albums, more.albums),
+    playlists: join(results.playlists, more.playlists),
+    continuation: more.continuation,
+  }
+}
+
+/** What YouTube Music suggests for a half-typed search. Empty when it can't be asked. */
+export async function searchSuggestions(query: string): Promise<string[]> {
+  const cleanQuery = query.trim()
+  if (!isTauriEnvironment() || !cleanQuery) return []
+  try {
+    return await invoke<string[]>("search_suggestions", { query: cleanQuery })
+  } catch {
+    return []
+  }
+}
+
+/** A song by its video id (what a pasted link needs to play), or null when there is none. */
+export async function getSong(videoId: string): Promise<SearchResult | null> {
+  if (!isTauriEnvironment() || !videoId) return null
+  const song = await invoke<SearchResult | null>("get_song", { videoId })
+  return song ? cleanSearchResultMetadata(song) : null
 }
 
 export async function searchTracks(

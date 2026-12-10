@@ -186,6 +186,9 @@ pub struct SearchResults {
     pub artists: Vec<SearchResult>,
     pub albums: Vec<SearchResult>,
     pub playlists: Vec<SearchResult>,
+    /// A one-kind list that has more: pass it to `search_more` for the next page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub continuation: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -238,6 +241,83 @@ pub(crate) async fn search_all(query: String, filter: Option<String>) -> Result<
         .map_err(|e| format!("Failed to parse response: {}", e))?;
 
     Ok(parse_search_results(&json))
+}
+
+/// The next page (about 20 more) of a one-kind search, from the `continuation` the
+/// previous page came with.
+#[tauri::command]
+pub(crate) async fn search_more(continuation: String) -> Result<SearchResults, String> {
+    let token = continuation.trim();
+    if token.is_empty() {
+        return Ok(SearchResults::default());
+    }
+    let request = HTTP_CLIENT
+        .post("https://music.youtube.com/youtubei/v1/search")
+        .query(&[("ctoken", token), ("continuation", token), ("type", "next")]);
+    let json: serde_json::Value = with_ytm_headers(request)
+        .json(&serde_json::json!({ "context": web_remix_context() }))
+        .send()
+        .await
+        .map_err(|e| format!("Network error: {}", e))?
+        .json()
+        .await
+        .map_err(|e| format!("Failed to parse response: {}", e))?;
+
+    Ok(parse_search_continuation(&json))
+}
+
+/// What YouTube Music suggests for a half-typed search ("daft p" → "daft punk", …).
+#[tauri::command]
+pub(crate) async fn search_suggestions(query: String) -> Result<Vec<String>, String> {
+    let input = query.trim();
+    if input.is_empty() {
+        return Ok(Vec::new());
+    }
+    let json: serde_json::Value =
+        with_ytm_headers(HTTP_CLIENT.post("https://music.youtube.com/youtubei/v1/music/get_search_suggestions"))
+            .json(&serde_json::json!({ "context": web_remix_context(), "input": input }))
+            .send()
+            .await
+            .map_err(|e| format!("Network error: {}", e))?
+            .json()
+            .await
+            .map_err(|e| format!("Failed to parse response: {}", e))?;
+
+    Ok(parse_suggestions(&json))
+}
+
+/// The suggested searches in a `get_search_suggestions` response, in order, without repeats.
+/// The response also suggests songs and artists directly; only the searches are used.
+fn parse_suggestions(json: &serde_json::Value) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let sections = json.get("contents").and_then(|v| v.as_array());
+    for section in sections.into_iter().flatten() {
+        let items = section
+            .pointer("/searchSuggestionsSectionRenderer/contents")
+            .and_then(|v| v.as_array());
+        for item in items.into_iter().flatten() {
+            let Some(query) = item
+                .pointer("/searchSuggestionRenderer/navigationEndpoint/searchEndpoint/query")
+                .and_then(|v| v.as_str())
+            else {
+                continue;
+            };
+            let query = query.trim();
+            if !query.is_empty() && !out.iter().any(|seen| seen == query) {
+                out.push(query.to_string());
+            }
+        }
+    }
+    out
+}
+
+/// The token for a shelf's next page, when it has one.
+fn next_continuation(shelf: &serde_json::Value) -> Option<String> {
+    shelf
+        .pointer("/continuations/0/nextContinuationData/continuation")
+        .and_then(|v| v.as_str())
+        .filter(|token| !token.is_empty())
+        .map(str::to_string)
 }
 
 /// A subtitle's text, split at its " • " separators, without a leading type word.
@@ -411,6 +491,12 @@ fn parse_search_results(json: &serde_json::Value) -> SearchResults {
             }
             continue;
         }
+        // A one-kind search is a single shelf, which says whether it has more.
+        if let Some(shelf) = section.get("musicShelfRenderer") {
+            if out.continuation.is_none() {
+                out.continuation = next_continuation(shelf);
+            }
+        }
         let items = section
             .pointer("/itemSectionRenderer/contents")
             .or_else(|| section.pointer("/musicShelfRenderer/contents"))
@@ -420,12 +506,35 @@ fn parse_search_results(json: &serde_json::Value) -> SearchResults {
         }
     }
 
+    sort_rows(rows, card_rows, top_artist.as_ref(), &mut out);
+    out
+}
+
+/// A `search_more` response: one more page of the same shelf.
+fn parse_search_continuation(json: &serde_json::Value) -> SearchResults {
+    let mut out = SearchResults::default();
+    let Some(shelf) = json.pointer("/continuationContents/musicShelfContinuation") else {
+        return out;
+    };
+    out.continuation = next_continuation(shelf);
+    let rows: Vec<&serde_json::Value> = shelf
+        .get("contents")
+        .and_then(|v| v.as_array())
+        .map(|items| items.iter().filter_map(|i| i.get("musicResponsiveListItemRenderer")).collect())
+        .unwrap_or_default();
+    sort_rows(rows, 0, None, &mut out);
+    out
+}
+
+/// Sorts result rows into `out`'s groups, skipping repeats. The first `card_rows` rows sit
+/// inside the top result's card.
+fn sort_rows(rows: Vec<&serde_json::Value>, card_rows: usize, top_artist: Option<&ArtistRef>, out: &mut SearchResults) {
     let mut seen: Vec<String> = Vec::new();
     for (index, row) in rows.into_iter().enumerate() {
         let Some((kind, mut result)) = search_row(row) else { continue };
         // An artist's card names no artist on its songs ("Song • 5:38"): they are the artist's own.
         if index < card_rows && result.artists.is_empty() {
-            if let Some(artist) = &top_artist {
+            if let Some(artist) = top_artist {
                 result.artist = artist.name.clone();
                 result.artists = vec![artist.clone()];
             }
@@ -447,7 +556,6 @@ fn parse_search_results(json: &serde_json::Value) -> SearchResults {
             Kind::Playlist => out.playlists.push(result),
         }
     }
-    out
 }
 
 #[cfg(test)]
@@ -629,6 +737,60 @@ mod tests {
         assert!(results.top.is_none());
         assert_eq!(results.songs.len(), 2);
         assert_eq!(results.songs[0].artist, "Daft Punk");
+        assert_eq!(results.continuation, None);
+    }
+
+    #[test]
+    fn a_shelf_with_more_carries_its_continuation() {
+        let subtitle = json!([artist_run("Daft Punk", "UCdaft"), { "text": " • " }, { "text": "5:38" }]);
+        let json = response(vec![json!({ "musicShelfRenderer": {
+            "contents": [play_row("Instant Crush", subtitle, "song1", "MUSIC_VIDEO_TYPE_ATV")],
+            "continuations": [{ "nextContinuationData": { "continuation": "TOKEN1" } }],
+        } })]);
+        assert_eq!(parse_search_results(&json).continuation.as_deref(), Some("TOKEN1"));
+    }
+
+    #[test]
+    fn a_continuation_page_is_more_of_the_same_shelf() {
+        let subtitle = json!([artist_run("Daft Punk", "UCdaft"), { "text": " • " }, { "text": "3:40" }]);
+        let page = |continuations: serde_json::Value| {
+            json!({ "continuationContents": { "musicShelfContinuation": {
+                "contents": [
+                    play_row("Around the World", subtitle.clone(), "song3", "MUSIC_VIDEO_TYPE_ATV"),
+                    play_row("Da Funk", subtitle.clone(), "song4", "MUSIC_VIDEO_TYPE_ATV"),
+                ],
+                "continuations": continuations,
+            } } })
+        };
+        let more = parse_search_continuation(&page(json!([{ "nextContinuationData": { "continuation": "TOKEN2" } }])));
+        assert_eq!(more.songs.len(), 2);
+        assert_eq!(more.songs[1].video_id, "song4");
+        assert_eq!(more.continuation.as_deref(), Some("TOKEN2"));
+
+        // The last page has no token, and an unexpected reply is simply empty.
+        assert_eq!(parse_search_continuation(&page(json!([]))).continuation, None);
+        assert!(parse_search_continuation(&json!({})).songs.is_empty());
+    }
+
+    #[test]
+    fn suggestions_are_the_suggested_searches_in_order() {
+        let suggestion = |query: &str| {
+            json!({ "searchSuggestionRenderer": {
+                "suggestion": { "runs": [{ "text": query }] },
+                "navigationEndpoint": { "searchEndpoint": { "query": query } },
+            } })
+        };
+        let json = json!({ "contents": [
+            { "searchSuggestionsSectionRenderer": { "contents": [
+                suggestion("daft punk"), suggestion("daft punk get lucky"), suggestion("daft punk"),
+            ] } },
+            // The second section suggests songs and artists themselves; those are skipped.
+            { "searchSuggestionsSectionRenderer": { "contents": [
+                { "musicResponsiveListItemRenderer": {} },
+            ] } },
+        ] });
+        assert_eq!(parse_suggestions(&json), ["daft punk", "daft punk get lucky"]);
+        assert!(parse_suggestions(&json!({})).is_empty());
     }
 
     #[test]

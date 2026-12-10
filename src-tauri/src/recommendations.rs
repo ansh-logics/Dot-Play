@@ -224,6 +224,32 @@ pub(crate) async fn get_song_album(
     Ok(album_id_in_next(&json, clean_id))
 }
 
+/// A song by its video id, as a playable result: what a pasted link needs to start playing.
+/// None when YouTube Music has no such song.
+#[tauri::command]
+pub(crate) async fn get_song(state: State<'_, SessionState>, video_id: String) -> Result<Option<SearchResult>, String> {
+    let clean_id = video_id.trim();
+    if clean_id.is_empty() {
+        return Ok(None);
+    }
+    let cookies = state.cookies.lock().unwrap().clone();
+    let body = serde_json::json!({ "context": web_remix_context(), "videoId": clean_id });
+    let json = post_watch_next(&HTTP_CLIENT, &cookies, &body)
+        .await
+        .ok_or("Couldn't look up this song")?;
+    Ok(song_in_next(&json, clean_id))
+}
+
+/// The row for `video_id` on its own `next` page.
+fn song_in_next(json: &serde_json::Value, video_id: &str) -> Option<SearchResult> {
+    json.pointer(RADIO_PANEL)?
+        .get("contents")?
+        .as_array()?
+        .iter()
+        .filter_map(parse_radio_item)
+        .find(|song| song.video_id == video_id)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -264,6 +290,19 @@ mod tests {
             ])),
         ]);
         assert_eq!(album_id_in_next(&page, "song1").as_deref(), Some("MPREb_ram"));
+    }
+
+    #[test]
+    fn finds_the_song_itself_on_its_page() {
+        let mut song = row("song1", json!([browse_run("Daft Punk", "UCdaft", "MUSIC_PAGE_TYPE_ARTIST")]));
+        song["playlistPanelVideoRenderer"]["title"] = json!({ "runs": [{ "text": "Instant Crush" }] });
+        let page = next_page(vec![json!({ "automixPreviewVideoRenderer": {} }), song]);
+        let found = song_in_next(&page, "song1").expect("the song's own row");
+        assert_eq!(found.title, "Instant Crush");
+        assert_eq!(found.artist, "Daft Punk");
+        assert_eq!(found.artists[0].browse_id, "UCdaft");
+        assert!(song_in_next(&page, "other").is_none());
+        assert!(song_in_next(&json!({}), "song1").is_none());
     }
 
     #[test]

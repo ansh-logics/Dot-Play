@@ -25,6 +25,10 @@ interface SearchResultsViewProps extends BrowseProps {
   filter: SearchFilter;
   onFilterChange: (filter: SearchFilter) => void;
   onClear: () => void;
+  /** A one-kind list has another page. */
+  canLoadMore: boolean;
+  isLoadingMore: boolean;
+  onLoadMore: () => void;
 }
 
 const FILTERS: Array<{ value: SearchFilter; label: string; icon?: typeof Music }> = [
@@ -64,6 +68,9 @@ export const SearchResultsView = memo(function SearchResultsView({
   filter,
   onFilterChange,
   onClear,
+  canLoadMore,
+  isLoadingMore,
+  onLoadMore,
   ...browse
 }: SearchResultsViewProps) {
   const showAll = filter === "all";
@@ -215,6 +222,11 @@ export const SearchResultsView = memo(function SearchResultsView({
           ) : (
             <div className="search-grid-section">
               <CardGrid items={filteredItems} className="search-cards-grid" {...browse} />
+              {canLoadMore && (
+                <button type="button" className="search-load-more-btn" onClick={onLoadMore} disabled={isLoadingMore}>
+                  {isLoadingMore ? "Loading…" : "Load more"}
+                </button>
+              )}
             </div>
           )}
         </div>
