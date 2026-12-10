@@ -123,6 +123,17 @@ pub struct ArtistPage {
     /// The artist's radio, when the page has one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radio: Option<RadioRef>,
+    /// The page's other shelves, in its order: videos, live performances, featured on,
+    /// the artist's playlists, similar artists.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sections: Vec<ArtistSection>,
+}
+
+/// One more shelf of an artist page, under the title YouTube Music gives it.
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct ArtistSection {
+    pub title: String,
+    pub items: Vec<SearchResult>,
 }
 
 /// A radio to start: the song it opens with and the mix playlist behind it.

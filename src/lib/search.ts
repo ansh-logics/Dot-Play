@@ -90,6 +90,14 @@ export interface ArtistPage {
   channelId?: string
   /** The artist's radio, when the page has one. */
   radio?: RadioRef
+  /** The page's other shelves, in its order: videos, featured on, similar artists… */
+  sections?: ArtistSection[]
+}
+
+/** One more shelf of an artist page, under the title YouTube Music gives it. */
+export interface ArtistSection {
+  title: string
+  items: SearchResult[]
 }
 
 export interface PlaylistPage {

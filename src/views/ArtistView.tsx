@@ -357,6 +357,22 @@ function ArtistPageView({
           />
         </section>
       )}
+
+      {(artist.sections ?? []).map((section) => (
+        <section className="content-section" key={section.title}>
+          <SectionHeader title={section.title} />
+          <CardGrid
+            items={section.items}
+            className="artist-shelf"
+            keyPrefix={`artist-${section.title}-`}
+            fallbackKind="song"
+            currentVideoId={currentVideoId}
+            currentPlaylistId={currentPlaylistId}
+            onCardClick={onCardClick}
+            onContextMenu={onContextMenu}
+          />
+        </section>
+      ))}
     </div>
   );
 }
