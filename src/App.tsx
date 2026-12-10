@@ -37,11 +37,13 @@ import {
   getLocalPlaylist,
   isLocalPlaylistId,
   listLocalPlaylists,
+  saveLocalPlaylist,
   toCard,
   toPlaylistDetails,
   type LocalPlaylist,
 } from "./lib/imports";
-import { createPlaylist } from "./lib/playlists";
+import { createPlaylist, getPlaylistsForSong, setSongInPlaylist } from "./lib/playlists";
+import { ownsPlaylist, playlistEditKind, withoutLocalSong } from "./lib/playlistEdit";
 import { cacheTracks } from "./lib/trackCache";
 import { FOR_YOU, MOOD_TILES, clearMoodMixes, getMoodMix, hasForYou, isMoodPlaylistId, moodTileForPlaylistId, type MoodTile } from "./lib/moods";
 import { CardGrid } from "./components/TrackCard";
@@ -572,6 +574,56 @@ function App() {
       if (contextVideoId) removeUpcomingTrack(index, contextVideoId);
     },
     [contextVideoId, removeUpcomingTrack],
+  );
+
+  // Remove from Playlist. An imported playlist is always the listener's; a YouTube Music
+  // one only when it is among their own, which is asked once per opened playlist.
+  const openPlaylistId = selectedPlaylist?.id;
+  const openPlaylistProbe = selectedPlaylist?.tracks.find((t) => t.videoId)?.videoId;
+  const [ownedPlaylistId, setOwnedPlaylistId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!openPlaylistId || !openPlaylistProbe || !isLoggedIn) return;
+    if (playlistEditKind(openPlaylistId) !== "account") return;
+    let stale = false;
+    getPlaylistsForSong(openPlaylistProbe).then(
+      (own) => {
+        if (!stale && ownsPlaylist(openPlaylistId, own)) setOwnedPlaylistId(openPlaylistId);
+      },
+      () => {},
+    );
+    return () => {
+      stale = true;
+    };
+  }, [openPlaylistId, openPlaylistProbe, isLoggedIn]);
+  const openPlaylistEditKind = openPlaylistId ? playlistEditKind(openPlaylistId) : null;
+  const canRemoveFromPlaylist =
+    openPlaylistEditKind === "local" ||
+    (openPlaylistEditKind === "account" && isLoggedIn && ownedPlaylistId === openPlaylistId);
+
+  const removeFromPlaylist = useCallback(
+    async (track: SearchResult) => {
+      const playlistId = openPlaylistId;
+      if (!playlistId || !track.videoId) return;
+      try {
+        if (openLocal && openLocal.id === playlistId) {
+          const saved = await saveLocalPlaylist(withoutLocalSong(openLocal, track.videoId));
+          setOpenLocal(saved);
+          setLocalPlaylists((list) => list.map((p) => (p.id === saved.id ? saved : p)));
+          setSelectedPlaylist((current) => (current && current.id === playlistId ? toPlaylistDetails(saved) : current));
+        } else {
+          await setSongInPlaylist(playlistId, track.videoId, false);
+          setSelectedPlaylist((current) =>
+            current && current.id === playlistId
+              ? { ...current, tracks: current.tracks.filter((t) => t.videoId !== track.videoId) }
+              : current,
+          );
+        }
+        showToast("Removed from playlist");
+      } catch {
+        showToast("Couldn't remove the song. Try again.");
+      }
+    },
+    [openLocal, openPlaylistId, showToast],
   );
 
   // Start Radio: the song, then songs like it. A song that is already playing keeps
@@ -1193,6 +1245,8 @@ function App() {
         onStartRadio={(track) => void startRadio(track)}
         onGoToAlbum={(track) => void goToAlbum(track)}
         onCopyLink={(item) => void copyLink(item)}
+        canRemoveFromPlaylist={canRemoveFromPlaylist}
+        onRemoveFromPlaylist={(track) => void removeFromPlaylist(track)}
       />
 
       {saveTarget && (

@@ -12,6 +12,7 @@ import {
   Radio,
   Link2,
   ThumbsDown,
+  ListX,
 } from "lucide-react";
 import type { SearchResult } from "../lib/search";
 import { ArtworkImage } from "./ArtworkImage";
@@ -48,6 +49,9 @@ export interface MusicContextMenuProps {
   onGoToAlbum: (track: SearchResult) => void;
   /** Copies the item's YouTube Music link. Offered only for items that have one. */
   onCopyLink: (track: SearchResult) => void;
+  /** The open playlist is the listener's to edit, so its rows offer Remove from Playlist. */
+  canRemoveFromPlaylist: boolean;
+  onRemoveFromPlaylist: (track: SearchResult) => void;
 }
 
 export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
@@ -65,6 +69,8 @@ export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
   onStartRadio,
   onGoToAlbum,
   onCopyLink,
+  canRemoveFromPlaylist,
+  onRemoveFromPlaylist,
 }) => {
   const menuRef = useRef<HTMLDivElement>(null);
   const openArtist = useContext(ArtistNavigationContext);
@@ -367,6 +373,25 @@ export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
             >
               <Link2 size={14} className="music-context-icon" />
               <span>Copy Link</span>
+            </button>
+          </>
+        )}
+
+        {/* Remove from Playlist (only on rows of a playlist the listener can edit) */}
+        {source === "playlist" && canRemoveFromPlaylist && hasPlayableTrack && (
+          <>
+            <div className="music-context-divider" />
+            <button
+              type="button"
+              className="music-context-item action-remove"
+              role="menuitem"
+              onClick={() => {
+                onClose();
+                onRemoveFromPlaylist(track);
+              }}
+            >
+              <ListX size={14} className="music-context-icon" />
+              <span>Remove from Playlist</span>
             </button>
           </>
         )}
