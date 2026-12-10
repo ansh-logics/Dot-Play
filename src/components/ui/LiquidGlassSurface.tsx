@@ -76,7 +76,9 @@ export const MENU_OPTICS: Partial<GlassOptics> = {
   bend: 0.55,
   bendWidth: 0.08,
   frost: 5.5,
-  brightness: 0.16,
+  // No veil: in WKWebView the lens can't bend the page, so its brightness is just a flat
+  // white sheet over the menu. The CSS layers below already frost and tint it.
+  brightness: 0,
   specular: 0.9,
   sheenAngle: 45,
   glow: 0.06,
