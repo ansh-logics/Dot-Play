@@ -1279,6 +1279,9 @@ function App() {
         onOpenPlaylist={openCollection}
         moodTiles={moodTiles}
         onOpenMood={openMood}
+        unavailable={account.homeUnavailable}
+        isRetrying={account.isRetryingHome}
+        onRetry={() => void account.retryHome()}
         {...browse}
       />
     );
