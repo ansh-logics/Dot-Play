@@ -43,7 +43,8 @@ import {
   toPlaylistDetails,
   type LocalPlaylist,
 } from "./lib/imports";
-import { createPlaylist, getPlaylistsForSong, setArtistSubscribed, setPlaylistSaved, setSongInPlaylist } from "./lib/playlists";
+import { createPlaylist, deletePlaylist, getPlaylistsForSong, setArtistSubscribed, setPlaylistSaved, setSongInPlaylist, type PlaylistChanges } from "./lib/playlists";
+import { EditPlaylistModal } from "./components/modals/EditPlaylistModal";
 import { ownsPlaylist, playlistEditKind, withoutLocalSong } from "./lib/playlistEdit";
 import { cacheTracks } from "./lib/trackCache";
 import { FOR_YOU, MOOD_TILES, clearMoodMixes, getMoodMix, hasForYou, isMoodPlaylistId, moodTileForPlaylistId, type MoodTile } from "./lib/moods";
@@ -178,6 +179,9 @@ function App() {
   }, [isLoggedIn]);
   const [saveTarget, setSaveTarget] = useState<SearchResult | null>(null);
   const [showNewPlaylist, setShowNewPlaylist] = useState(false);
+  const [showEditPlaylist, setShowEditPlaylist] = useState(false);
+  /** The queue's songs while it is being saved as a playlist. */
+  const [queueToSave, setQueueToSave] = useState<string[] | null>(null);
   const openSaveToPlaylist = useCallback(
     (track: SearchResult) => {
       if (isLoggedIn) setSaveTarget(track);
@@ -706,6 +710,38 @@ function App() {
     }
   }, [refreshLibrary, isLoggedIn, openPlaylistId, openPlaylistSaveId, openPlaylistSaved, showToast]);
 
+  // Editing and deleting one of the listener's own YouTube Music playlists.
+  const ownsOpenPlaylist = openPlaylistEditKind === "account" && isLoggedIn && ownedPlaylistId === openPlaylistId;
+  const openPlaylistTitle = selectedPlaylist?.title ?? "";
+  const applyPlaylistEdit = useCallback(
+    (changes: PlaylistChanges) => {
+      setShowEditPlaylist(false);
+      setSelectedPlaylist((current) =>
+        current && current.id === openPlaylistId
+          ? { ...current, title: changes.title ?? current.title, description: changes.description ?? current.description }
+          : current,
+      );
+      showToast("Playlist updated");
+      void refreshLibrary();
+    },
+    [openPlaylistId, refreshLibrary, setShowEditPlaylist, showToast],
+  );
+  const deleteOpenPlaylist = useCallback(() => {
+    if (!openPlaylistId) return;
+    deletePlaylist(openPlaylistId).then(
+      () => {
+        closePlaylist();
+        showToast(`Deleted ${openPlaylistTitle}`);
+        void refreshLibrary();
+      },
+      () => showToast("Couldn't delete the playlist. Try again."),
+    );
+  }, [closePlaylist, openPlaylistId, openPlaylistTitle, refreshLibrary, showToast]);
+  const upcomingSongs = playback.session.upcoming;
+  const saveQueueAsPlaylist = useCallback(() => {
+    setQueueToSave([...new Set(upcomingSongs.map((song) => song.videoId).filter(Boolean))]);
+  }, [setQueueToSave, upcomingSongs]);
+
   const openArtistPageId = selectedArtist?.id;
   const openArtistChannelId = selectedArtist?.channelId;
   const openArtistSubscribed = Boolean(selectedArtist?.subscribed);
@@ -939,6 +975,8 @@ function App() {
         setPairRequest(null);
       } else if (contextTarget) closeContextMenu(); // the menu closes itself; nothing else should
       else if (saveTarget) setSaveTarget(null);
+      else if (showEditPlaylist) setShowEditPlaylist(false);
+      else if (queueToSave) setQueueToSave(null);
       else if (showNewPlaylist) setShowNewPlaylist(false);
       else if (showSettingsModal) setShowSettingsModal(false);
       else if (showSupportModal) setShowSupportModal(false);
@@ -1047,6 +1085,8 @@ function App() {
           onRemoveTracks={canRemoveFromPlaylist ? removeFromPlaylist : undefined}
           onToggleSaved={openPlaylistSaveId && selectedPlaylist.saved !== undefined ? togglePlaylistSaved : undefined}
           onStartRadio={openPlaylistRadioId ? startPlaylistRadio : undefined}
+          onEdit={ownsOpenPlaylist ? () => setShowEditPlaylist(true) : undefined}
+          onDelete={ownsOpenPlaylist ? deleteOpenPlaylist : undefined}
           footer={
             isMoodPlaylistId(selectedPlaylist.id) && moodSources.length > 0 ? (
               <section className="content-section mood-more-section">
@@ -1239,6 +1279,7 @@ function App() {
                     onSelect={handleSelectUpcoming}
                     onRemove={playback.handleRemoveUpcoming}
                     onClear={playback.handleClearUpcoming}
+                    onSaveAsPlaylist={isLoggedIn ? saveQueueAsPlaylist : undefined}
                     onPlayNext={playback.handlePlayNext}
                     onAddToQueue={playback.handleAddToQueue}
                     onContextMenu={handleContextMenu}
@@ -1381,6 +1422,27 @@ function App() {
         />
       )}
 
+      {showEditPlaylist && selectedPlaylist && ownsOpenPlaylist && (
+        <EditPlaylistModal
+          playlistId={selectedPlaylist.id}
+          title={selectedPlaylist.title}
+          description={selectedPlaylist.description}
+          privacy={null}
+          onClose={() => setShowEditPlaylist(false)}
+          onSaved={applyPlaylistEdit}
+        />
+      )}
+      {queueToSave && (
+        <NewPlaylistModal
+          videoIds={queueToSave}
+          onClose={() => setQueueToSave(null)}
+          onCreated={(_playlistId, title) => {
+            setQueueToSave(null);
+            showToast(`Saved the queue as ${title}`);
+            void fetchLibrary();
+          }}
+        />
+      )}
       {showNewPlaylist && (
         <NewPlaylistModal
           onClose={() => setShowNewPlaylist(false)}

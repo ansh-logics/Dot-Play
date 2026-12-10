@@ -36,6 +36,8 @@
     "allow-get-radio",
     "allow-set-playlist-saved",
     "allow-set-artist-subscribed",
+    "allow-edit-playlist",
+    "allow-delete-playlist",
     "allow-get-mood-mix",
     "allow-get-for-you-mix",
     "allow-get-player-server-url",

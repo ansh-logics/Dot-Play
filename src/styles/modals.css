@@ -619,6 +619,9 @@
 .new-playlist-input:focus { border-color: rgba(255, 255, 255, 0.36); background: rgba(255, 255, 255, 0.09); }
 .new-playlist-input::placeholder { color: var(--text-tertiary); }
 
+/* The description box in Edit Playlist: the same field, a few lines tall. */
+.new-playlist-description { height: auto; min-height: 76px; padding: 10px 12px; resize: vertical; line-height: 1.4; }
+
 .new-playlist-privacy {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

@@ -1,6 +1,6 @@
 import { activateOnKey } from "../lib/a11y";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Bookmark, BookmarkCheck, ChevronLeft, CornerDownRight, ListEnd, ListX, Play, Radio, Search, Shuffle, Trash2, Upload, X } from "lucide-react";
+import { Bookmark, BookmarkCheck, Pencil, ChevronLeft, CornerDownRight, ListEnd, ListX, Play, Radio, Search, Shuffle, Trash2, Upload, X } from "lucide-react";
 import { ArtworkImage } from "../components/ArtworkImage";
 import { ArtistLinks } from "../components/ArtistLinks";
 import { cleanDisplayTitle } from "../lib/displayText";
@@ -32,6 +32,10 @@ interface PlaylistViewProps {
   onToggleSaved?: () => void;
   /** Plays the radio built from this album or playlist. Absent when it has none. */
   onStartRadio?: () => void;
+  /** Opens the edit dialog. Present only on the listener's own YouTube Music playlist. */
+  onEdit?: () => void;
+  /** Deletes the listener's own YouTube Music playlist, after a second click. */
+  onDelete?: () => void;
 }
 
 const ALBUM_KINDS = ["Album", "Single", "EP"];
@@ -80,6 +84,8 @@ export const PlaylistView = memo(function PlaylistView({
   onRemoveTracks,
   onToggleSaved,
   onStartRadio,
+  onEdit,
+  onDelete,
 }: PlaylistViewProps) {
   const { tracks: allTracks } = playlist;
   // Imported songs that weren't found stay listed but never play.
@@ -341,6 +347,29 @@ export const PlaylistView = memo(function PlaylistView({
                   title="Start radio"
                 >
                   <Radio size={17} />
+                </button>
+              )}
+              {onEdit && (
+                <button
+                  type="button"
+                  className="album-glass-btn"
+                  onClick={onEdit}
+                  aria-label="Edit playlist"
+                  title="Edit playlist"
+                >
+                  <Pencil size={16} />
+                </button>
+              )}
+              {onDelete && (
+                <button
+                  type="button"
+                  className={`album-glass-btn ${deleteArmed ? "is-armed" : ""}`}
+                  onClick={() => (deleteArmed ? onDelete() : setDeleteArmed(true))}
+                  onBlur={() => setDeleteArmed(false)}
+                  aria-label={deleteArmed ? "Click again to delete" : "Delete playlist"}
+                  title={deleteArmed ? "Click again to delete" : "Delete playlist"}
+                >
+                  <Trash2 size={16} />
                 </button>
               )}
               {importActions?.onSaveToYouTube && (

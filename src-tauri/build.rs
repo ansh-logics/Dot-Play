@@ -32,6 +32,8 @@ fn main() {
         "get_radio",
         "set_playlist_saved",
         "set_artist_subscribed",
+        "edit_playlist",
+        "delete_playlist",
         "get_mood_mix",
         "get_for_you_mix",
         "get_player_server_url",

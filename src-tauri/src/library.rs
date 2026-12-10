@@ -76,6 +76,76 @@ pub(crate) async fn rate_song(state: State<'_, SessionState>, video_id: String, 
     post_signed_in(cookies, &format!("like/{endpoint}"), body).await.map(|_| ())
 }
 
+/// The `edit_playlist` actions for a rename, a new description and a new privacy; only
+/// the ones given. An empty description is allowed (it clears it); an empty name is not.
+fn edit_actions(
+    title: Option<&str>,
+    description: Option<&str>,
+    privacy: Option<&str>,
+) -> Result<Vec<serde_json::Value>, String> {
+    let mut actions = Vec::new();
+    if let Some(title) = title {
+        let title = title.trim();
+        if title.is_empty() {
+            return Err("Give the playlist a name".to_string());
+        }
+        actions.push(serde_json::json!({ "action": "ACTION_SET_PLAYLIST_NAME", "playlistName": title }));
+    }
+    if let Some(description) = description {
+        actions.push(serde_json::json!({
+            "action": "ACTION_SET_PLAYLIST_DESCRIPTION",
+            "playlistDescription": description.trim(),
+        }));
+    }
+    if let Some(privacy) = privacy {
+        if !matches!(privacy, "PRIVATE" | "UNLISTED" | "PUBLIC") {
+            return Err(format!("Unknown privacy: {privacy}"));
+        }
+        actions.push(serde_json::json!({ "action": "ACTION_SET_PLAYLIST_PRIVACY", "playlistPrivacy": privacy }));
+    }
+    if actions.is_empty() {
+        return Err("Nothing to change".to_string());
+    }
+    Ok(actions)
+}
+
+/// Renames one of the user's playlists, or changes its description or who can see it.
+/// Only the fields given are changed.
+#[tauri::command]
+pub(crate) async fn edit_playlist(
+    state: State<'_, SessionState>,
+    playlist_id: String,
+    title: Option<String>,
+    description: Option<String>,
+    privacy: Option<String>,
+) -> Result<(), String> {
+    let cookies = signed_in_cookies(&state).ok_or("Sign in to edit playlists")?;
+    let actions = edit_actions(title.as_deref(), description.as_deref(), privacy.as_deref())?;
+    let playlist_id = playlist_id.strip_prefix("VL").unwrap_or(&playlist_id).to_string();
+    let body = serde_json::json!({
+        "context": web_remix_context(),
+        "playlistId": playlist_id,
+        "actions": actions,
+    });
+    let json = post_signed_in(cookies, "browse/edit_playlist", body).await?;
+    match json.get("status").and_then(|v| v.as_str()) {
+        Some("STATUS_SUCCEEDED") | None => Ok(()),
+        Some(other) => Err(format!("YouTube Music couldn't change the playlist ({other})")),
+    }
+}
+
+/// Deletes one of the user's playlists for good.
+#[tauri::command]
+pub(crate) async fn delete_playlist(state: State<'_, SessionState>, playlist_id: String) -> Result<(), String> {
+    let cookies = signed_in_cookies(&state).ok_or("Sign in to delete playlists")?;
+    let playlist_id = playlist_id.strip_prefix("VL").unwrap_or(&playlist_id).to_string();
+    if playlist_id.is_empty() {
+        return Err("No playlist to delete".to_string());
+    }
+    let body = serde_json::json!({ "context": web_remix_context(), "playlistId": playlist_id });
+    post_signed_in(cookies, "playlist/delete", body).await.map(|_| ())
+}
+
 /// Saves an album or playlist to the user's library, or takes it out again. `playlist_id`
 /// is the page's `saveId` (an album's "OLAK…" id).
 #[tauri::command]
@@ -241,4 +311,33 @@ pub(crate) async fn create_playlist(
         .and_then(|v| v.as_str())
         .map(str::to_string)
         .ok_or_else(|| "YouTube Music didn't create the playlist".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_given_fields_become_edit_actions() {
+        let actions = edit_actions(Some("  Road trip "), None, Some("UNLISTED")).unwrap();
+        assert_eq!(actions.len(), 2);
+        assert_eq!(actions[0]["action"], "ACTION_SET_PLAYLIST_NAME");
+        assert_eq!(actions[0]["playlistName"], "Road trip");
+        assert_eq!(actions[1]["action"], "ACTION_SET_PLAYLIST_PRIVACY");
+        assert_eq!(actions[1]["playlistPrivacy"], "UNLISTED");
+    }
+
+    #[test]
+    fn a_description_can_be_cleared_but_a_name_cannot() {
+        let actions = edit_actions(None, Some(" "), None).unwrap();
+        assert_eq!(actions[0]["action"], "ACTION_SET_PLAYLIST_DESCRIPTION");
+        assert_eq!(actions[0]["playlistDescription"], "");
+        assert!(edit_actions(Some("  "), None, None).is_err());
+    }
+
+    #[test]
+    fn nothing_to_change_and_unknown_privacy_are_refused() {
+        assert!(edit_actions(None, None, None).is_err());
+        assert!(edit_actions(None, None, Some("SECRET")).is_err());
+    }
 }
