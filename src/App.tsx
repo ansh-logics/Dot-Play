@@ -601,26 +601,39 @@ function App() {
     (openPlaylistEditKind === "account" && isLoggedIn && ownedPlaylistId === openPlaylistId);
 
   const removeFromPlaylist = useCallback(
-    async (track: SearchResult) => {
+    async (songs: SearchResult[]) => {
       const playlistId = openPlaylistId;
-      if (!playlistId || !track.videoId) return;
+      const videoIds = [...new Set(songs.map((t) => t.videoId).filter(Boolean))];
+      if (!playlistId || videoIds.length === 0) return;
+      // Songs already gone from YouTube Music when a later one fails still leave the page.
+      const removed: string[] = [];
+      const dropRemoved = () =>
+        setSelectedPlaylist((current) =>
+          current && current.id === playlistId
+            ? { ...current, tracks: current.tracks.filter((t) => !removed.includes(t.videoId)) }
+            : current,
+        );
       try {
         if (openLocal && openLocal.id === playlistId) {
-          const saved = await saveLocalPlaylist(withoutLocalSong(openLocal, track.videoId));
+          const saved = await saveLocalPlaylist(videoIds.reduce(withoutLocalSong, openLocal));
           setOpenLocal(saved);
           setLocalPlaylists((list) => list.map((p) => (p.id === saved.id ? saved : p)));
           setSelectedPlaylist((current) => (current && current.id === playlistId ? toPlaylistDetails(saved) : current));
         } else {
-          await setSongInPlaylist(playlistId, track.videoId, false);
-          setSelectedPlaylist((current) =>
-            current && current.id === playlistId
-              ? { ...current, tracks: current.tracks.filter((t) => t.videoId !== track.videoId) }
-              : current,
-          );
+          for (const videoId of videoIds) {
+            await setSongInPlaylist(playlistId, videoId, false);
+            removed.push(videoId);
+          }
+          dropRemoved();
         }
-        showToast("Removed from playlist");
+        showToast(videoIds.length === 1 ? "Removed from playlist" : `Removed ${videoIds.length} songs from playlist`);
       } catch {
-        showToast("Couldn't remove the song. Try again.");
+        dropRemoved();
+        showToast(
+          removed.length > 0
+            ? `Removed ${removed.length} of ${videoIds.length} songs. Try the rest again.`
+            : "Couldn't remove from the playlist. Try again.",
+        );
       }
     },
     [openLocal, openPlaylistId, showToast],
@@ -931,6 +944,7 @@ function App() {
           onContextMenu={handleContextMenu}
           onFindMissing={findMissingSong}
           importActions={importActions}
+          onRemoveTracks={canRemoveFromPlaylist ? removeFromPlaylist : undefined}
           footer={
             isMoodPlaylistId(selectedPlaylist.id) && moodSources.length > 0 ? (
               <section className="content-section mood-more-section">
@@ -1246,7 +1260,7 @@ function App() {
         onGoToAlbum={(track) => void goToAlbum(track)}
         onCopyLink={(item) => void copyLink(item)}
         canRemoveFromPlaylist={canRemoveFromPlaylist}
-        onRemoveFromPlaylist={(track) => void removeFromPlaylist(track)}
+        onRemoveFromPlaylist={(track) => void removeFromPlaylist([track])}
       />
 
       {saveTarget && (

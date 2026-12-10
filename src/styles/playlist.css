@@ -475,6 +475,62 @@
 
 /* Imported songs that weren't found on YouTube Music: listed, dimmed, click to search. */
 .tracklist-row.is-missing { opacity: 0.45; }
+
+/* ---------- Selecting several songs ---------- */
+
+.tracklist-row.is-selected,
+.tracklist-row.is-selected:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+/* Floats over the bottom of the song list while anything is selected. */
+.tracklist-selection-bar {
+  position: sticky;
+  bottom: 18px;
+  z-index: 20;
+  width: fit-content;
+  margin: 18px auto 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 999px;
+  background: rgba(14, 14, 18, 0.3);
+  backdrop-filter: blur(40px) saturate(180%) brightness(0.8);
+  -webkit-backdrop-filter: blur(40px) saturate(180%) brightness(0.8);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.tracklist-selection-count {
+  margin-right: 6px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tracklist-selection-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.tracklist-selection-btn:hover { background: rgba(255, 255, 255, 0.2); }
+.tracklist-selection-btn.is-icon { width: 32px; padding: 0; justify-content: center; }
+.tracklist-selection-btn.is-remove { color: #ff7575; }
+.tracklist-selection-btn.is-remove:hover { background: rgba(255, 92, 92, 0.18); }
 .tracklist-row.is-missing:hover { opacity: 0.75; }
 .track-row-missing-note {
   display: inline-flex;

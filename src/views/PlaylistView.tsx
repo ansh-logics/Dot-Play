@@ -1,12 +1,13 @@
 import { activateOnKey } from "../lib/a11y";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ChevronLeft, CornerDownRight, ListEnd, Play, Search, Shuffle, Trash2, Upload } from "lucide-react";
+import { ChevronLeft, CornerDownRight, ListEnd, ListX, Play, Search, Shuffle, Trash2, Upload, X } from "lucide-react";
 import { ArtworkImage } from "../components/ArtworkImage";
 import { ArtistLinks } from "../components/ArtistLinks";
 import { cleanDisplayTitle } from "../lib/displayText";
 import { useArtwork } from "../lib/imagePipeline";
 import { SOURCE_NAMES, type ImportSource } from "../lib/imports";
 import type { PlaylistDetails, PlaylistTrack, SearchResult } from "../lib/search";
+import { NO_SELECTION, clickSelection, selectedItems, type RowSelection } from "../lib/selection";
 import { useArtworkPalette } from "../lib/useArtworkPalette";
 import type { CardContextMenuHandler } from "./types";
 
@@ -25,6 +26,8 @@ interface PlaylistViewProps {
   importActions?: { onSaveToYouTube?: () => void; onDelete: () => void };
   /** Shown under the songs (a mood mix lists the mood's own playlists there). */
   footer?: ReactNode;
+  /** The listener can edit this playlist, so selected songs can be removed from it. */
+  onRemoveTracks?: (tracks: SearchResult[]) => void;
 }
 
 const ALBUM_KINDS = ["Album", "Single", "EP"];
@@ -70,6 +73,7 @@ export const PlaylistView = memo(function PlaylistView({
   onFindMissing,
   importActions,
   footer,
+  onRemoveTracks,
 }: PlaylistViewProps) {
   const { tracks: allTracks } = playlist;
   // Imported songs that weren't found stay listed but never play.
@@ -161,6 +165,38 @@ export const PlaylistView = memo(function PlaylistView({
   });
   const playFrom = (list: PlaylistTrack[]) => {
     if (list.length > 0) onSelectTrack(toItem(list[0]), list);
+  };
+
+  // Selecting several songs: Cmd/Ctrl-click a row to start, Shift-click for a range. While
+  // anything is selected a plain click selects too, and Esc or Clear ends it.
+  // The selection belongs to one list of songs: another playlist, or this one after songs
+  // were added or removed, starts with nothing selected.
+  const selectionScope = `${playlist.id}:${allTracks.length}`;
+  const [selectionState, setSelectionState] = useState({ scope: selectionScope, value: NO_SELECTION });
+  const selection = selectionState.scope === selectionScope ? selectionState.value : NO_SELECTION;
+  const setSelection = (next: RowSelection | ((current: RowSelection) => RowSelection)) =>
+    setSelectionState((state) => {
+      const current = state.scope === selectionScope ? state.value : NO_SELECTION;
+      return { scope: selectionScope, value: typeof next === "function" ? next(current) : next };
+    });
+  const selecting = selection.selected.size > 0;
+  useEffect(() => {
+    if (!selecting) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      // Esc ends the selection first; it must not also leave the page.
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      setSelectionState((state) => ({ ...state, value: NO_SELECTION }));
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => window.removeEventListener("keydown", onKey, { capture: true });
+  }, [selecting]);
+  const selectedTracks = selectedItems(allTracks, selection).filter((t) => !t.missing);
+  const withSelected = (act: (items: SearchResult[]) => void) => {
+    const items = selectedTracks.map(toItem);
+    setSelection(NO_SELECTION);
+    if (items.length > 0) act(items);
   };
 
   const totalSeconds = allTracks.reduce((sum, t) => sum + durationSeconds(t.duration), 0);
@@ -348,17 +384,25 @@ export const PlaylistView = memo(function PlaylistView({
               );
             }
             const isTrackActive = currentVideoId === track.videoId;
+            const isSelected = selection.selected.has(idx);
             const trackItem = toItem(track);
             return (
               <div
                 key={`${track.videoId}-${idx}`}
-                className={`tracklist-row ${isTrackActive ? "active" : ""}`}
-                onClick={() => onSelectTrack(trackItem, tracks)}
+                className={`tracklist-row ${isTrackActive ? "active" : ""} ${isSelected ? "is-selected" : ""}`}
+                onClick={(e) => {
+                  if (selecting || e.metaKey || e.ctrlKey || e.shiftKey) {
+                    setSelection((current) => clickSelection(current, idx, e.shiftKey));
+                    return;
+                  }
+                  onSelectTrack(trackItem, tracks);
+                }}
                 onKeyDown={activateOnKey(() => onSelectTrack(trackItem, tracks))}
                 role="button"
                 tabIndex={0}
                 aria-label={`Play ${track.title} by ${track.artist}`}
                 aria-current={isTrackActive ? "true" : undefined}
+                aria-pressed={selecting ? isSelected : undefined}
                 onContextMenu={(e) => onContextMenu(e, trackItem, "playlist", { contextList: tracks })}
               >
                 <span className="col-num">
@@ -409,6 +453,42 @@ export const PlaylistView = memo(function PlaylistView({
         </div>
 
         {allTracks.length === 0 && <p className="empty-message">No playable tracks found in this playlist.</p>}
+
+        {selecting && (
+          <div className="tracklist-selection-bar" role="toolbar" aria-label="Selected songs">
+            <span className="tracklist-selection-count" aria-live="polite">
+              {selectedTracks.length} selected
+            </span>
+            <button
+              type="button"
+              className="tracklist-selection-btn"
+              onClick={() => withSelected((items) => onSelectTrack(items[0], items))}
+            >
+              <Play size={13} fill="currentColor" strokeWidth={0} /> Play
+            </button>
+            <button type="button" className="tracklist-selection-btn" onClick={() => withSelected(onAppendToQueue)}>
+              <ListEnd size={14} /> Add to Queue
+            </button>
+            {onRemoveTracks && (
+              <button
+                type="button"
+                className="tracklist-selection-btn is-remove"
+                onClick={() => withSelected(onRemoveTracks)}
+              >
+                <ListX size={14} /> Remove
+              </button>
+            )}
+            <button
+              type="button"
+              className="tracklist-selection-btn is-icon"
+              onClick={() => setSelection(NO_SELECTION)}
+              aria-label="Clear selection"
+              title="Clear selection (Esc)"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        )}
       </section>
 
       {footer}
