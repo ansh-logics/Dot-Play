@@ -55,6 +55,8 @@ import { HISTORY_REFRESH_MS } from "./lib/listeningHistory";
 import { useAccountData } from "./lib/useAccountData";
 import { clearLikes, isDisliked, isLiked, setDisliked, setLiked } from "./lib/likes";
 import { SaveToPlaylistModal } from "./components/modals/SaveToPlaylistModal";
+import { SongInfoModal } from "./components/modals/SongInfoModal";
+import { blockArtist, unblockArtist, type BlockedArtist } from "./lib/blockedArtists";
 import { NewPlaylistModal } from "./components/modals/NewPlaylistModal";
 import { RemotePairModal } from "./components/modals/RemotePairModal";
 import { answerPairRequest, type PairRequest } from "./lib/remote";
@@ -190,6 +192,8 @@ function App() {
     clearMoodMixes();
   }, [isLoggedIn]);
   const [saveTarget, setSaveTarget] = useState<SearchResult | null>(null);
+  /** The song whose Song Info sheet is open. */
+  const [infoTarget, setInfoTarget] = useState<SearchResult | null>(null);
   const [showNewPlaylist, setShowNewPlaylist] = useState(false);
   const [showEditPlaylist, setShowEditPlaylist] = useState(false);
   /** The queue's songs while it is being saved as a playlist. */
@@ -251,6 +255,20 @@ function App() {
         showToast("Link copied");
       } catch {
         showToast("Couldn't copy the link.");
+      }
+    },
+    [showToast],
+  );
+
+  // Blocking takes effect on what the app picks next; songs already in the queue stay.
+  const toggleArtistBlock = useCallback(
+    (artist: BlockedArtist, block: boolean) => {
+      if (block) {
+        blockArtist(artist);
+        showToast(`${artist.name} won't be picked for you`, { label: "Undo", run: () => unblockArtist(artist) });
+      } else {
+        unblockArtist(artist);
+        showToast(`${artist.name} can be picked again`);
       }
     },
     [showToast],
@@ -1047,6 +1065,7 @@ function App() {
         setPairRequest(null);
       } else if (contextTarget) closeContextMenu(); // the menu closes itself; nothing else should
       else if (saveTarget) setSaveTarget(null);
+      else if (infoTarget) setInfoTarget(null);
       else if (showEditPlaylist) setShowEditPlaylist(false);
       else if (queueToSave) setQueueToSave(null);
       else if (showNewPlaylist) setShowNewPlaylist(false);
@@ -1496,9 +1515,15 @@ function App() {
         onStartRadio={(track) => void startRadio(track)}
         onGoToAlbum={(track) => void goToAlbum(track)}
         onCopyLink={(item) => void copyLink(item)}
+        onShowInfo={setInfoTarget}
+        onToggleArtistBlock={toggleArtistBlock}
         canRemoveFromPlaylist={canRemoveFromPlaylist}
         onRemoveFromPlaylist={(track) => void removeFromPlaylist([track])}
       />
+
+      {infoTarget && (
+        <SongInfoModal track={infoTarget} onClose={() => setInfoTarget(null)} onCopyLink={(item) => void copyLink(item)} />
+      )}
 
       {saveTarget && (
         <SaveToPlaylistModal

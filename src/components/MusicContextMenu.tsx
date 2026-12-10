@@ -13,12 +13,15 @@ import {
   Link2,
   ThumbsDown,
   ListX,
+  Ban,
+  Info,
 } from "lucide-react";
 import type { SearchResult } from "../lib/search";
 import { ArtworkImage } from "./ArtworkImage";
 import { LiquidGlassSurface } from "./ui/LiquidGlassSurface";
 import { useLikeStatus } from "../lib/likes";
 import { shareUrl } from "../lib/shareLink";
+import { artistToBlock, isArtistBlocked, useBlockedArtists, type BlockedArtist } from "../lib/blockedArtists";
 import { ArtistNavigationContext } from "./ArtistLinks";
 
 export type MusicContextTarget = {
@@ -49,6 +52,10 @@ export interface MusicContextMenuProps {
   onGoToAlbum: (track: SearchResult) => void;
   /** Copies the item's YouTube Music link. Offered only for items that have one. */
   onCopyLink: (track: SearchResult) => void;
+  /** Opens the sheet with the song's details and credits. */
+  onShowInfo: (track: SearchResult) => void;
+  /** Stops (or allows again) this artist in radio, autoplay and Home. */
+  onToggleArtistBlock: (artist: BlockedArtist, block: boolean) => void;
   /** The open playlist is the listener's to edit, so its rows offer Remove from Playlist. */
   canRemoveFromPlaylist: boolean;
   onRemoveFromPlaylist: (track: SearchResult) => void;
@@ -69,6 +76,8 @@ export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
   onStartRadio,
   onGoToAlbum,
   onCopyLink,
+  onShowInfo,
+  onToggleArtistBlock,
   canRemoveFromPlaylist,
   onRemoveFromPlaylist,
 }) => {
@@ -130,6 +139,7 @@ export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
   const likeStatus = useLikeStatus(likeVideoId, canLike);
   const liked = likeStatus === "LIKE";
   const disliked = likeStatus === "DISLIKE";
+  const blockedArtists = useBlockedArtists();
 
   if (!target) return null;
 
@@ -140,6 +150,8 @@ export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
   // A song has an album to go to; an album, playlist or artist card is already a page.
   const isSong = hasPlayableTrack && !isPlaylistType && track.itemType !== "artist";
   const canCopyLink = shareUrl(track) !== null;
+  const blockable = isSong ? artistToBlock(track) : null;
+  const artistIsBlocked = blockable !== null && isArtistBlocked(blockable, blockedArtists);
   const artistRefs = (track.artists ?? []).filter(
     (a, i, arr) => Boolean(a.browseId) && arr.findIndex((x) => x.browseId === a.browseId) === i,
   );
@@ -358,22 +370,60 @@ export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
           </>
         )}
 
-        {/* Copy Link */}
-        {canCopyLink && (
+        {/* Don't play this artist: keeps them out of radio, autoplay and Home */}
+        {blockable && (
           <>
             <div className="music-context-divider" />
             <button
               type="button"
               className="music-context-item"
               role="menuitem"
+              title={artistIsBlocked ? `Allow ${blockable.name} again` : `Don't Play ${blockable.name}`}
               onClick={() => {
                 onClose();
-                onCopyLink(track);
+                onToggleArtistBlock(blockable, !artistIsBlocked);
               }}
             >
-              <Link2 size={14} className="music-context-icon" />
-              <span>Copy Link</span>
+              <Ban size={14} className="music-context-icon" />
+              <span className="music-context-label">
+                {artistIsBlocked ? `Allow ${blockable.name} Again` : `Don't Play ${blockable.name}`}
+              </span>
             </button>
+          </>
+        )}
+
+        {/* Song Info and Copy Link */}
+        {(isSong || canCopyLink) && (
+          <>
+            <div className="music-context-divider" />
+            {isSong && (
+              <button
+                type="button"
+                className="music-context-item"
+                role="menuitem"
+                onClick={() => {
+                  onClose();
+                  onShowInfo(track);
+                }}
+              >
+                <Info size={14} className="music-context-icon" />
+                <span>Song Info</span>
+              </button>
+            )}
+            {canCopyLink && (
+              <button
+                type="button"
+                className="music-context-item"
+                role="menuitem"
+                onClick={() => {
+                  onClose();
+                  onCopyLink(track);
+                }}
+              >
+                <Link2 size={14} className="music-context-icon" />
+                <span>Copy Link</span>
+              </button>
+            )}
           </>
         )}
 

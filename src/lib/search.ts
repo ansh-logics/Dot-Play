@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core"
+import { withoutBlocked } from "./blockedArtists"
 
 /** An artist credited on a track, album or playlist; browseId opens their channel page. */
 export interface ArtistRef {
@@ -246,10 +247,18 @@ export async function getUserProfile(): Promise<UserProfile | null> {
   return null
 }
 
+/** Home without the artists the listener blocked; a shelf left empty by that is dropped. */
+function withoutBlockedShelves(feed: HomeFeedResponse): HomeFeedResponse {
+  const sections = feed.sections
+    .map((section) => ({ ...section, items: withoutBlocked(section.items) }))
+    .filter((section) => section.items.length > 0)
+  return { ...feed, sections }
+}
+
 export async function getHomeFeed(): Promise<HomeFeedResponse> {
   if (isTauriEnvironment()) {
     try {
-      return await invoke<HomeFeedResponse>("get_home_feed")
+      return withoutBlockedShelves(await invoke<HomeFeedResponse>("get_home_feed"))
     } catch {
       return { sections: [] }
     }
@@ -269,9 +278,11 @@ export async function getHomeFeedContinuation(
 ): Promise<HomeFeedResponse> {
   if (isTauriEnvironment() && continuation) {
     try {
-      return await invoke<HomeFeedResponse>("get_home_feed_continuation", {
-        continuation,
-      })
+      return withoutBlockedShelves(
+        await invoke<HomeFeedResponse>("get_home_feed_continuation", {
+          continuation,
+        }),
+      )
     } catch {
       return { sections: [] }
     }
@@ -559,8 +570,12 @@ export async function searchSuggestions(query: string): Promise<string[]> {
 /** The songs of a radio (an album's, a playlist's or an artist's mix), in its order. */
 export async function getRadio(playlistId: string, videoId?: string): Promise<SearchResult[]> {
   if (!isTauriEnvironment() || !playlistId) return []
-  const songs = await invoke<SearchResult[]>("get_radio", { playlistId, videoId: videoId ?? null })
-  return songs.map(cleanSearchResultMetadata)
+  const songs = (await invoke<SearchResult[]>("get_radio", { playlistId, videoId: videoId ?? null })).map(
+    cleanSearchResultMetadata,
+  )
+  // A radio made only of blocked artists was asked for on purpose (their own mix or album).
+  const allowed = withoutBlocked(songs)
+  return allowed.length > 0 ? allowed : songs
 }
 
 /** A song by its video id (what a pasted link needs to play), or null when there is none. */
@@ -712,18 +727,32 @@ export async function getRelatedRecommendations(
 ): Promise<SearchResult[]> {
   if (isTauriEnvironment()) {
     try {
-      return await invoke<SearchResult[]>("get_related_recommendations", {
-        videoId,
-        limit,
-        excludeIds: exclude.ids ?? [],
-        excludeTracks: exclude.tracks ?? [],
-      })
+      return withoutBlocked(
+        await invoke<SearchResult[]>("get_related_recommendations", {
+          videoId,
+          limit,
+          excludeIds: exclude.ids ?? [],
+          excludeTracks: exclude.tracks ?? [],
+        }),
+      )
     } catch (e) {
       console.error("[DOT Music] Failed to get related recommendations via Tauri:", e)
       return []
     }
   }
   return []
+}
+
+/** One block of a song's credits: "Produced by" and the people under it. */
+export interface CreditSection {
+  title: string
+  names: string[]
+}
+
+/** The credits YouTube Music lists for a song; empty when it lists none. Throws when the lookup fails. */
+export async function getSongCredits(videoId: string): Promise<CreditSection[]> {
+  if (!isTauriEnvironment() || !videoId) return []
+  return await invoke<CreditSection[]>("get_song_credits", { videoId })
 }
 
 /** The album a song is on (its browse id, to open as a page), or null when it has none. */

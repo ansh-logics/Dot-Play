@@ -22,6 +22,7 @@ import { ScrobbleSettings } from "./ScrobbleSettings";
 import { CROSSFADE_CHOICES, setCrossfadeSeconds, useCrossfadeSeconds } from "../../lib/crossfade";
 import { BEAT_OFFSET_LIMIT_MS, setBeatOffsetMs, setBeatSyncEnabled, useBeatOffsetMs, useBeatSyncEnabled } from "../../lib/beatSync";
 import { isTauriEnvironment } from "../../lib/search";
+import { unblockArtist, useBlockedArtists } from "../../lib/blockedArtists";
 import {
   getLaunchAtLogin,
   globalShortcutsHint,
@@ -173,6 +174,8 @@ export function SettingsModal({
               )}
               {IS_MAC && isTauriEnvironment() && <BeatSyncRow />}
             </div>
+
+            <BlockedArtists />
           </>
         )}
         {page === "appearance" && <AppearanceSettings />}
@@ -777,6 +780,32 @@ function BeatSyncRow() {
         </div>
       )}
     </>
+  );
+}
+
+/** Artists kept out of radio, autoplay and Home (blocked from a song's menu), with a way back. */
+function BlockedArtists() {
+  const artists = useBlockedArtists();
+  return (
+    <div className="settings-section">
+      <span className="settings-section-title">Artists you don't want played</span>
+      {artists.length === 0 ? (
+        <span className="settings-note">
+          None. Right-click a song and choose "Don't Play" to keep its artist out of radio, autoplay and Home.
+        </span>
+      ) : (
+        artists.map((artist) => (
+          <div key={artist.browseId || artist.name} className="settings-row">
+            <div className="settings-row-text">
+              <span className="settings-label">{artist.name}</span>
+            </div>
+            <button type="button" className="settings-action-btn" onClick={() => unblockArtist(artist)}>
+              Allow
+            </button>
+          </div>
+        ))
+      )}
+    </div>
   );
 }
 

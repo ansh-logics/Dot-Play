@@ -29,6 +29,7 @@ fn main() {
         "get_queue_session",
         "get_related_recommendations",
         "get_song_album",
+        "get_song_credits",
         "get_song",
         "get_radio",
         "notify_song",

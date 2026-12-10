@@ -167,3 +167,11 @@
 .music-context-item.action-remove .music-context-icon {
   color: #ff5c5c;
 }
+
+/* A label that carries a name (an artist to block) is cut with an ellipsis, not wrapped. */
+.music-context-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

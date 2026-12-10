@@ -2,6 +2,7 @@ mod artist;
 mod audio_probe;
 mod beat;
 mod beat_engine;
+mod credits;
 mod desktop;
 mod discord;
 mod feed;
@@ -88,6 +89,7 @@ const MAIN_WINDOW_PERMISSIONS: &[&str] = &[
     "allow-get-queue-session",
     "allow-get-related-recommendations",
     "allow-get-song-album",
+    "allow-get-song-credits",
     "allow-get-song",
     "allow-get-radio",
     "allow-notify-song",
@@ -296,6 +298,7 @@ pub fn run() {
             queue_session::get_queue_session,
             recommendations::get_related_recommendations,
             recommendations::get_song_album,
+            credits::get_song_credits,
             recommendations::get_song,
             recommendations::get_radio,
             desktop::notify_song,

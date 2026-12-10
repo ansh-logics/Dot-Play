@@ -33,6 +33,7 @@
     "allow-get-queue-session",
     "allow-get-related-recommendations",
     "allow-get-song-album",
+    "allow-get-song-credits",
     "allow-get-song",
     "allow-get-radio",
     "allow-notify-song",
