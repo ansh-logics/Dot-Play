@@ -877,3 +877,52 @@
 .song-info-row dd { margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--text-primary); }
 .song-info-link { overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; color: var(--text-secondary); }
 .song-info-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+
+/* ---- Settings → Shortcuts: a key per action, click to change ---- */
+.shortcut-row-actions { flex: none; display: flex; align-items: center; gap: 8px; }
+
+.shortcut-key-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 64px;
+  min-height: 30px;
+  padding: 4px 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.shortcut-key-btn:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.24); }
+.shortcut-key-btn.recording { border-color: var(--accent-red); color: var(--text-primary); }
+
+.shortcut-key-btn kbd {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: var(--radius-xs);
+  padding: 2px 6px;
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.shortcut-none { color: var(--text-tertiary); }
+
+.shortcut-reset-btn {
+  background: none;
+  border: 0;
+  padding: 4px 6px;
+  color: var(--text-tertiary);
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+
+.shortcut-reset-btn:hover { color: var(--text-primary); }

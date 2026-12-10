@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent } from "react";
+import { actionForEvent, eventCombo } from "./keyBindings";
 
 interface KeyboardShortcutOptions {
   /** Closes the top-most popup; returns false when there was nothing to close. */
@@ -21,6 +22,8 @@ interface KeyboardShortcutOptions {
   /** Back and forward through the pages opened, like a browser. */
   onGoBack: () => void;
   onGoForward: () => void;
+  /** Opens or closes the "go to anything" box. */
+  onTogglePalette: () => void;
 }
 
 const isTyping = (target: EventTarget | null) => {
@@ -35,9 +38,8 @@ const isTyping = (target: EventTarget | null) => {
 };
 
 /**
- * In-window shortcuts: Space play/pause, ←/→ seek 5 s, N/P next and previous, Shift+↑/↓ volume,
- * M mute, S shuffle, R repeat, H like, ⌘[ and ⌘] back and forward, F Now Playing, I immersive mode,
- * / search, ? the shortcut list, Esc back one step. The full list is in lib/shortcuts.ts. Playback keys are ignored while typing.
+ * In-window shortcuts. Which key does what is in lib/keyBindings.ts (the listener can change
+ * it in Settings); Esc always goes back one step. Keys are ignored while typing.
  */
 export function useKeyboardShortcuts(options: KeyboardShortcutOptions) {
   const handleKeyDown = useEffectEvent((e: KeyboardEvent) => {
@@ -45,62 +47,81 @@ export function useKeyboardShortcuts(options: KeyboardShortcutOptions) {
       e.preventDefault();
       return;
     }
+    const action = actionForEvent(e, "app");
+    // The "go to anything" box opens from a text field too, as long as its key is one that
+    // can't be typed (⌘K, Ctrl+K), and closes with the same key from its own field.
+    if (action === "palette" && !e.defaultPrevented && (!isTyping(e.target) || e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      options.onTogglePalette();
+      return;
+    }
     // Typing, or a key a focused control (e.g. the Top Picks carousel) already handled.
     if (isTyping(e.target) || e.defaultPrevented) return;
+    if (!action) return;
 
-    // A letter with ⌘, Ctrl or Alt belongs to the system (⌘R, ⌘M, ⌘H…), never to these.
-    const plain = !e.metaKey && !e.ctrlKey && !e.altKey;
-    const letter = plain ? e.key.toLowerCase() : "";
-
-    if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key === "[" || e.key === "]")) {
-      e.preventDefault();
-      if (e.key === "[") options.onGoBack();
-      else options.onGoForward();
-    } else if (plain && e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-      e.preventDefault();
-      options.onVolumeStep(e.key === "ArrowUp" ? 5 : -5);
-    } else if (letter === "n") {
-      e.preventDefault();
-      options.onNext();
-    } else if (letter === "p") {
-      e.preventDefault();
-      options.onPrevious();
-    } else if (letter === "m") {
-      e.preventDefault();
-      options.onToggleMute();
-    } else if (letter === "s") {
-      e.preventDefault();
-      options.onToggleShuffle();
-    } else if (letter === "r") {
-      e.preventDefault();
-      options.onCycleRepeat();
-    } else if (letter === "h") {
-      e.preventDefault();
-      options.onToggleLike();
-    } else if (e.code === "Space") {
+    if (eventCombo(e) === "Space") {
       // A control reached with Tab gets Space as usual (keyboard users press buttons with it);
-      // a mouse click doesn't leave a visible focus ring, so Space still plays and pauses then.
+      // a mouse click doesn't leave a visible focus ring, so Space still works as a shortcut then.
       const target = e.target as HTMLElement | null;
       if (target?.matches?.("button, [role='button'], [role='switch'], [role='checkbox'], a[href]") && target.matches(":focus-visible")) return;
-      e.preventDefault();
-      options.onTogglePlayPause();
-    } else if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      options.onSeekRelative(-5);
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      options.onSeekRelative(5);
-    } else if (e.key.toLowerCase() === "f" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    }
+    // Now Playing only opens when something is playing; otherwise the key is left alone.
+    if (action === "nowPlaying") {
       if (options.onToggleNowPlaying()) e.preventDefault();
-    } else if (e.key.toLowerCase() === "i" && !e.metaKey && !e.ctrlKey && !e.altKey) {
-      e.preventDefault();
-      options.onOpenImmersive();
-    } else if (e.key === "?") {
-      e.preventDefault();
-      options.onShowShortcuts();
-    } else if (e.key === "/") {
-      e.preventDefault();
-      options.onFocusSearch();
+      return;
+    }
+    e.preventDefault();
+    switch (action) {
+      case "playPause":
+        options.onTogglePlayPause();
+        break;
+      case "seekBack":
+        options.onSeekRelative(-5);
+        break;
+      case "seekForward":
+        options.onSeekRelative(5);
+        break;
+      case "next":
+        options.onNext();
+        break;
+      case "previous":
+        options.onPrevious();
+        break;
+      case "volumeUp":
+        options.onVolumeStep(5);
+        break;
+      case "volumeDown":
+        options.onVolumeStep(-5);
+        break;
+      case "mute":
+        options.onToggleMute();
+        break;
+      case "shuffle":
+        options.onToggleShuffle();
+        break;
+      case "repeat":
+        options.onCycleRepeat();
+        break;
+      case "like":
+        options.onToggleLike();
+        break;
+      case "goBack":
+        options.onGoBack();
+        break;
+      case "goForward":
+        options.onGoForward();
+        break;
+      case "immersive":
+        options.onOpenImmersive();
+        break;
+      case "search":
+        options.onFocusSearch();
+        break;
+      case "shortcuts":
+        options.onShowShortcuts();
+        break;
+      default:
+        break;
     }
   });
 

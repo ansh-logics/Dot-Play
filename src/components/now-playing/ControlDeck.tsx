@@ -1,3 +1,4 @@
+import { keyHint, useKeyOverrides } from "../../lib/keyBindings";
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import {
   Infinity as InfinityIcon,
@@ -133,6 +134,7 @@ export interface ControlDeckProps {
 }
 
 export function ControlDeck(props: ControlDeckProps) {
+  const keyOverrides = useKeyOverrides();
   const { currentTime, duration, isPlaying, isBuffering, isReady, volume, isMuted, modes } = props;
   const [scrubTime, setScrubTime] = useState<number | null>(null);
   const shownTime = scrubTime ?? currentTime;
@@ -283,7 +285,7 @@ export function ControlDeck(props: ControlDeckProps) {
           aria-expanded={props.queueOpen}
           aria-controls="np-card"
           aria-label="Queue"
-          title={props.queueOpen ? "Hide queue (Q)" : "Show queue (Q)"}
+          title={`${props.queueOpen ? "Hide queue" : "Show queue"}${keyHint("npQueue", keyOverrides)}`}
         >
           <ListMusic size={19} />
         </button>

@@ -198,6 +198,7 @@ pub fn run() {
         .manage(PlayerServerState(player_port))
         .manage(media_controls::LastNowPlaying::default())
         .manage(updater::PendingUpdate::default())
+        .manage(desktop::GlobalKeys::default())
         .manage(remote::RemoteHub::default())
         // Info and up only: the default (trace) logs every websocket frame and window event, to the
         // terminal, the log file and the web views, which slows the app down.

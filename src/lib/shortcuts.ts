@@ -1,34 +1,31 @@
 import { IS_MAC } from "./immersive";
+import { KEY_ACTIONS, comboFor, comboKeys, type KeyActionInfo, type KeyOverrides } from "./keyBindings";
+
+export interface ShortcutGroup {
+  title: string;
+  items: Array<{ keys: string[]; label: string }>;
+}
+
+/** The rows for the actions of one scope, with the keys they answer to now. One without a key is left out. */
+function rowsFor(scope: KeyActionInfo["scope"], changes: KeyOverrides): ShortcutGroup["items"] {
+  return KEY_ACTIONS.filter((action) => action.scope === scope).flatMap((action) => {
+    const combo = comboFor(action.id, changes);
+    return combo ? [{ keys: comboKeys(combo), label: action.label }] : [];
+  });
+}
 
 /** Every keyboard shortcut, grouped by where it works. Support (and the ? key) shows these. */
-export const SHORTCUT_GROUPS: Array<{ title: string; items: Array<{ keys: string[]; label: string }> }> = [
+export const shortcutGroups = (changes: KeyOverrides): ShortcutGroup[] => [
   {
     title: "EVERYWHERE",
     items: [
-      { keys: ["Space"], label: "Play / pause" },
-      { keys: ["←", "→"], label: "Back / forward 5 seconds" },
-      { keys: ["N", "P"], label: "Next / previous song" },
-      { keys: ["Shift", "↑", "↓"], label: "Volume up / down" },
-      { keys: ["M"], label: "Mute" },
-      { keys: ["S"], label: "Shuffle" },
-      { keys: ["R"], label: "Repeat: off, all, one" },
-      { keys: ["H"], label: "Like the song playing" },
-      { keys: [IS_MAC ? "⌘" : "Ctrl", "[", "]"], label: "Back / forward through the pages you opened" },
-      { keys: ["F"], label: "Now Playing" },
-      { keys: ["I"], label: "Immersive mode (clock and song on your displays)" },
-      { keys: ["/"], label: "Search" },
-      { keys: ["?"], label: "These shortcuts" },
+      ...rowsFor("app", changes),
       { keys: ["Esc"], label: "Back one step: close, then Home, then minimise (full screen stops at Home)" },
     ],
   },
   {
     title: "NOW PLAYING",
-    items: [
-      { keys: ["L"], label: "Lyrics" },
-      { keys: ["Q"], label: "Queue" },
-      { keys: ["T"], label: "Player style" },
-      { keys: ["Esc"], label: "Close" },
-    ],
+    items: [...rowsFor("nowPlaying", changes), { keys: ["Esc"], label: "Close" }],
   },
   {
     title: "IMMERSIVE MODE",

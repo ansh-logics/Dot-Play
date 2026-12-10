@@ -5,6 +5,7 @@ import {
   Disc3,
   HardDrive,
   Info,
+  Keyboard,
   Link2,
   Mic2,
   MonitorPlay,
@@ -23,11 +24,13 @@ import { CROSSFADE_CHOICES, setCrossfadeSeconds, useCrossfadeSeconds } from "../
 import { BEAT_OFFSET_LIMIT_MS, setBeatOffsetMs, setBeatSyncEnabled, useBeatOffsetMs, useBeatSyncEnabled } from "../../lib/beatSync";
 import { isTauriEnvironment } from "../../lib/search";
 import { unblockArtist, useBlockedArtists } from "../../lib/blockedArtists";
+import { ShortcutSettings } from "./ShortcutSettings";
 import {
   getLaunchAtLogin,
   globalShortcutsHint,
   setGlobalShortcutsEnabled,
   setLaunchAtLogin,
+  useChosenGlobalKeys,
   useGlobalShortcutsEnabled,
 } from "../../lib/desktopSettings";
 import {
@@ -93,12 +96,13 @@ function clearArtworkCache() {
   window.location.reload();
 }
 
-type SettingsPage = "playback" | "appearance" | "lyrics" | "connections" | "immersive" | "storage" | "about";
+type SettingsPage = "playback" | "appearance" | "lyrics" | "shortcuts" | "connections" | "immersive" | "storage" | "about";
 
 const SETTINGS_PAGES: { id: SettingsPage; label: string; icon: ReactNode }[] = [
   { id: "playback", label: "Playback", icon: <Disc3 size={16} strokeWidth={2} /> },
   { id: "appearance", label: "Appearance", icon: <Palette size={16} strokeWidth={2} /> },
   { id: "lyrics", label: "Lyrics", icon: <Mic2 size={16} strokeWidth={2} /> },
+  { id: "shortcuts", label: "Shortcuts", icon: <Keyboard size={16} strokeWidth={2} /> },
   { id: "connections", label: "Connections", icon: <Link2 size={16} strokeWidth={2} /> },
   { id: "immersive", label: "Immersive", icon: <MonitorPlay size={16} strokeWidth={2} /> },
   { id: "storage", label: "Storage & Account", icon: <HardDrive size={16} strokeWidth={2} /> },
@@ -180,6 +184,7 @@ export function SettingsModal({
         )}
         {page === "appearance" && <AppearanceSettings />}
         {page === "lyrics" && <LyricsSources />}
+        {page === "shortcuts" && <ShortcutSettings />}
         {page === "connections" && (
           <>
             <SongNotificationSettings />
@@ -195,7 +200,7 @@ export function SettingsModal({
             <div className="settings-row">
               <div className="settings-row-text">
                 <span className="settings-label">Clock and song on your displays</span>
-                <span className="settings-desc">Press I anywhere in the app. Esc steps back to the player.</span>
+                <span className="settings-desc">Its key works anywhere in the app (Settings, Shortcuts shows it). Esc steps back to the player.</span>
               </div>
               <button
                 type="button"
@@ -632,6 +637,7 @@ function SongNotificationSettings() {
 /** Opening at login and system-wide playback keys. Both off by default. */
 function DesktopSettings() {
   const shortcutsOn = useGlobalShortcutsEnabled();
+  const chosenGlobalKeys = useChosenGlobalKeys();
   const [shortcutProblem, setShortcutProblem] = useState<string | null>(null);
   const [atLogin, setAtLogin] = useState(false);
   useEffect(() => {
@@ -659,7 +665,7 @@ function DesktopSettings() {
       />
       <SwitchRow
         label="System-wide playback keys"
-        description={shortcutProblem ?? globalShortcutsHint(IS_MAC)}
+        description={shortcutProblem ?? globalShortcutsHint(IS_MAC, chosenGlobalKeys)}
         checked={shortcutsOn}
         onToggle={() => void setGlobalShortcutsEnabled(!shortcutsOn).then(setShortcutProblem)}
       />

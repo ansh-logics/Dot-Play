@@ -12,6 +12,10 @@ import { SidebarQueue } from "./components/sidebar/SidebarQueue";
 import { AccountCard } from "./components/sidebar/AccountCard";
 import { SettingsModal } from "./components/modals/SettingsModal";
 import { SupportModal } from "./components/modals/SupportModal";
+import { CommandPalette } from "./components/CommandPalette";
+import { uniqueCommands, type PaletteCommand } from "./lib/commandPalette";
+import { comboFor, comboKeys, useKeyOverrides, type KeyAction } from "./lib/keyBindings";
+import { usePinnedPlaylists } from "./lib/pinnedPlaylists";
 import { ListenTogetherStatus } from "./components/listenTogether/ListenTogetherStatus";
 import { RejoinPrompt } from "./components/listenTogether/RejoinPrompt";
 import { NowPlaying } from "./components/now-playing/NowPlaying";
@@ -96,6 +100,7 @@ function App() {
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showSupportModal, setShowSupportModal] = useState(false);
+  const [showPalette, setShowPalette] = useState(false);
   const [showQueue, setShowQueue] = useState(false);
   const [showNowPlaying, setShowNowPlaying] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -1060,7 +1065,8 @@ function App() {
 
   useKeyboardShortcuts({
     onEscape: () => {
-      if (pairRequest) {
+      if (showPalette) setShowPalette(false);
+      else if (pairRequest) {
         void answerPairRequest(pairRequest.id, false).catch(() => {});
         setPairRequest(null);
       } else if (contextTarget) closeContextMenu(); // the menu closes itself; nothing else should
@@ -1109,7 +1115,52 @@ function App() {
     },
     onGoBack: goBack,
     onGoForward: goForward,
+    onTogglePalette: () => setShowPalette((open) => !open),
   });
+
+  // The "go to anything" box: pages, actions and playlists. Only put together while it is open.
+  const keyOverrides = useKeyOverrides();
+  const pinnedPlaylists = usePinnedPlaylists();
+  const paletteCommands = (): PaletteCommand[] => {
+    const keys = (action: KeyAction) => {
+      const combo = comboFor(action, keyOverrides);
+      return combo ? comboKeys(combo) : undefined;
+    };
+    const playlist = (card: { playlistId?: string; title: string }, kind: string): PaletteCommand[] =>
+      card.playlistId
+        ? [{ id: `list-${card.playlistId.replace(/^VL/, "")}`, title: card.title, group: "Playlists", keywords: kind, run: () => openCollection(card.playlistId!) }]
+        : [];
+    return uniqueCommands([
+      { id: "go-home", title: "Home", group: "Go to", run: () => handleNavigate("home") },
+      { id: "go-search", title: "Search", group: "Go to", keywords: "find", keys: keys("search"), run: () => handleNavigate("search") },
+      { id: "go-library", title: "Playlists & Library", group: "Go to", keywords: "albums artists songs liked saved", run: () => handleNavigate("library") },
+      { id: "go-history", title: "History", group: "Go to", keywords: "recently played", run: () => handleNavigate("history") },
+      { id: "go-together", title: "Listen Together", group: "Go to", keywords: "friends party room", run: () => handleNavigate("together") },
+      { id: "go-import", title: "Import Playlist", group: "Go to", keywords: "spotify apple transfer", run: openImport },
+      { id: "play-pause", title: "Play / pause", group: "Playback", keywords: "stop resume", keys: keys("playPause"), run: playback.togglePlayPause },
+      { id: "play-next", title: "Next song", group: "Playback", keywords: "skip", keys: keys("next"), run: () => void playback.handleNextTrack() },
+      { id: "play-previous", title: "Previous song", group: "Playback", keywords: "back", keys: keys("previous"), run: playback.handlePreviousTrack },
+      { id: "play-shuffle", title: "Shuffle", group: "Playback", keywords: "random", keys: keys("shuffle"), run: playback.toggleShuffle },
+      { id: "play-repeat", title: "Repeat: off, all, one", group: "Playback", keywords: "loop", keys: keys("repeat"), run: playback.cycleRepeatMode },
+      { id: "play-mute", title: "Mute", group: "Playback", keywords: "volume sound silence", keys: keys("mute"), run: playback.toggleMute },
+      ...(currentTrack
+        ? [
+            { id: "play-like", title: "Like the song playing", group: "Playback", keywords: "heart favourite favorite", keys: keys("like"), run: () => void toggleLike(currentTrack) },
+            { id: "open-now-playing", title: "Now Playing", group: "Playback", keywords: "player lyrics full screen", keys: keys("nowPlaying"), run: () => setShowNowPlaying(true) },
+          ]
+        : []),
+      { id: "open-queue", title: "Queue", group: "Playback", keywords: "up next", run: () => setShowQueue(true) },
+      ...(isTauriEnvironment()
+        ? [{ id: "open-immersive", title: "Immersive mode", group: "Playback", keywords: "clock displays screensaver", keys: keys("immersive"), run: openImmersive }]
+        : []),
+      ...(isLoggedIn ? [{ id: "new-playlist", title: "New Playlist", group: "App", keywords: "create add", run: () => setShowNewPlaylist(true) }] : []),
+      { id: "open-settings", title: "Settings", group: "App", keywords: "preferences options shortcuts keys appearance lyrics", run: openSettings },
+      { id: "open-shortcuts", title: "Keyboard shortcuts and help", group: "App", keywords: "keys support", keys: keys("shortcuts"), run: openSupport },
+      ...pinnedPlaylists.flatMap((pin) => playlist(pin, `pinned ${pin.itemType}`)),
+      ...importedCards.flatMap((card) => playlist(card, "imported playlist")),
+      ...librarySections.flatMap((section) => section.items.flatMap((card) => playlist(card, card.itemType ?? "playlist"))),
+    ]);
+  };
 
   const browse = {
     currentVideoId,
@@ -1450,6 +1501,9 @@ function App() {
       )}
 
       {showSupportModal && <SupportModal onClose={() => setShowSupportModal(false)} />}
+      {showPalette && (
+        <CommandPalette commands={paletteCommands()} onSearch={handleQueryChange} onClose={() => setShowPalette(false)} />
+      )}
       {listenTogether.pendingRejoin && listenTogether.status === "idle" && (
         <RejoinPrompt
           onRejoin={() =>

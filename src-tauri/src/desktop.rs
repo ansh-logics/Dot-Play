@@ -3,9 +3,10 @@
 
 use crate::media_controls::{emit_action, MediaControlAction};
 use tauri::plugin::TauriPlugin;
-use tauri::{AppHandle, Runtime, Wry};
+use std::sync::Mutex;
+use tauri::{AppHandle, Manager, Runtime, State, Wry};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
-use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_window_state::StateFlags;
 
@@ -42,21 +43,42 @@ pub(crate) fn set_launch_at_login(app: AppHandle, enabled: bool) -> Result<(), S
     changed.map_err(|e| format!("Couldn't change opening at login: {e}"))
 }
 
-/// The keys that work system-wide, each held with Control and Option (Alt). The letters
-/// match the app's own N and P.
-const GLOBAL_KEYS: [Code; 3] = [Code::Space, Code::KeyN, Code::KeyP];
+/// What the system-wide keys do, in the order the app sends its chosen keys.
+const GLOBAL_ACTIONS: [MediaControlAction; 3] =
+    [MediaControlAction::Toggle, MediaControlAction::Next, MediaControlAction::Previous];
 
-fn global_shortcut(key: Code) -> Shortcut {
-    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), key)
-}
+/// The keys when the listener has chosen none: Control and Option (Alt) with Space, N and P.
+/// The letters match the app's own N and P.
+const DEFAULT_GLOBAL_KEYS: [&str; 3] = ["Control+Alt+Space", "Control+Alt+KeyN", "Control+Alt+KeyP"];
 
-fn global_key_action(key: Code) -> Option<MediaControlAction> {
-    match key {
-        Code::Space => Some(MediaControlAction::Toggle),
-        Code::KeyN => Some(MediaControlAction::Next),
-        Code::KeyP => Some(MediaControlAction::Previous),
-        _ => None,
+/// The system-wide keys held right now, each with what it does.
+#[derive(Default)]
+pub(crate) struct GlobalKeys(Mutex<Vec<(Shortcut, MediaControlAction)>>);
+
+/// Turns the chosen keys ("Control+Alt+Space"; "" for an action left without one) into
+/// shortcuts. A key needs Control, Option/Alt or Command with it: a bare key, or one with
+/// only Shift, would be taken from every other app's typing.
+fn chosen_shortcuts(keys: Option<Vec<String>>) -> Result<Vec<(Shortcut, MediaControlAction)>, String> {
+    let keys = keys.unwrap_or_else(|| DEFAULT_GLOBAL_KEYS.iter().map(|key| key.to_string()).collect());
+    if keys.len() != GLOBAL_ACTIONS.len() {
+        return Err("Couldn't read the chosen shortcuts.".to_string());
     }
+    let mut chosen: Vec<(Shortcut, MediaControlAction)> = Vec::new();
+    for (key, action) in keys.iter().zip(GLOBAL_ACTIONS) {
+        let key = key.trim();
+        if key.is_empty() {
+            continue;
+        }
+        let shortcut: Shortcut = key.parse().map_err(|_| format!("{key} can't be used as a system-wide shortcut."))?;
+        if !shortcut.mods.intersects(Modifiers::CONTROL | Modifiers::ALT | Modifiers::SUPER) {
+            return Err("A system-wide shortcut needs Control, Option/Alt or Command with the key.".to_string());
+        }
+        if chosen.iter().any(|(other, _)| *other == shortcut) {
+            return Err("Two system-wide shortcuts use the same keys.".to_string());
+        }
+        chosen.push((shortcut, action));
+    }
+    Ok(chosen)
 }
 
 /// System-wide keys drive playback through the same path as the keyboard's media keys.
@@ -67,29 +89,41 @@ pub(crate) fn global_shortcut_plugin() -> TauriPlugin<Wry> {
             if event.state() != ShortcutState::Pressed {
                 return;
             }
-            if let Some(action) = global_key_action(shortcut.key) {
+            let action = app
+                .state::<GlobalKeys>()
+                .0
+                .lock()
+                .ok()
+                .and_then(|held| held.iter().find(|(key, _)| key == shortcut).map(|(_, action)| action.clone()));
+            if let Some(action) = action {
                 emit_action(app, action);
             }
         })
         .build()
 }
 
-/// Takes or gives back the system-wide keys. If another app already holds one of them,
-/// none are kept and the listener is told.
+/// Takes or gives back the system-wide keys: the listener's chosen ones, or the usual three.
+/// If another app already holds one of them, none are kept and the listener is told.
 #[tauri::command]
-pub(crate) fn set_global_shortcuts(app: AppHandle, enabled: bool) -> Result<(), String> {
-    let keys = app.global_shortcut();
-    let _ = keys.unregister_all();
-    if !enabled {
-        return Ok(());
-    }
-    for key in GLOBAL_KEYS {
-        if let Err(e) = keys.register(global_shortcut(key)) {
-            log::warn!("global shortcut {key:?} not registered: {e}");
-            let _ = keys.unregister_all();
+pub(crate) fn set_global_shortcuts(
+    app: AppHandle,
+    held: State<'_, GlobalKeys>,
+    enabled: bool,
+    keys: Option<Vec<String>>,
+) -> Result<(), String> {
+    let chosen = if enabled { chosen_shortcuts(keys)? } else { Vec::new() };
+    let registry = app.global_shortcut();
+    let _ = registry.unregister_all();
+    let mut held = held.0.lock().map_err(|_| "Couldn't change the shortcuts.".to_string())?;
+    held.clear();
+    for (shortcut, _) in &chosen {
+        if let Err(e) = registry.register(*shortcut) {
+            log::warn!("global shortcut {shortcut:?} not registered: {e}");
+            let _ = registry.unregister_all();
             return Err("Another app is already using one of these shortcuts.".to_string());
         }
     }
+    *held = chosen;
     Ok(())
 }
 
@@ -127,16 +161,34 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_global_key_does_something_different() {
-        let actions: Vec<String> = GLOBAL_KEYS
-            .iter()
-            .map(|key| format!("{:?}", global_key_action(*key).expect("a global key with no action")))
-            .collect();
-        let mut unique = actions.clone();
-        unique.sort();
-        unique.dedup();
-        assert_eq!(unique.len(), GLOBAL_KEYS.len());
-        assert!(global_key_action(Code::KeyQ).is_none());
+    fn the_usual_keys_each_do_something_different() {
+        let chosen = chosen_shortcuts(None).expect("the default keys");
+        let mut actions: Vec<String> = chosen.iter().map(|(_, action)| format!("{action:?}")).collect();
+        actions.sort();
+        actions.dedup();
+        assert_eq!(actions.len(), GLOBAL_ACTIONS.len());
+        let mut keys: Vec<String> = chosen.iter().map(|(key, _)| format!("{key:?}")).collect();
+        keys.sort();
+        keys.dedup();
+        assert_eq!(keys.len(), GLOBAL_ACTIONS.len());
+    }
+
+    #[test]
+    fn chosen_keys_are_read_and_an_empty_one_is_left_out() {
+        let keys = vec!["Command+Shift+KeyJ".to_string(), String::new(), "Control+Alt+ArrowLeft".to_string()];
+        let chosen = chosen_shortcuts(Some(keys)).expect("valid keys");
+        let actions: Vec<String> = chosen.iter().map(|(_, action)| format!("{action:?}")).collect();
+        assert_eq!(actions, ["Toggle", "Previous"]);
+    }
+
+    #[test]
+    fn keys_that_would_break_typing_or_clash_are_refused() {
+        let keys = |a: &str, b: &str, c: &str| Some(vec![a.to_string(), b.to_string(), c.to_string()]);
+        assert!(chosen_shortcuts(keys("Space", "", "")).is_err());
+        assert!(chosen_shortcuts(keys("Shift+KeyN", "", "")).is_err());
+        assert!(chosen_shortcuts(keys("Control+Alt+KeyN", "Alt+Control+KeyN", "")).is_err());
+        assert!(chosen_shortcuts(keys("Control+Alt+Nonsense", "", "")).is_err());
+        assert!(chosen_shortcuts(Some(vec!["Control+Alt+KeyN".to_string()])).is_err());
     }
 
     #[test]
