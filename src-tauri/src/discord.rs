@@ -1,4 +1,5 @@
-//! Discord status ("Listening to DOT Music") through the Discord app's local IPC socket: the
+//! Discord status ("Listening to DOT Music") through the Discord app's local IPC socket (a
+//! named pipe on Windows): the
 //! supported Rich Presence route. No Discord account token is involved; the running Discord
 //! client shows the activity for whoever is signed in to it.
 //!
@@ -74,12 +75,15 @@ fn activity_args(activity: Option<&Activity>, pid: u32) -> serde_json::Value {
     serde_json::json!({ "pid": pid, "activity": body })
 }
 
-#[cfg(all(unix, not(any(target_os = "android", target_os = "ios"))))]
+#[cfg(any(windows, all(unix, not(any(target_os = "android", target_os = "ios")))))]
 mod ipc {
     use std::path::PathBuf;
     use std::time::Duration;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    use tokio::net::UnixStream;
+    #[cfg(windows)]
+    use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient as Stream};
+    #[cfg(unix)]
+    use tokio::net::UnixStream as Stream;
     use tokio::sync::Mutex;
 
     const OP_HANDSHAKE: u32 = 0;
@@ -88,9 +92,26 @@ mod ipc {
     /// Bigger replies than this are not Discord's.
     const MAX_FRAME: usize = 64 * 1024;
 
-    static CONNECTION: Mutex<Option<UnixStream>> = Mutex::const_new(None);
+    static CONNECTION: Mutex<Option<Stream>> = Mutex::const_new(None);
+
+    /// Windows: Discord listens on the named pipes discord-ipc-0…9.
+    #[cfg(windows)]
+    fn socket_paths() -> Vec<PathBuf> {
+        (0..10).map(|n| PathBuf::from(format!(r"\\.\pipe\discord-ipc-{n}"))).collect()
+    }
+
+    #[cfg(windows)]
+    async fn open(path: &std::path::Path) -> std::io::Result<Stream> {
+        ClientOptions::new().open(path)
+    }
+
+    #[cfg(unix)]
+    async fn open(path: &std::path::Path) -> std::io::Result<Stream> {
+        Stream::connect(path).await
+    }
 
     /// Where Discord (desktop, Flatpak or Snap) puts discord-ipc-0…9.
+    #[cfg(unix)]
     fn socket_paths() -> Vec<PathBuf> {
         let mut dirs: Vec<PathBuf> = ["XDG_RUNTIME_DIR", "TMPDIR", "TMP", "TEMP"]
             .iter()
@@ -110,7 +131,7 @@ mod ipc {
         paths
     }
 
-    async fn write_frame(stream: &mut UnixStream, op: u32, body: &serde_json::Value) -> std::io::Result<()> {
+    async fn write_frame(stream: &mut Stream, op: u32, body: &serde_json::Value) -> std::io::Result<()> {
         let data = serde_json::to_vec(body)?;
         let mut frame = Vec::with_capacity(8 + data.len());
         frame.extend_from_slice(&op.to_le_bytes());
@@ -120,7 +141,7 @@ mod ipc {
         Ok(())
     }
 
-    async fn read_frame(stream: &mut UnixStream) -> std::io::Result<serde_json::Value> {
+    async fn read_frame(stream: &mut Stream) -> std::io::Result<serde_json::Value> {
         let read = async {
             let mut header = [0u8; 8];
             stream.read_exact(&mut header).await?;
@@ -135,9 +156,9 @@ mod ipc {
         tokio::time::timeout(IO_TIMEOUT, read).await?
     }
 
-    async fn connect(client_id: &str) -> Option<UnixStream> {
+    async fn connect(client_id: &str) -> Option<Stream> {
         for path in socket_paths() {
-            let Ok(mut stream) = UnixStream::connect(&path).await else { continue };
+            let Ok(mut stream) = open(&path).await else { continue };
             let hello = serde_json::json!({ "v": 1, "client_id": client_id });
             if write_frame(&mut stream, OP_HANDSHAKE, &hello).await.is_err() {
                 continue;
@@ -185,7 +206,7 @@ mod ipc {
     }
 }
 
-const SUPPORTED: bool = cfg!(all(unix, not(any(target_os = "android", target_os = "ios"))));
+const SUPPORTED: bool = cfg!(any(windows, all(unix, not(any(target_os = "android", target_os = "ios")))));
 
 /// Whether this build can show a Discord status at all.
 #[tauri::command]
@@ -201,11 +222,11 @@ pub(crate) async fn set_discord_activity(activity: Option<Activity>) -> Result<b
         return Ok(false);
     };
     let args = activity_args(activity.as_ref(), std::process::id());
-    #[cfg(all(unix, not(any(target_os = "android", target_os = "ios"))))]
+    #[cfg(any(windows, all(unix, not(any(target_os = "android", target_os = "ios")))))]
     {
         ipc::set_activity(client_id, args).await
     }
-    #[cfg(not(all(unix, not(any(target_os = "android", target_os = "ios")))))]
+    #[cfg(not(any(windows, all(unix, not(any(target_os = "android", target_os = "ios"))))))]
     {
         let _ = (client_id, args);
         Ok(false)
@@ -215,7 +236,7 @@ pub(crate) async fn set_discord_activity(activity: Option<Activity>) -> Result<b
 /// Clears the status and lets go of the socket (the setting was turned off).
 #[tauri::command]
 pub(crate) async fn stop_discord_presence() {
-    #[cfg(all(unix, not(any(target_os = "android", target_os = "ios"))))]
+    #[cfg(any(windows, all(unix, not(any(target_os = "android", target_os = "ios")))))]
     {
         if let Some(client_id) = CLIENT_ID.map(str::trim).filter(|id| !id.is_empty()) {
             let _ = ipc::set_activity(client_id, activity_args(None, std::process::id())).await;

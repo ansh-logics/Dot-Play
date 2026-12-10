@@ -1,7 +1,23 @@
 {
+  "app": {
+    "windows": [
+      {
+        "title": "DOT Music",
+        "width": 800,
+        "height": 600,
+        "minWidth": 760,
+        "minHeight": 560,
+        "resizable": true,
+        "fullscreen": false,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,HardwareMediaKeyHandling --autoplay-policy=no-user-gesture-required"
+      }
+    ]
+  },
   "bundle": {
     "createUpdaterArtifacts": true,
-    "targets": ["nsis"]
+    "targets": [
+      "nsis"
+    ]
   },
   "plugins": {
     "updater": {

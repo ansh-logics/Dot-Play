@@ -676,7 +676,7 @@ function DiscordSettings() {
       {available ? (
         <SwitchRow
           label="Show what you're listening to"
-          description={enabled ? discordStatusText(status) : "Your Discord profile shows the song while it plays, through the Discord app on this Mac. Pausing clears it."}
+          description={enabled ? discordStatusText(status) : `Your Discord profile shows the song while it plays, through the Discord app on this ${IS_MAC ? "Mac" : "PC"}. Pausing clears it.`}
           checked={enabled}
           onToggle={() => setDiscordPresenceEnabled(!enabled)}
         />

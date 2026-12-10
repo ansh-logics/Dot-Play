@@ -238,7 +238,8 @@ pub(crate) async fn open_login_window(app: AppHandle, _clean: Option<bool>) -> R
 
     let app_nav_handle = app.clone();
     let app_page_handle = app.clone();
-    let builder = WebviewWindowBuilder::new(&app, "yt_login", WebviewUrl::External(url))
+    let builder = WebviewWindowBuilder::new(&app, "yt_login", WebviewUrl::External(url));
+    let builder = crate::same_webview_flags(builder)
         .title("Sign in to YouTube Music")
         .inner_size(520.0, 700.0)
         // Keep Google login cookies isolated from the app's persisted API session.

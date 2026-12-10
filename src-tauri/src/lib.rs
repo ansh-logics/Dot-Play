@@ -25,10 +25,33 @@ mod scrobble;
 mod search;
 mod session;
 mod shortcuts;
+#[cfg(windows)]
+mod smtc;
 mod thumbnails;
 mod tray;
 mod updater;
 mod ytmusic;
+
+/// The flags every window's web view starts with on Windows. They are the web view
+/// library's own defaults (which setting any flag replaces) plus `HardwareMediaKeyHandling`
+/// off, so the keyboard's media keys and the system media panel belong to the app
+/// (`smtc.rs`) instead of to the page inside the web view. Web views that share a data
+/// folder must share these exactly, or Windows refuses to open the second one: the main
+/// window gets them from `tauri.windows.conf.json`, every other window from
+/// `same_webview_flags`.
+pub(crate) const WEBVIEW2_ARGS: &str =
+    "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,HardwareMediaKeyHandling --autoplay-policy=no-user-gesture-required";
+
+/// Gives a window made in code the same web view flags as the main window (Windows only).
+pub(crate) fn same_webview_flags<'a, R: tauri::Runtime, M: tauri::Manager<R>>(
+    builder: tauri::WebviewWindowBuilder<'a, R, M>,
+) -> tauri::WebviewWindowBuilder<'a, R, M> {
+    if cfg!(windows) {
+        builder.additional_browser_args(WEBVIEW2_ARGS)
+    } else {
+        builder
+    }
+}
 
 use player_server::{start_player_server, PlayerServerState};
 use session::SessionState;
@@ -368,7 +391,31 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{AUX_WINDOW_PERMISSIONS, MAIN_WINDOW_PERMISSIONS};
+    use super::{AUX_WINDOW_PERMISSIONS, MAIN_WINDOW_PERMISSIONS, WEBVIEW2_ARGS};
+
+    fn config(file: &str) -> serde_json::Value {
+        let path = format!("{}/{file}", env!("CARGO_MANIFEST_DIR"));
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+    }
+
+    /// The Windows config repeats the main window (a platform config replaces the whole
+    /// list) to add the web view flags. The copy must not drift from the original.
+    #[test]
+    fn the_windows_main_window_is_the_same_window_with_the_shared_flags() {
+        let base = config("tauri.conf.json")["app"]["windows"].clone();
+        let mut windows = config("tauri.windows.conf.json")["app"]["windows"].clone();
+        assert_eq!(windows.as_array().map(Vec::len), Some(1));
+        let flags = windows[0].as_object_mut().unwrap().remove("additionalBrowserArgs");
+        assert_eq!(flags.as_ref().and_then(|f| f.as_str()), Some(WEBVIEW2_ARGS));
+        assert_eq!(windows, base);
+    }
+
+    #[test]
+    fn the_web_view_flags_keep_autoplay_and_the_library_defaults() {
+        for part in ["msWebOOUI", "msPdfOOUI", "msSmartScreenProtection", "HardwareMediaKeyHandling", "--autoplay-policy=no-user-gesture-required"] {
+            assert!(WEBVIEW2_ARGS.contains(part), "missing {part}");
+        }
+    }
 
     fn permissions_in(file: &str) -> Vec<String> {
         let path = format!("{}/capabilities/{file}", env!("CARGO_MANIFEST_DIR"));

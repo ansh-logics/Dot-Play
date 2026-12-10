@@ -110,7 +110,8 @@ pub fn init(app: &AppHandle, app_url: Option<tauri::Url>) -> tauri::Result<()> {
 
 /// Creates the (hidden) popover window.
 fn build_popover(app: &AppHandle) -> tauri::Result<WebviewWindow> {
-    let window = WebviewWindowBuilder::new(app, POPOVER_LABEL, WebviewUrl::App("tray.html".into()))
+    let builder = WebviewWindowBuilder::new(app, POPOVER_LABEL, WebviewUrl::App("tray.html".into()));
+    let window = crate::same_webview_flags(builder)
         .title("dot(.)music")
         .inner_size(POPOVER_WIDTH, POPOVER_HEIGHT)
         .resizable(false)
