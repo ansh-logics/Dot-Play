@@ -60,6 +60,7 @@ import { RemotePairModal } from "./components/modals/RemotePairModal";
 import { answerPairRequest, type PairRequest } from "./lib/remote";
 import { useKeyboardShortcuts } from "./lib/useKeyboardShortcuts";
 import { announceSong } from "./lib/songNotifications";
+import { applyGlobalShortcuts } from "./lib/desktopSettings";
 import { isRealMove, moveItem } from "./lib/reorder";
 import { EMPTY_HISTORY, stepBack, stepForward, visit, type Page, type PageHistory } from "./lib/pageHistory";
 import { listen } from "@tauri-apps/api/event";
@@ -306,6 +307,8 @@ function App() {
     if (currentVideoId) announceCurrentSong();
   }, [currentVideoId]);
   const currentPlaylistId = currentTrack?.playlistId;
+  // System-wide playback keys, if the listener turned them on, are taken again at launch.
+  useEffect(() => applyGlobalShortcuts(), []);
 
   // Home feed: the first shelf with at least 3 items feeds the Top Picks carousel and
   // is left out of the shelf list so it isn't shown twice.

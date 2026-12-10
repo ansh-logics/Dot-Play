@@ -23,6 +23,13 @@ import { CROSSFADE_CHOICES, setCrossfadeSeconds, useCrossfadeSeconds } from "../
 import { BEAT_OFFSET_LIMIT_MS, setBeatOffsetMs, setBeatSyncEnabled, useBeatOffsetMs, useBeatSyncEnabled } from "../../lib/beatSync";
 import { isTauriEnvironment } from "../../lib/search";
 import {
+  getLaunchAtLogin,
+  globalShortcutsHint,
+  setGlobalShortcutsEnabled,
+  setLaunchAtLogin,
+  useGlobalShortcutsEnabled,
+} from "../../lib/desktopSettings";
+import {
   DEFAULT_PROVIDERS,
   readProviderSettings,
   resetProviderSettings,
@@ -173,6 +180,7 @@ export function SettingsModal({
         {page === "connections" && (
           <>
             <SongNotificationSettings />
+            <DesktopSettings />
             <DiscordSettings />
             <ScrobbleSettings />
             <PhoneRemoteSettings />
@@ -613,6 +621,44 @@ function SongNotificationSettings() {
         description="A notification with the song and artist when a new song starts while DOT Music is not in front."
         checked={enabled}
         onToggle={() => setSongNotificationsEnabled(!enabled)}
+      />
+    </div>
+  );
+}
+
+/** Opening at login and system-wide playback keys. Both off by default. */
+function DesktopSettings() {
+  const shortcutsOn = useGlobalShortcutsEnabled();
+  const [shortcutProblem, setShortcutProblem] = useState<string | null>(null);
+  const [atLogin, setAtLogin] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void getLaunchAtLogin().then((on) => {
+      if (live) setAtLogin(on);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!isTauriEnvironment()) return null;
+  return (
+    <div className="settings-section">
+      <span className="settings-section-title">Desktop</span>
+      <SwitchRow
+        label="Open at login"
+        description={`DOT Music opens by itself when you sign in to this ${IS_MAC ? "Mac" : "computer"}.`}
+        checked={atLogin}
+        onToggle={() => {
+          const next = !atLogin;
+          setAtLogin(next);
+          void setLaunchAtLogin(next).catch(() => setAtLogin(!next));
+        }}
+      />
+      <SwitchRow
+        label="System-wide playback keys"
+        description={shortcutProblem ?? globalShortcutsHint(IS_MAC)}
+        checked={shortcutsOn}
+        onToggle={() => void setGlobalShortcutsEnabled(!shortcutsOn).then(setShortcutProblem)}
       />
     </div>
   );

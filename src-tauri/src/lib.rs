@@ -68,6 +68,9 @@ const MAIN_WINDOW_PERMISSIONS: &[&str] = &[
     "allow-get-song",
     "allow-get-radio",
     "allow-notify-song",
+    "allow-get-launch-at-login",
+    "allow-set-launch-at-login",
+    "allow-set-global-shortcuts",
     "allow-set-playlist-saved",
     "allow-set-artist-subscribed",
     "allow-edit-playlist",
@@ -176,7 +179,9 @@ pub fn run() {
         .plugin(tauri_plugin_log::Builder::default().level(log::LevelFilter::Info).build())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
-        .plugin(desktop::window_state_plugin());
+        .plugin(desktop::window_state_plugin())
+        .plugin(desktop::autostart_plugin())
+        .plugin(desktop::global_shortcut_plugin());
 
     let builder = if let Some(port) = local_app_port {
         builder.plugin(
@@ -271,6 +276,9 @@ pub fn run() {
             recommendations::get_song,
             recommendations::get_radio,
             desktop::notify_song,
+            desktop::get_launch_at_login,
+            desktop::set_launch_at_login,
+            desktop::set_global_shortcuts,
             library::set_playlist_saved,
             library::set_artist_subscribed,
             library::edit_playlist,
