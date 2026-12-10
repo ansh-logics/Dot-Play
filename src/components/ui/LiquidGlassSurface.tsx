@@ -98,13 +98,15 @@ export const TOAST_OPTICS: Partial<GlassOptics> = {
   bend: 0.45,
   bendWidth: 0.1,
   frost: 4.5,
-  brightness: 0.16,
-  specular: 1.1,
+  // No veil, as on the menu: in WKWebView the lens can't bend the page, so its brightness
+  // is just a flat white sheet over the toast.
+  brightness: 0,
+  specular: 0.9,
   sheenAngle: 50,
-  glow: 0.14,
+  glow: 0.06,
   glowSpread: 1,
-  sheen: 0.65,
-  sheenWidth: 2,
+  sheen: 0.45,
+  sheenWidth: 1.5,
 };
 
 export interface LiquidGlassSurfaceProps
