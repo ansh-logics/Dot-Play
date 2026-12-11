@@ -18,3 +18,36 @@
   overflow: hidden;
   position: relative;
 }
+
+/* Black around the two panels: the gap between them and the corners outside their curves,
+   so the page's colour stays inside the panels. One frame per panel, drawn over it: a
+   black border as wide as the gap, and in each corner a black square with the panel's
+   curve cut out of it. Nothing else of the frame is painted, and it takes no clicks. */
+.app-body-container::before,
+.app-body-container::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 60;
+  pointer-events: none;
+  border: var(--panel-gap) solid #000;
+  --r: var(--panel-radius);
+  --cut: transparent calc(var(--r) - 0.5px), #000 var(--r);
+  background:
+    radial-gradient(circle at 100% 100%, var(--cut)) 0 0 / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 0 100%, var(--cut)) 100% 0 / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 100% 0, var(--cut)) 0 100% / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 0 0, var(--cut)) 100% 100% / var(--r) var(--r) no-repeat;
+}
+
+.app-body-container::before {
+  left: 0;
+  width: calc(var(--sidebar-width) + var(--panel-gap));
+  border-right-width: 0;
+}
+
+.app-body-container::after {
+  left: calc(var(--sidebar-width) + var(--panel-gap));
+  right: 0;
+}

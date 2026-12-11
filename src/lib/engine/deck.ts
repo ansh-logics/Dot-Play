@@ -22,6 +22,8 @@ export interface DeckError {
   message: string;
   /** The song can never play on this deck (removed, private, blocked): move on to the next. */
   unplayable: boolean;
+  /** Why, in the listener's words, when the deck knows; it ends a "Skipped …:" sentence. */
+  reason?: string;
 }
 
 /**

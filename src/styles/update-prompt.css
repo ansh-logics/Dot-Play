@@ -15,11 +15,29 @@
   display: block;
   width: 320px;
   padding: 14px 14px 12px;
-  background: rgba(18, 18, 18, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  /* Clear glass, the same as the song menu: a hard blur of what is behind, dimmed a little
+     so the text stays readable, and a thin rim. No dark fill and no white sheet. */
+  background: rgba(14, 14, 18, 0.22);
+  -webkit-backdrop-filter: blur(44px) saturate(190%) brightness(0.8);
+  backdrop-filter: blur(44px) saturate(190%) brightness(0.8);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: var(--radius-lg);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+  box-shadow: none;
   cursor: default;
+}
+
+/* The glass surface's own sheet is switched off; only its soft shadow is kept. */
+.liquid-glass-surface.variant-toast.update-prompt-card::before {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: none;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.4);
+}
+
+/* …and its white highlight across the top half. */
+.liquid-glass-surface.variant-toast.update-prompt-card::after {
+  display: none;
 }
 
 .update-prompt-card .liquid-glass-content-layer {
@@ -167,4 +185,13 @@
   height: 4px;
   border-radius: 50%;
   background: var(--accent-red);
+}
+
+/* "Reduce transparency" in the system settings: a solid card instead of glass. */
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass-surface.update-prompt-card {
+    background: rgb(28, 28, 34);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }

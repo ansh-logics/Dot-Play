@@ -142,3 +142,39 @@
     background: #1c1c20;
   }
 }
+
+/* ---- In the page's top-right corner: only the picture shows, the menu drops below it ---- */
+.app-main-area > .sidebar-account-container {
+  position: absolute;
+  top: calc((var(--topbar-height) - 44px) / 2);
+  right: 24px;
+  width: auto;
+  margin: 0;
+  z-index: 45; /* above the top bar's scrim (40) */
+}
+
+.app-main-area > .sidebar-account-container .sidebar-account-card {
+  width: auto;
+  gap: 0;
+  padding: 3px;
+  border-radius: var(--radius-full);
+}
+
+.app-main-area > .sidebar-account-container .account-details-col,
+.app-main-area > .sidebar-account-container .account-dots-btn {
+  display: none;
+}
+
+.app-main-area > .sidebar-account-container .account-avatar-img,
+.app-main-area > .sidebar-account-container .account-avatar-fallback {
+  border-radius: 50%;
+}
+
+.app-main-area > .sidebar-account-container .apple-profile-popover {
+  top: calc(100% + 10px);
+  bottom: auto;
+  left: auto;
+  right: 0;
+  width: 250px;
+  transform-origin: top right;
+}

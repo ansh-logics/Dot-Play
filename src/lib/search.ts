@@ -1,4 +1,6 @@
 import { invoke } from "@tauri-apps/api/core"
+import { withoutBlocked } from "./blockedArtists"
+import { coverOrFirstSong, firstSongCover, isMissingCover, rememberCover, rememberedCover } from "./playlistCovers"
 
 /** An artist credited on a track, album or playlist; browseId opens their channel page. */
 export interface ArtistRef {
@@ -14,7 +16,8 @@ export interface SearchResult {
   artists?: ArtistRef[]
   thumbnailUrl: string
   playlistId?: string
-  itemType?: "playlist" | "song" | "album"
+  /** An "artist" has no videoId; its playlistId is the artist's channel id (UC…). */
+  itemType?: "playlist" | "song" | "album" | "artist"
   /**
    * "user": queued by the listener (Add to Queue / Play Next / add playlist to queue).
    * Those stay when a different song is played directly; autoplay suggestions and the rest
@@ -33,6 +36,8 @@ export interface PlaylistTrack {
   thumbnailUrl: string
   /** An imported song that wasn't found on YouTube Music (its videoId is empty). */
   missing?: boolean
+  /** This row's own id within its playlist; moving a song on YouTube Music needs it. */
+  setVideoId?: string
 }
 
 export interface PlaylistDetails {
@@ -54,6 +59,18 @@ export interface PlaylistDetails {
   source?: string
   /** Set when YouTube Music has more songs than the first page (about 100). */
   continuation?: string
+  /** Whether it is in the signed-in user's library; absent when it can't be saved. */
+  saved?: boolean
+  /** The id Save to library acts on (an album's is not its page id). */
+  saveId?: string
+  /** The radio built from this album or playlist. */
+  radioId?: string
+}
+
+/** A radio to start: the song it opens with and the mix playlist behind it. */
+export interface RadioRef {
+  videoId: string
+  playlistId: string
 }
 
 /** An opened artist channel page. */
@@ -71,11 +88,77 @@ export interface ArtistPage {
   songsPlaylistId?: string
   albums: SearchResult[]
   singles: SearchResult[]
+  /** Whether the signed-in user is subscribed; absent when the page has no Subscribe button. */
+  subscribed?: boolean
+  /** The channel Subscribe acts on. */
+  channelId?: string
+  /** The artist's radio, when the page has one. */
+  radio?: RadioRef
+  /** The page's other shelves, in its order: videos, featured on, similar artists… */
+  sections?: ArtistSection[]
+}
+
+/** One more shelf of an artist page, under the title YouTube Music gives it. */
+export interface ArtistSection {
+  title: string
+  items: SearchResult[]
 }
 
 export interface PlaylistPage {
   tracks: PlaylistTrack[]
   continuation?: string
+}
+
+/** The kinds of result a search can be narrowed to. */
+export type SearchKind = "song" | "video" | "artist" | "album" | "playlist"
+
+/** Everything a search returns, grouped the way the results page shows it. */
+export interface SearchResults {
+  /** YouTube Music's top result, when it names one: a song, artist, album or playlist. */
+  top?: SearchResult
+  songs: SearchResult[]
+  /** Music videos. They play like songs, so their itemType is "song". */
+  videos: SearchResult[]
+  artists: SearchResult[]
+  albums: SearchResult[]
+  playlists: SearchResult[]
+  /** A one-kind list that has more: pass it to `searchMore` for the next page. */
+  continuation?: string
+}
+
+export const EMPTY_SEARCH_RESULTS: SearchResults = {
+  songs: [],
+  videos: [],
+  artists: [],
+  albums: [],
+  playlists: [],
+}
+
+/** The list in `results` that holds one kind. */
+export function resultsOfKind(results: SearchResults, kind: SearchKind): SearchResult[] {
+  switch (kind) {
+    case "song":
+      return results.songs
+    case "video":
+      return results.videos
+    case "artist":
+      return results.artists
+    case "album":
+      return results.albums
+    case "playlist":
+      return results.playlists
+  }
+}
+
+/** How many results there are across every group (the top result is also in its group or stands alone). */
+export function countSearchResults(results: SearchResults): number {
+  return (
+    results.songs.length +
+    results.videos.length +
+    results.artists.length +
+    results.albums.length +
+    results.playlists.length
+  )
 }
 
 /** Stops runaway paging; far beyond any real playlist the app is likely to show. */
@@ -165,10 +248,18 @@ export async function getUserProfile(): Promise<UserProfile | null> {
   return null
 }
 
+/** Home without the artists the listener blocked; a shelf left empty by that is dropped. */
+function withoutBlockedShelves(feed: HomeFeedResponse): HomeFeedResponse {
+  const sections = feed.sections
+    .map((section) => ({ ...section, items: withoutBlocked(section.items) }))
+    .filter((section) => section.items.length > 0)
+  return { ...feed, sections }
+}
+
 export async function getHomeFeed(): Promise<HomeFeedResponse> {
   if (isTauriEnvironment()) {
     try {
-      return await invoke<HomeFeedResponse>("get_home_feed")
+      return withoutBlockedShelves(await invoke<HomeFeedResponse>("get_home_feed"))
     } catch {
       return { sections: [] }
     }
@@ -188,9 +279,11 @@ export async function getHomeFeedContinuation(
 ): Promise<HomeFeedResponse> {
   if (isTauriEnvironment() && continuation) {
     try {
-      return await invoke<HomeFeedResponse>("get_home_feed_continuation", {
-        continuation,
-      })
+      return withoutBlockedShelves(
+        await invoke<HomeFeedResponse>("get_home_feed_continuation", {
+          continuation,
+        }),
+      )
     } catch {
       return { sections: [] }
     }
@@ -202,11 +295,54 @@ export async function getPlaylistDetails(
   playlistId: string,
 ): Promise<PlaylistDetails> {
   if (isTauriEnvironment() && playlistId) {
-    return await invoke<PlaylistDetails>("get_playlist_details", {
+    return withFirstSongCover(
+      await invoke<PlaylistDetails>("get_playlist_details", {
+        playlistId,
+      }),
       playlistId,
-    })
+    )
   }
   throw new Error("Tauri environment not available")
+}
+
+/**
+ * A playlist without a cover of its own takes its first song's artwork. The cover is
+ * remembered under the id it was asked for as well as its own, which can differ ("VL…").
+ */
+export function withFirstSongCover(details: PlaylistDetails, askedId?: string): PlaylistDetails {
+  if (!isMissingCover(details.thumbnailUrl)) return details
+  const cover = firstSongCover(details.tracks ?? [])
+  if (!cover) return details
+  rememberCover(details.id, cover)
+  if (askedId) rememberCover(askedId, cover)
+  return { ...details, thumbnailUrl: cover }
+}
+
+/** How many coverless playlists are looked up for their first song in one Library load. */
+const MAX_COVER_LOOKUPS = 8
+
+/**
+ * Library shelves with first-song covers on the playlists that have none. One not opened
+ * before is looked up (a few at a time); a lookup that fails leaves that card as it was.
+ */
+async function withFirstSongCovers(feed: HomeFeedResponse): Promise<HomeFeedResponse> {
+  const coverless = feed.sections
+    .flatMap((section) => section.items)
+    .filter((item) => item.playlistId && item.itemType !== "artist" && isMissingCover(item.thumbnailUrl))
+  if (coverless.length === 0) return feed
+  const unknown = coverless.filter((item) => !rememberedCover(item.playlistId)).slice(0, MAX_COVER_LOOKUPS)
+  await Promise.allSettled(unknown.map((item) => getPlaylistDetails(item.playlistId!)))
+  return {
+    ...feed,
+    sections: feed.sections.map((section) => ({
+      ...section,
+      items: section.items.map((item) => {
+        if (!item.playlistId || !isMissingCover(item.thumbnailUrl)) return item
+        const cover = coverOrFirstSong(item.playlistId, item.thumbnailUrl)
+        return cover ? { ...item, thumbnailUrl: cover } : item
+      }),
+    })),
+  }
 }
 
 export async function getPlaylistContinuation(continuation: string): Promise<PlaylistPage> {
@@ -298,9 +434,16 @@ export async function getHistory(): Promise<HomeFeedResponse> {
 /** Rejects when YouTube can't be reached, so callers keep the playlists already shown. */
 export async function getLibraryPlaylists(): Promise<HomeFeedResponse> {
   if (isTauriEnvironment()) {
-    return await invoke<HomeFeedResponse>("get_library_playlists")
+    return withFirstSongCovers(await invoke<HomeFeedResponse>("get_library_playlists"))
   }
   return { sections: [] }
+}
+
+/** One tab of the signed-in user's library: saved albums, subscribed artists or liked songs. */
+export async function getLibraryTab(tab: "albums" | "artists" | "songs"): Promise<SearchResult[]> {
+  if (!isTauriEnvironment()) return []
+  const items = await invoke<SearchResult[]>("get_library_tab", { tab })
+  return items.map(cleanSearchResultMetadata)
 }
 
 const RECENT_SEARCHES_KEY = "dot_music_recent_searches"
@@ -399,6 +542,93 @@ export function cleanSearchResultMetadata(item: SearchResult): SearchResult {
  * - In Browser with API key: uses YouTube Data API v3.
  * - In Browser without API key: falls back to local demo catalog.
  */
+/**
+ * Searches for songs, videos, artists, albums and playlists at once. With `kind`, asks for
+ * a longer list of just that kind (the other groups come back empty).
+ */
+export async function searchAll(query: string, kind?: SearchKind): Promise<SearchResults> {
+  const cleanQuery = query.trim()
+  if (!cleanQuery) return EMPTY_SEARCH_RESULTS
+
+  if (!isTauriEnvironment()) {
+    // In a plain browser only the song search exists.
+    if (kind && kind !== "song") return EMPTY_SEARCH_RESULTS
+    return { ...EMPTY_SEARCH_RESULTS, songs: await searchTracks(cleanQuery) }
+  }
+
+  return cleanSearchResults(await invoke<SearchResults>("search_all", { query: cleanQuery, filter: kind ?? null }))
+}
+
+function cleanSearchResults(results: SearchResults): SearchResults {
+  return {
+    top: results.top ? cleanSearchResultMetadata(results.top) : undefined,
+    songs: results.songs.map(cleanSearchResultMetadata),
+    videos: results.videos.map(cleanSearchResultMetadata),
+    // Artists, albums and playlists arrive clean: their second line is not an artist credit to tidy.
+    artists: results.artists,
+    albums: results.albums,
+    playlists: results.playlists,
+    continuation: results.continuation,
+  }
+}
+
+/** The next page of a one-kind search, from the `continuation` its last page came with. */
+export async function searchMore(continuation: string): Promise<SearchResults> {
+  if (!isTauriEnvironment() || !continuation) return EMPTY_SEARCH_RESULTS
+  return cleanSearchResults(await invoke<SearchResults>("search_more", { continuation }))
+}
+
+const resultKey = (item: SearchResult) => item.videoId || item.playlistId || ""
+
+/**
+ * `results` with the next page added to each group, skipping anything already listed.
+ * The continuation becomes the new page's, so a last page ends the list.
+ */
+export function appendSearchResults(results: SearchResults, more: SearchResults): SearchResults {
+  const join = (have: SearchResult[], extra: SearchResult[]) => {
+    const seen = new Set(have.map(resultKey))
+    return [...have, ...extra.filter((item) => resultKey(item) && !seen.has(resultKey(item)))]
+  }
+  return {
+    top: results.top,
+    songs: join(results.songs, more.songs),
+    videos: join(results.videos, more.videos),
+    artists: join(results.artists, more.artists),
+    albums: join(results.albums, more.albums),
+    playlists: join(results.playlists, more.playlists),
+    continuation: more.continuation,
+  }
+}
+
+/** What YouTube Music suggests for a half-typed search. Empty when it can't be asked. */
+export async function searchSuggestions(query: string): Promise<string[]> {
+  const cleanQuery = query.trim()
+  if (!isTauriEnvironment() || !cleanQuery) return []
+  try {
+    return await invoke<string[]>("search_suggestions", { query: cleanQuery })
+  } catch {
+    return []
+  }
+}
+
+/** The songs of a radio (an album's, a playlist's or an artist's mix), in its order. */
+export async function getRadio(playlistId: string, videoId?: string): Promise<SearchResult[]> {
+  if (!isTauriEnvironment() || !playlistId) return []
+  const songs = (await invoke<SearchResult[]>("get_radio", { playlistId, videoId: videoId ?? null })).map(
+    cleanSearchResultMetadata,
+  )
+  // A radio made only of blocked artists was asked for on purpose (their own mix or album).
+  const allowed = withoutBlocked(songs)
+  return allowed.length > 0 ? allowed : songs
+}
+
+/** A song by its video id (what a pasted link needs to play), or null when there is none. */
+export async function getSong(videoId: string): Promise<SearchResult | null> {
+  if (!isTauriEnvironment() || !videoId) return null
+  const song = await invoke<SearchResult | null>("get_song", { videoId })
+  return song ? cleanSearchResultMetadata(song) : null
+}
+
 export async function searchTracks(
   query: string,
   apiKey?: string,
@@ -541,18 +771,38 @@ export async function getRelatedRecommendations(
 ): Promise<SearchResult[]> {
   if (isTauriEnvironment()) {
     try {
-      return await invoke<SearchResult[]>("get_related_recommendations", {
-        videoId,
-        limit,
-        excludeIds: exclude.ids ?? [],
-        excludeTracks: exclude.tracks ?? [],
-      })
+      return withoutBlocked(
+        await invoke<SearchResult[]>("get_related_recommendations", {
+          videoId,
+          limit,
+          excludeIds: exclude.ids ?? [],
+          excludeTracks: exclude.tracks ?? [],
+        }),
+      )
     } catch (e) {
       console.error("[DOT Music] Failed to get related recommendations via Tauri:", e)
       return []
     }
   }
   return []
+}
+
+/** One block of a song's credits: "Produced by" and the people under it. */
+export interface CreditSection {
+  title: string
+  names: string[]
+}
+
+/** The credits YouTube Music lists for a song; empty when it lists none. Throws when the lookup fails. */
+export async function getSongCredits(videoId: string): Promise<CreditSection[]> {
+  if (!isTauriEnvironment() || !videoId) return []
+  return await invoke<CreditSection[]>("get_song_credits", { videoId })
+}
+
+/** The album a song is on (its browse id, to open as a page), or null when it has none. */
+export async function getSongAlbumId(videoId: string): Promise<string | null> {
+  if (!isTauriEnvironment() || !videoId) return null
+  return (await invoke<string | null>("get_song_album", { videoId })) ?? null
 }
 
 /** Songs autoplay suggested recently, so a skipped suggestion isn't pushed again soon. */

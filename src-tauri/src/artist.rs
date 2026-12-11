@@ -1,6 +1,6 @@
 //! Artist page browsing and parsing.
 
-use crate::models::ArtistPage;
+use crate::models::{ArtistPage, ArtistSection, PlaylistTrack, RadioRef};
 use crate::session::SessionState;
 use crate::ytmusic::parse::{parse_feed_item, upscale_thumbnail_url};
 use crate::ytmusic::{attach_youtube_auth, web_remix_context, with_ytm_headers, HTTP_CLIENT};
@@ -57,13 +57,36 @@ pub(crate) async fn get_artist(
         .await
         .map_err(|e| format!("Failed to parse artist JSON: {}", e))?;
 
-    let page = parse_artist_page(clean_id, &json);
+    let mut page = parse_artist_page(clean_id, &json);
     // A channel that isn't an artist (or no longer exists) parses to nothing: say so, so the
     // app shows its error screen rather than a blank page.
     if page.name.is_empty() && page.songs.is_empty() && page.albums.is_empty() && page.singles.is_empty() {
         return Err("This isn't an artist page.".to_string());
     }
+
+    // The artist page lists its top songs with play counts, not lengths. The playlist
+    // behind that list has them, so read it; the page still opens if that is slow or fails.
+    if page.songs.iter().any(|song| song.duration.is_empty()) {
+        if let Some(playlist_id) = page.songs_playlist_id.clone() {
+            let lookup = crate::playlist::fetch_playlist_details(&maybe_cookies, &playlist_id);
+            if let Ok(Ok(playlist)) = tokio::time::timeout(DURATION_LOOKUP_TIMEOUT, lookup).await {
+                fill_durations(&mut page.songs, &playlist.tracks);
+            }
+        }
+    }
     Ok(page)
+}
+
+/// How long the artist page waits for its songs' lengths before opening without them.
+const DURATION_LOOKUP_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(4);
+
+/// Gives each song without a length the one its twin in `source` has.
+fn fill_durations(songs: &mut [PlaylistTrack], source: &[PlaylistTrack]) {
+    for song in songs.iter_mut().filter(|song| song.duration.is_empty()) {
+        if let Some(found) = source.iter().find(|t| t.video_id == song.video_id && !t.duration.is_empty()) {
+            song.duration = found.duration.clone();
+        }
+    }
 }
 
 pub(crate) fn parse_artist_page(browse_id: &str, json: &serde_json::Value) -> ArtistPage {
@@ -133,11 +156,31 @@ pub(crate) fn parse_artist_page(browse_id: &str, json: &serde_json::Value) -> Ar
         }
     });
 
+    let subscribe_button = header.and_then(|h| h.pointer("/subscriptionButton/subscribeButtonRenderer"));
+    let channel_id = subscribe_button
+        .and_then(|b| b.get("channelId"))
+        .and_then(|v| v.as_str())
+        .filter(|id| !id.is_empty())
+        .map(str::to_string);
+    let subscribed = channel_id
+        .as_ref()
+        .and_then(|_| subscribe_button.and_then(|b| b.get("subscribed")).and_then(|v| v.as_bool()));
+
+    let radio = header
+        .and_then(|h| h.pointer("/startRadioButton/buttonRenderer/navigationEndpoint/watchEndpoint"))
+        .and_then(|watch| {
+            Some(RadioRef {
+                video_id: watch.get("videoId")?.as_str()?.to_string(),
+                playlist_id: watch.get("playlistId")?.as_str()?.to_string(),
+            })
+        });
+
     // 2. Extract sections (songs shelf, albums carousel, singles carousel)
     let mut songs = Vec::new();
     let mut songs_playlist_id = None;
     let mut albums = Vec::new();
     let mut singles = Vec::new();
+    let mut more_shelves: Vec<ArtistSection> = Vec::new();
 
     let section_list = json
         .pointer("/contents/singleColumnBrowseResultsRenderer/tabs/0/tabRenderer/content/sectionListRenderer/contents")
@@ -191,8 +234,9 @@ pub(crate) fn parse_artist_page(browse_id: &str, json: &serde_json::Value) -> Ar
                             None
                         }
                     })
-                    .unwrap_or_default()
-                    .to_lowercase();
+                    .unwrap_or_default();
+                let shelf_title = header_title.trim().to_string();
+                let header_title = header_title.to_lowercase();
 
                 let is_albums = header_title.contains("album");
                 // "EP" as a whole word: a bare substring check would also catch unrelated shelf titles.
@@ -222,6 +266,25 @@ pub(crate) fn parse_artist_page(browse_id: &str, json: &serde_json::Value) -> Ar
                             }
                         }
                     }
+                } else if !shelf_title.is_empty() {
+                    // Every other shelf (videos, featured on, similar artists…) is kept as it is.
+                    let items: Vec<_> = carousel
+                        .get("contents")
+                        .and_then(|v| v.as_array())
+                        .into_iter()
+                        .flatten()
+                        .filter_map(parse_feed_item)
+                        .map(|mut item| {
+                            // A similar artist arrives as a page with a channel id: mark it as one.
+                            if item.video_id.is_empty() && item.playlist_id.as_deref().is_some_and(|id| id.starts_with("UC")) {
+                                item.item_type = Some("artist".to_string());
+                            }
+                            item
+                        })
+                        .collect();
+                    if !items.is_empty() {
+                        more_shelves.push(ArtistSection { title: shelf_title, items });
+                    }
                 }
             }
         }
@@ -237,6 +300,10 @@ pub(crate) fn parse_artist_page(browse_id: &str, json: &serde_json::Value) -> Ar
         songs_playlist_id,
         albums,
         singles,
+        subscribed,
+        channel_id,
+        radio,
+        sections: more_shelves,
     }
 }
 
@@ -244,6 +311,97 @@ pub(crate) fn parse_artist_page(browse_id: &str, json: &serde_json::Value) -> Ar
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn reads_subscribe_and_radio_from_the_header() {
+        let page = json!({ "header": { "musicImmersiveHeaderRenderer": {
+            "title": { "runs": [{ "text": "Daft Punk" }] },
+            "subscriptionButton": { "subscribeButtonRenderer": {
+                "subscribed": true,
+                "channelId": "UC_channel",
+                "subscriberCountText": { "runs": [{ "text": "7.23M" }] },
+            } },
+            "startRadioButton": { "buttonRenderer": { "navigationEndpoint": { "watchEndpoint": {
+                "videoId": "gdfEIQ7QdLw",
+                "playlistId": "RDEMni3jl65KF37F9JYsJM8DGg",
+            } } } },
+        } } });
+        let artist = parse_artist_page("UCbrowse", &page);
+        assert_eq!(artist.subscribed, Some(true));
+        assert_eq!(artist.channel_id.as_deref(), Some("UC_channel"));
+        assert_eq!(
+            artist.radio,
+            Some(RadioRef { video_id: "gdfEIQ7QdLw".to_string(), playlist_id: "RDEMni3jl65KF37F9JYsJM8DGg".to_string() })
+        );
+    }
+
+    #[test]
+    fn a_header_without_those_buttons_offers_neither() {
+        let page = json!({ "header": { "musicImmersiveHeaderRenderer": { "title": { "runs": [{ "text": "Someone" }] } } } });
+        let artist = parse_artist_page("UCbrowse", &page);
+        assert_eq!(artist.subscribed, None);
+        assert_eq!(artist.channel_id, None);
+        assert_eq!(artist.radio, None);
+    }
+
+    #[test]
+    fn songs_without_a_length_take_it_from_the_songs_playlist() {
+        let row = |id: &str, time: Option<&str>| {
+            let mut item = json!({ "musicResponsiveListItemRenderer": {
+                "playlistItemData": { "videoId": id },
+                "flexColumns": [
+                    { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": id }] } } },
+                    { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": "Artist" }] } } }
+                ]
+            }});
+            if let Some(time) = time {
+                item["musicResponsiveListItemRenderer"]["fixedColumns"] = json!([
+                    { "musicResponsiveListItemFixedColumnRenderer": { "text": { "runs": [{ "text": time }] } } }
+                ]);
+            }
+            crate::playlist::parse_track(&item, "").unwrap()
+        };
+        let mut songs = vec![row("a", None), row("b", Some("3:00")), row("c", None)];
+        fill_durations(&mut songs, &[row("b", Some("9:99")), row("a", Some("5:38"))]);
+        let times: Vec<&str> = songs.iter().map(|s| s.duration.as_str()).collect();
+        assert_eq!(times, ["5:38", "3:00", ""]);
+    }
+
+    #[test]
+    fn other_shelves_are_kept_in_page_order() {
+        let card = |title: &str, endpoint: serde_json::Value| {
+            json!({ "musicTwoRowItemRenderer": {
+                "title": { "runs": [{ "text": title }] },
+                "subtitle": { "runs": [{ "text": "Sub" }] },
+                "navigationEndpoint": endpoint,
+            } })
+        };
+        let shelf = |title: &str, items: Vec<serde_json::Value>| {
+            json!({ "musicCarouselShelfRenderer": {
+                "header": { "musicCarouselShelfBasicHeaderRenderer": { "title": { "runs": [{ "text": title }] } } },
+                "contents": items,
+            } })
+        };
+        let artist_page = |id: &str| json!({ "browseEndpoint": { "browseId": id, "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": { "pageType": "MUSIC_PAGE_TYPE_ARTIST" } } } });
+        let page = json!({
+            "header": { "musicImmersiveHeaderRenderer": { "title": { "runs": [{ "text": "Daft Punk" }] } } },
+            "contents": { "singleColumnBrowseResultsRenderer": { "tabs": [{ "tabRenderer": { "content": { "sectionListRenderer": { "contents": [
+                shelf("Albums", vec![card("Discovery", json!({ "browseEndpoint": { "browseId": "MPREb_album" } }))]),
+                shelf("Videos", vec![card("Around the World", json!({ "watchEndpoint": { "videoId": "vid1" } }))]),
+                shelf("Fans might also like", vec![card("Justice", artist_page("UCjustice"))]),
+                shelf("Empty shelf", vec![]),
+            ] } } } }] } },
+        });
+        let artist = parse_artist_page("UCbrowse", &page);
+        assert_eq!(artist.albums.len(), 1);
+        let titles: Vec<&str> = artist.sections.iter().map(|s| s.title.as_str()).collect();
+        assert_eq!(titles, ["Videos", "Fans might also like"]);
+        assert_eq!(artist.sections[0].items[0].video_id, "vid1");
+        let similar = &artist.sections[1].items[0];
+        assert_eq!(similar.item_type.as_deref(), Some("artist"));
+        assert_eq!(similar.playlist_id.as_deref(), Some("UCjustice"));
+    }
 
     #[test]
     fn validates_browse_id() {

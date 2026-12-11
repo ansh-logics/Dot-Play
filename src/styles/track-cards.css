@@ -89,8 +89,8 @@
   padding: 2px 6px;
   border-radius: var(--radius-xs);
   background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   font-family: var(--font-body);
   font-size: var(--fs-2xs);
   font-weight: 600;
@@ -114,6 +114,21 @@
 /* …except on the search Top Result, where song vs playlist is the point. */
 .top-match-meta .card-type-pill.song {
   display: inline-block;
+}
+
+/* An artist card is a round photo with the name centred under it; the shape says "artist". */
+.track-card.artist .card-thumb-wrap {
+  border-radius: 50%;
+}
+
+.track-card.artist .card-type-pill,
+.track-card.artist .card-play-indicator {
+  display: none;
+}
+
+.track-card.artist .card-meta {
+  align-items: center;
+  text-align: center;
 }
 
 .card-play-indicator {

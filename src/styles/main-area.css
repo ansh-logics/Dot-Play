@@ -7,7 +7,11 @@
   flex-direction: column;
   flex: 1;
   min-width: 0;
-  height: 100%;
+  /* The right of two rounded panels, a hair from the sidebar and the window's edge. */
+  margin: var(--panel-gap);
+  height: calc(100% - 2 * var(--panel-gap));
+  border: 1px solid var(--glass-panel-rim);
+  border-radius: var(--panel-radius);
   overflow: hidden;
   background: var(--bg-oled);
 }

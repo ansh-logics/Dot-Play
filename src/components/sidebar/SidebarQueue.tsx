@@ -17,6 +17,8 @@ interface SidebarQueueProps {
   onSelect: (track: SearchResult) => void;
   onRemove: (index: number) => void;
   onClear: () => void;
+  /** Saves the upcoming songs as a playlist. Absent when signed out. */
+  onSaveAsPlaylist?: () => void;
   onPlayNext: (track: SearchResult) => void;
   onAddToQueue: (track: SearchResult) => void;
   onContextMenu: CardContextMenuHandler;
@@ -34,6 +36,7 @@ export const SidebarQueue = memo(function SidebarQueue({
   onSelect,
   onRemove,
   onClear,
+  onSaveAsPlaylist,
   onPlayNext,
   onAddToQueue,
   onContextMenu,
@@ -63,6 +66,19 @@ export const SidebarQueue = memo(function SidebarQueue({
               <span className="sidebar-queue-count">{history.length}</span>
             </button>
           </div>
+          {activeTab === "upcoming" && upcoming.length > 0 && onSaveAsPlaylist && (
+            <button
+              type="button"
+              className="sidebar-queue-clear-btn is-save"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSaveAsPlaylist();
+              }}
+              title="Save the queue as a playlist"
+            >
+              Save
+            </button>
+          )}
           {activeTab === "upcoming" && upcoming.length > 0 && (
             <button
               type="button"

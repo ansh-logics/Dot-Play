@@ -77,8 +77,8 @@
     rgba(255, 255, 255, 0.01) 40%,
     rgba(14, 14, 18, 0.55) 100%
   ), rgba(16, 16, 20, 0.6);
-  backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: var(--radius-lg);
   padding: 18px 20px;

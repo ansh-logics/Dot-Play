@@ -1,15 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { Globe, Link2, Lock } from "lucide-react";
 import { createPlaylist, type PlaylistPrivacy } from "../../lib/playlists";
-
-/** YouTube Music's limit on playlist names. */
-const MAX_TITLE = 150;
-
-const PRIVACY_CHOICES: Array<{ value: PlaylistPrivacy; label: string; icon: typeof Lock; hint: string }> = [
-  { value: "PRIVATE", label: "Private", icon: Lock, hint: "Only you can see it" },
-  { value: "UNLISTED", label: "Unlisted", icon: Link2, hint: "Anyone with the link" },
-  { value: "PUBLIC", label: "Public", icon: Globe, hint: "Anyone can find it" },
-];
+import { MAX_PLAYLIST_TITLE, PRIVACY_CHOICES } from "./privacyChoices";
 
 interface NewPlaylistFormProps {
   /** Songs the new playlist starts with. */
@@ -51,7 +42,7 @@ export function NewPlaylistForm({ videoIds = [], submitLabel, onCreated, onCance
         type="text"
         placeholder="Playlist name"
         aria-label="Playlist name"
-        maxLength={MAX_TITLE}
+        maxLength={MAX_PLAYLIST_TITLE}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         disabled={busy}

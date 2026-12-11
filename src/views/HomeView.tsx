@@ -7,6 +7,8 @@ import { SectionHeader } from "../components/SectionHeader";
 import type { MoodTile } from "../lib/moods";
 import type { HomeSection, SearchResult } from "../lib/search";
 import type { BrowseProps } from "./types";
+import { CloudOff, RefreshCw } from "lucide-react";
+import { homeProblem } from "../lib/homeStatus";
 
 interface HomeViewProps extends BrowseProps {
   sections: HomeSection[];
@@ -19,6 +21,10 @@ interface HomeViewProps extends BrowseProps {
   onOpenPlaylist: (playlistId: string) => void;
   moodTiles: MoodTile[];
   onOpenMood: (tile: MoodTile) => void;
+  /** The feed couldn't be loaded: offline, or YouTube Music didn't answer. */
+  unavailable: boolean;
+  isRetrying: boolean;
+  onRetry: () => void;
 }
 
 /** Personalised home feed: Top Picks carousel, the mood tiles, then the recommendation shelves. */
@@ -32,11 +38,28 @@ export const HomeView = memo(function HomeView({
   onOpenPlaylist,
   moodTiles,
   onOpenMood,
+  unavailable,
+  isRetrying,
+  onRetry,
   ...browse
 }: HomeViewProps) {
   const hasTopPicks = topPicksItems.length > 0;
+  const problem = unavailable && sections.length === 0 ? homeProblem(navigator.onLine) : null;
   return (
     <div className="home-shelves-container">
+      {problem && (
+        <div className="history-auth-prompt home-problem" role="status">
+          <div className="history-auth-icon-wrap">
+            <CloudOff size={28} strokeWidth={1.8} />
+          </div>
+          <h3 className="history-auth-title">{problem.title}</h3>
+          <p className="history-auth-desc">{problem.detail}</p>
+          <button type="button" className="history-signin-btn" disabled={isRetrying} onClick={onRetry}>
+            <RefreshCw size={14} className={isRetrying ? "history-spin" : ""} />
+            <span>{isRetrying ? "Trying…" : "Try again"}</span>
+          </button>
+        </div>
+      )}
       {hasTopPicks && (
         <TopPicksCarousel
           items={topPicksItems}

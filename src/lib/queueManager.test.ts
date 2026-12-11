@@ -10,6 +10,7 @@ import {
   pushToHistory,
   removeUpcoming,
   reorderUpcoming,
+  restoreUpcoming,
   sanitizeSession,
   shuffleUpcoming,
   type QueueSession,
@@ -127,6 +128,29 @@ describe("restoring a saved queue", () => {
 
   it("falls back to an empty queue for garbage", () => {
     expect(sanitizeSession("garbage")).toEqual(DEFAULT_QUEUE_SESSION);
+  });
+});
+
+describe("restoreUpcoming", () => {
+  const queue = ["a", "b", "c", "d"].map((id) => song(id));
+
+  it("puts a removed song back where it was", () => {
+    const after = removeUpcoming(session({ upcoming: queue }), 1);
+    const back = restoreUpcoming(after, [{ track: queue[1], index: 1 }]);
+    expect(ids(back.upcoming)).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it("brings a cleared queue back in order", () => {
+    const back = restoreUpcoming(session({ upcoming: [] }), queue.map((track, index) => ({ track, index })));
+    expect(ids(back.upcoming)).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it("leaves out a song that is playing or already back", () => {
+    const playingA = session({ currentTrack: queue[0], upcoming: [] });
+    const back = restoreUpcoming(playingA, queue.map((track, index) => ({ track, index })));
+    expect(ids(back.upcoming)).toEqual(["b", "c", "d"]);
+    const hasC = session({ upcoming: [queue[2]] });
+    expect(restoreUpcoming(hasC, [{ track: queue[2], index: 0 }])).toBe(hasC);
   });
 });
 

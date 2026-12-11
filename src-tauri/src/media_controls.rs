@@ -65,7 +65,9 @@ pub struct LastNowPlaying(pub Mutex<Option<NowPlayingSnapshot>>);
 pub fn init(app: &AppHandle) {
     #[cfg(target_os = "macos")]
     macos::register_remote_commands(app);
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    crate::smtc::register(app);
+    #[cfg(not(any(target_os = "macos", windows)))]
     let _ = app;
 }
 
@@ -104,7 +106,10 @@ pub async fn set_now_playing(app: AppHandle, info: Option<NowPlayingInfo>) -> Re
             }
         }
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    app.run_on_main_thread(move || crate::smtc::publish(info))
+        .map_err(|e| e.to_string())?;
+    #[cfg(not(any(target_os = "macos", windows)))]
     let _ = (app, info);
     Ok(())
 }

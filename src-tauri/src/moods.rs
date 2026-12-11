@@ -424,6 +424,7 @@ pub(crate) async fn get_for_you_mix(
                     artists: t.artists,
                     duration: String::new(),
                     thumbnail_url: t.thumbnail_url,
+                    set_video_id: None,
                 })
                 .collect::<Vec<PlaylistTrack>>()
         })
@@ -450,6 +451,7 @@ mod tests {
             artists: Vec::new(),
             duration: "3:00".to_string(),
             thumbnail_url: String::new(),
+            set_video_id: None,
         }
     }
 

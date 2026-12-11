@@ -1,0 +1,114 @@
+/* ---- Command palette: go to any page, action or playlist by typing ---- */
+.command-palette-backdrop {
+  align-items: flex-start;
+  padding-top: 14vh;
+  z-index: 1001; /* above Now Playing (900), sheets (999) and the song menu (1000) */
+}
+
+.command-palette {
+  width: 100%;
+  max-width: 560px;
+  max-height: min(460px, 70vh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--glass-panel-sheen);
+  -webkit-backdrop-filter: var(--glass-panel-blur);
+  backdrop-filter: var(--glass-panel-blur);
+  border: 1px solid var(--glass-panel-rim);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--glass-panel-shadow);
+  animation: modal-card-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.command-palette:focus { outline: none; }
+
+.command-palette-field {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  color: var(--text-tertiary);
+  border-bottom: 0.5px solid rgba(255, 255, 255, 0.1);
+}
+
+.command-palette-field input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  outline: none;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--fs-lg);
+}
+
+.command-palette-field input::placeholder { color: var(--text-tertiary); }
+
+.command-palette-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.command-palette-group {
+  display: block;
+  padding: 8px 10px 4px;
+  font-family: var(--font-heading);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.command-palette-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--fs-md);
+  text-align: left;
+  cursor: pointer;
+}
+
+.command-palette-row.active {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
+}
+
+.command-palette-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-palette-keys { flex: none; display: flex; gap: 4px; }
+
+.command-palette-keys kbd {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: var(--radius-xs);
+  padding: 1px 6px;
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.command-palette-empty {
+  margin: 0;
+  padding: 18px 10px;
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--text-tertiary);
+}

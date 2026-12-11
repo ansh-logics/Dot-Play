@@ -76,6 +76,152 @@ pub(crate) async fn rate_song(state: State<'_, SessionState>, video_id: String, 
     post_signed_in(cookies, &format!("like/{endpoint}"), body).await.map(|_| ())
 }
 
+/// The `edit_playlist` actions for a rename, a new description and a new privacy; only
+/// the ones given. An empty description is allowed (it clears it); an empty name is not.
+fn edit_actions(
+    title: Option<&str>,
+    description: Option<&str>,
+    privacy: Option<&str>,
+) -> Result<Vec<serde_json::Value>, String> {
+    let mut actions = Vec::new();
+    if let Some(title) = title {
+        let title = title.trim();
+        if title.is_empty() {
+            return Err("Give the playlist a name".to_string());
+        }
+        actions.push(serde_json::json!({ "action": "ACTION_SET_PLAYLIST_NAME", "playlistName": title }));
+    }
+    if let Some(description) = description {
+        actions.push(serde_json::json!({
+            "action": "ACTION_SET_PLAYLIST_DESCRIPTION",
+            "playlistDescription": description.trim(),
+        }));
+    }
+    if let Some(privacy) = privacy {
+        if !matches!(privacy, "PRIVATE" | "UNLISTED" | "PUBLIC") {
+            return Err(format!("Unknown privacy: {privacy}"));
+        }
+        actions.push(serde_json::json!({ "action": "ACTION_SET_PLAYLIST_PRIVACY", "playlistPrivacy": privacy }));
+    }
+    if actions.is_empty() {
+        return Err("Nothing to change".to_string());
+    }
+    Ok(actions)
+}
+
+/// Renames one of the user's playlists, or changes its description or who can see it.
+/// Only the fields given are changed.
+#[tauri::command]
+pub(crate) async fn edit_playlist(
+    state: State<'_, SessionState>,
+    playlist_id: String,
+    title: Option<String>,
+    description: Option<String>,
+    privacy: Option<String>,
+) -> Result<(), String> {
+    let cookies = signed_in_cookies(&state).ok_or("Sign in to edit playlists")?;
+    let actions = edit_actions(title.as_deref(), description.as_deref(), privacy.as_deref())?;
+    let playlist_id = playlist_id.strip_prefix("VL").unwrap_or(&playlist_id).to_string();
+    let body = serde_json::json!({
+        "context": web_remix_context(),
+        "playlistId": playlist_id,
+        "actions": actions,
+    });
+    let json = post_signed_in(cookies, "browse/edit_playlist", body).await?;
+    match json.get("status").and_then(|v| v.as_str()) {
+        Some("STATUS_SUCCEEDED") | None => Ok(()),
+        Some(other) => Err(format!("YouTube Music couldn't change the playlist ({other})")),
+    }
+}
+
+/// The `edit_playlist` action that moves one row of a playlist to just before another
+/// row, or to the end when there is no row to put it before.
+fn move_action(set_video_id: &str, before: Option<&str>) -> Result<serde_json::Value, String> {
+    let is_id = |id: &str| !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+    if !is_id(set_video_id) || before.is_some_and(|id| !is_id(id)) {
+        return Err("This song can't be moved".to_string());
+    }
+    if before == Some(set_video_id) {
+        return Err("Nothing to move".to_string());
+    }
+    let mut action = serde_json::json!({ "action": "ACTION_MOVE_VIDEO_BEFORE", "setVideoId": set_video_id });
+    if let Some(before) = before {
+        action["movedSetVideoIdSuccessor"] = serde_json::Value::String(before.to_string());
+    }
+    Ok(action)
+}
+
+/// Moves a song within one of the user's playlists. `set_video_id` and `before` are rows'
+/// own ids (`setVideoId`); `before` is the row it should land above, absent for the end.
+#[tauri::command]
+pub(crate) async fn move_playlist_song(
+    state: State<'_, SessionState>,
+    playlist_id: String,
+    set_video_id: String,
+    before: Option<String>,
+) -> Result<(), String> {
+    let cookies = signed_in_cookies(&state).ok_or("Sign in to edit playlists")?;
+    let action = move_action(&set_video_id, before.as_deref())?;
+    let playlist_id = playlist_id.strip_prefix("VL").unwrap_or(&playlist_id).to_string();
+    let body = serde_json::json!({
+        "context": web_remix_context(),
+        "playlistId": playlist_id,
+        "actions": [action],
+    });
+    let json = post_signed_in(cookies, "browse/edit_playlist", body).await?;
+    match json.get("status").and_then(|v| v.as_str()) {
+        Some("STATUS_SUCCEEDED") | None => Ok(()),
+        Some(other) => Err(format!("YouTube Music couldn't move the song ({other})")),
+    }
+}
+
+/// Deletes one of the user's playlists for good.
+#[tauri::command]
+pub(crate) async fn delete_playlist(state: State<'_, SessionState>, playlist_id: String) -> Result<(), String> {
+    let cookies = signed_in_cookies(&state).ok_or("Sign in to delete playlists")?;
+    let playlist_id = playlist_id.strip_prefix("VL").unwrap_or(&playlist_id).to_string();
+    if playlist_id.is_empty() {
+        return Err("No playlist to delete".to_string());
+    }
+    let body = serde_json::json!({ "context": web_remix_context(), "playlistId": playlist_id });
+    post_signed_in(cookies, "playlist/delete", body).await.map(|_| ())
+}
+
+/// Saves an album or playlist to the user's library, or takes it out again. `playlist_id`
+/// is the page's `saveId` (an album's "OLAK…" id).
+#[tauri::command]
+pub(crate) async fn set_playlist_saved(
+    state: State<'_, SessionState>,
+    playlist_id: String,
+    saved: bool,
+) -> Result<(), String> {
+    let cookies = signed_in_cookies(&state).ok_or("Sign in to save to your library")?;
+    let playlist_id = playlist_id.strip_prefix("VL").unwrap_or(&playlist_id).to_string();
+    if playlist_id.is_empty() {
+        return Err("Nothing to save".to_string());
+    }
+    let endpoint = if saved { "like/like" } else { "like/removelike" };
+    let body = serde_json::json!({ "context": web_remix_context(), "target": { "playlistId": playlist_id } });
+    post_signed_in(cookies, endpoint, body).await.map(|_| ())
+}
+
+/// Subscribes the user to an artist's channel, or unsubscribes. `channel_id` is the
+/// artist page's `channelId`.
+#[tauri::command]
+pub(crate) async fn set_artist_subscribed(
+    state: State<'_, SessionState>,
+    channel_id: String,
+    subscribed: bool,
+) -> Result<(), String> {
+    let cookies = signed_in_cookies(&state).ok_or("Sign in to subscribe to artists")?;
+    if !channel_id.starts_with("UC") {
+        return Err("Not an artist channel".to_string());
+    }
+    let endpoint = if subscribed { "subscription/subscribe" } else { "subscription/unsubscribe" };
+    let body = serde_json::json!({ "context": web_remix_context(), "channelIds": [channel_id] });
+    post_signed_in(cookies, endpoint, body).await.map(|_| ())
+}
+
 /// One of the user's playlists, as the "Save to playlist" picker shows it.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -206,4 +352,51 @@ pub(crate) async fn create_playlist(
         .and_then(|v| v.as_str())
         .map(str::to_string)
         .ok_or_else(|| "YouTube Music didn't create the playlist".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_given_fields_become_edit_actions() {
+        let actions = edit_actions(Some("  Road trip "), None, Some("UNLISTED")).unwrap();
+        assert_eq!(actions.len(), 2);
+        assert_eq!(actions[0]["action"], "ACTION_SET_PLAYLIST_NAME");
+        assert_eq!(actions[0]["playlistName"], "Road trip");
+        assert_eq!(actions[1]["action"], "ACTION_SET_PLAYLIST_PRIVACY");
+        assert_eq!(actions[1]["playlistPrivacy"], "UNLISTED");
+    }
+
+    #[test]
+    fn a_description_can_be_cleared_but_a_name_cannot() {
+        let actions = edit_actions(None, Some(" "), None).unwrap();
+        assert_eq!(actions[0]["action"], "ACTION_SET_PLAYLIST_DESCRIPTION");
+        assert_eq!(actions[0]["playlistDescription"], "");
+        assert!(edit_actions(Some("  "), None, None).is_err());
+    }
+
+    #[test]
+    fn a_move_names_the_row_and_the_row_it_lands_above() {
+        let action = move_action("AAA111", Some("BBB222")).unwrap();
+        assert_eq!(action["action"], "ACTION_MOVE_VIDEO_BEFORE");
+        assert_eq!(action["setVideoId"], "AAA111");
+        assert_eq!(action["movedSetVideoIdSuccessor"], "BBB222");
+        // To the end: no successor at all.
+        assert!(move_action("AAA111", None).unwrap().get("movedSetVideoIdSuccessor").is_none());
+    }
+
+    #[test]
+    fn a_move_without_proper_ids_is_refused() {
+        assert!(move_action("", None).is_err());
+        assert!(move_action("AAA111", Some("")).is_err());
+        assert!(move_action("AAA 111", None).is_err());
+        assert!(move_action("AAA111", Some("AAA111")).is_err());
+    }
+
+    #[test]
+    fn nothing_to_change_and_unknown_privacy_are_refused() {
+        assert!(edit_actions(None, None, None).is_err());
+        assert!(edit_actions(None, None, Some("SECRET")).is_err());
+    }
 }

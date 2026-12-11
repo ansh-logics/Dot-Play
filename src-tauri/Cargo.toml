@@ -1,6 +1,6 @@
 [package]
 name = "dot-music"
-version = "1.7.2"
+version = "1.8.0"
 description = "A Tauri App"
 authors = ["you"]
 license = ""
@@ -49,4 +49,13 @@ objc2-media-player = { version = "0.3", default-features = false, features = ["s
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes"] }
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-autostart = "2"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-notification = "2"
 tauri-plugin-updater = "2"
+tauri-plugin-window-state = "2"
+
+[target."cfg(windows)".dependencies]
+souvlaki = "0.9"
+# Lyrics requests use rustls on Windows: the system TLS was not reaching the lyrics services there.
+reqwest = { version = "0.12", features = ["rustls-tls"] }

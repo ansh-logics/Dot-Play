@@ -210,11 +210,12 @@ fn build_window(app: &AppHandle, monitor: &Monitor, info: &ScreenInfo) -> tauri:
         serde_json::to_string(info).unwrap_or_else(|_| "null".into())
     );
 
-    let window = WebviewWindowBuilder::new(
+    let builder = WebviewWindowBuilder::new(
         app,
         format!("{LABEL_PREFIX}{}", info.index),
         WebviewUrl::App("immersive.html".into()),
-    )
+    );
+    let window = crate::same_webview_flags(builder)
     .title("dot(.)music")
     .position(position.x, position.y)
     .inner_size(size.width, size.height)

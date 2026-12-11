@@ -1,3 +1,4 @@
+import { keyHint, useKeyOverrides } from "../../lib/keyBindings";
 import { activateOnKey } from "../../lib/a11y";
 import {
   ListMusic,
@@ -82,6 +83,7 @@ export function SidebarPlayer({
   onContextMenu,
   children,
 }: SidebarPlayerProps) {
+  const keyOverrides = useKeyOverrides();
   // The artwork, also used blurred behind the glass.
   const { currentUrl: artUrl } = useArtwork({
     sourceUrl: track.thumbnailUrl ?? "",
@@ -152,7 +154,7 @@ export function SidebarPlayer({
               e.stopPropagation();
               onOpenNowPlaying();
             }}
-            title="Open Now Playing (F)"
+            title={`Open Now Playing${keyHint("nowPlaying", keyOverrides)}`}
             aria-label="Open Now Playing"
           >
             <Maximize2 size={12} />
@@ -165,7 +167,7 @@ export function SidebarPlayer({
                 e.stopPropagation();
                 openImmersive();
               }}
-              title="Immersive mode (I)"
+              title={`Immersive mode${keyHint("immersive", keyOverrides)}`}
               aria-label="Immersive mode"
             >
               <MonitorPlay size={12} />

@@ -22,3 +22,37 @@ export type PlaylistPrivacy = NonNullable<PlaylistOption["privacy"]>
 /** Creates a playlist (optionally with songs in it) and returns its ID. */
 export const createPlaylist = (title: string, privacy: PlaylistPrivacy, videoIds: string[] = []) =>
   invoke<string>("create_playlist", { title, privacy, videoIds })
+
+/** Saves an album or playlist to the library, or takes it out. `saveId` is the page's own. */
+export const setPlaylistSaved = (saveId: string, saved: boolean) =>
+  invoke<void>("set_playlist_saved", { playlistId: saveId, saved })
+
+/** Subscribes to an artist's channel, or unsubscribes. */
+export const setArtistSubscribed = (channelId: string, subscribed: boolean) =>
+  invoke<void>("set_artist_subscribed", { channelId, subscribed })
+
+/** What an edit changes; a field left out stays as it is. */
+export interface PlaylistChanges {
+  title?: string
+  description?: string
+  privacy?: PlaylistPrivacy
+}
+
+/** Renames one of the user's playlists, or changes its description or who can see it. */
+export const editPlaylist = (playlistId: string, changes: PlaylistChanges) =>
+  invoke<void>("edit_playlist", {
+    playlistId,
+    title: changes.title ?? null,
+    description: changes.description ?? null,
+    privacy: changes.privacy ?? null,
+  })
+
+/** Deletes one of the user's playlists for good. */
+export const deletePlaylist = (playlistId: string) => invoke<void>("delete_playlist", { playlistId })
+
+/**
+ * Moves a song within one of the user's playlists: the row `setVideoId` lands above the
+ * row `before`, or at the end when `before` is left out.
+ */
+export const movePlaylistSong = (playlistId: string, setVideoId: string, before?: string) =>
+  invoke<void>("move_playlist_song", { playlistId, setVideoId, before: before ?? null })

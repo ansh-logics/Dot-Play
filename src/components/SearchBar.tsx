@@ -3,6 +3,8 @@ import { Clock, Search, X } from "lucide-react";
 
 /** The most recent searches the dropdown lists. */
 const MAX_RECENTS = 8;
+/** How many of YouTube Music's suggestions follow them while typing. */
+const MAX_SUGGESTIONS = 6;
 
 interface SearchBarProps {
   ref: React.Ref<HTMLInputElement>;
@@ -17,6 +19,10 @@ interface SearchBarProps {
   onSelectRecent: (query: string) => void;
   onDeleteRecent: (query: string) => void;
   onClearRecent: () => void;
+  /** YouTube Music's suggestions for what is typed so far. */
+  suggestions: string[];
+  /** Text was pasted into the field. Return true when it was handled (a link that was opened). */
+  onPasteText: (text: string) => boolean;
 }
 
 /** The search field, with recent searches in a dropdown joined to it. */
@@ -31,6 +37,8 @@ export const SearchBar = memo(function SearchBar({
   onSelectRecent,
   onDeleteRecent,
   onClearRecent,
+  suggestions,
+  onPasteText,
 }: SearchBarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -42,8 +50,17 @@ export const SearchBar = memo(function SearchBar({
       ? recentSearches.filter((s) => s.toLowerCase().includes(typed) && s.toLowerCase() !== typed)
       : recentSearches
   ).slice(0, MAX_RECENTS);
-  const showPanel = isOpen && matches.length > 0;
-  const activeIndex = showPanel && active < matches.length ? active : -1;
+  // Suggestions only while typing, after the recent searches and never repeating one.
+  const recentKeys = new Set(matches.map((s) => s.toLowerCase()));
+  const suggested = typed
+    ? suggestions
+        .filter((s) => s.toLowerCase() !== typed && !recentKeys.has(s.toLowerCase()))
+        .slice(0, MAX_SUGGESTIONS)
+    : [];
+  // One list for the arrow keys: recent searches first, then suggestions.
+  const rows = [...matches, ...suggested];
+  const showPanel = isOpen && rows.length > 0;
+  const activeIndex = showPanel && active < rows.length ? active : -1;
 
   const pick = (recent: string) => {
     onSelectRecent(recent);
@@ -84,24 +101,31 @@ export const SearchBar = memo(function SearchBar({
           }}
           onMouseDown={() => setIsOpen(true)}
           onKeyDown={(e) => {
-            if (e.key === "ArrowDown" && matches.length > 0) {
+            if (e.key === "ArrowDown" && rows.length > 0) {
               e.preventDefault();
               setIsOpen(true);
-              setActive(activeIndex + 1 >= matches.length ? 0 : activeIndex + 1);
+              setActive(activeIndex + 1 >= rows.length ? 0 : activeIndex + 1);
             } else if (e.key === "ArrowUp" && showPanel) {
               e.preventDefault();
-              setActive(activeIndex <= 0 ? matches.length - 1 : activeIndex - 1);
+              setActive(activeIndex <= 0 ? rows.length - 1 : activeIndex - 1);
             } else if (e.key === "Enter") {
               if (activeIndex >= 0) {
                 e.preventDefault();
-                pick(matches[activeIndex]);
+                pick(rows[activeIndex]);
               } else {
                 onSubmit(query);
                 setIsOpen(false);
               }
             }
           }}
-          placeholder="Search songs, albums, artists"
+          onPaste={(e) => {
+            // A pasted link opens what it points at; the field keeps what was typed.
+            if (onPasteText(e.clipboardData.getData("text"))) {
+              e.preventDefault();
+              setIsOpen(false);
+            }
+          }}
+          placeholder="Search songs, albums, artists or paste a link"
           autoComplete="off"
           spellCheck="false"
         />
@@ -117,13 +141,15 @@ export const SearchBar = memo(function SearchBar({
             // Clicks here must not take focus from the field: losing it closes the panel.
             onMouseDown={(e) => e.preventDefault()}
           >
-            <div className="top-search-panel-head">
-              <span>Recent searches</span>
-              <button type="button" className="top-search-clear-all" tabIndex={-1} onClick={onClearRecent}>
-                Clear all
-              </button>
-            </div>
-            <ul id="top-search-recents" className="top-search-list" role="listbox" aria-label="Recent searches">
+            {matches.length > 0 && (
+              <div className="top-search-panel-head">
+                <span>Recent searches</span>
+                <button type="button" className="top-search-clear-all" tabIndex={-1} onClick={onClearRecent}>
+                  Clear all
+                </button>
+              </div>
+            )}
+            <ul id="top-search-recents" className="top-search-list" role="listbox" aria-label="Recent searches and suggestions">
               {matches.map((recent, i) => (
                 <li
                   key={recent}
@@ -151,6 +177,23 @@ export const SearchBar = memo(function SearchBar({
                   </button>
                 </li>
               ))}
+              {suggested.map((suggestion, n) => {
+                const i = matches.length + n;
+                return (
+                  <li
+                    key={`suggestion-${suggestion}`}
+                    id={`top-search-recent-${i}`}
+                    role="option"
+                    aria-selected={i === activeIndex}
+                    className={"top-search-row" + (i === activeIndex ? " is-active" : "")}
+                    onMouseEnter={() => setActive(i)}
+                    onClick={() => pick(suggestion)}
+                  >
+                    <Search size={14} className="top-search-row-icon" />
+                    <span className="top-search-row-text">{suggestion}</span>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         )}

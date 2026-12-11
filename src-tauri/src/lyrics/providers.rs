@@ -8,14 +8,21 @@ use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
 use tokio::sync::watch;
 
+/// How long one lyrics request may take: 3.2 s, or 12 s on Windows, where the services
+/// answer slowly.
+const REQUEST_TIMEOUT: Duration = Duration::from_millis(if cfg!(windows) { 12_000 } else { 3200 });
+
 /// Shared client for every lyrics provider request, so connections and TLS sessions are
-/// reused. Each request gives up after 3.2 s.
+/// reused.
 static LYRICS_CLIENT: LazyLock<Result<reqwest::Client, String>> = LazyLock::new(|| {
-    reqwest::Client::builder()
+    let builder = reqwest::Client::builder()
         .user_agent(concat!("DotMusic/", env!("CARGO_PKG_VERSION"), " (https://github.com/dot-music)"))
-        .timeout(Duration::from_millis(3200))
-        .build()
-        .map_err(|e| e.to_string())
+        .timeout(REQUEST_TIMEOUT);
+    // On Windows only YouTube Music answered through the system TLS; rustls behaves the same
+    // on every system.
+    #[cfg(windows)]
+    let builder = builder.use_rustls_tls();
+    builder.build().map_err(|e| e.to_string())
 });
 
 /// Supported lyrics providers in default ranking order. Word-synced sources come
@@ -33,6 +40,16 @@ pub(crate) const PROVIDERS: [&str; 8] = [
 
 /// The whole lookup ends after this; whatever the best answer is by then is used.
 const LOOKUP_DEADLINE: Duration = Duration::from_secs(6);
+
+/// On Windows, where the services answer slowly: the listener asked for this themselves
+/// (opened the sources list, or chose one source), so a slow provider gets longer before it
+/// counts as having nothing. Everywhere else it is the same as [`LOOKUP_DEADLINE`].
+const PICKED_DEADLINE: Duration = if cfg!(windows) { Duration::from_secs(15) } else { LOOKUP_DEADLINE };
+
+/// One provider in the order means the listener chose that source.
+fn lookup_deadline(order: &[String]) -> Duration {
+    if order.len() == 1 { PICKED_DEADLINE } else { LOOKUP_DEADLINE }
+}
 
 static LAST_LYRICS_PLUS_MIRROR: Mutex<Option<String>> = Mutex::new(None);
 
@@ -198,7 +215,7 @@ pub(super) async fn fetch_lyrics_from_providers(
 ) -> Result<Option<LyricsPayload>, String> {
     let (query, mut tasks) = start_provider_tasks(video_id, &title, &artist, album, duration, order)?;
 
-    let deadline = tokio::time::Instant::now() + LOOKUP_DEADLINE;
+    let deadline = tokio::time::Instant::now() + lookup_deadline(order);
     let mut found = None;
     for task in tasks.iter_mut() {
         if found.is_some() {
@@ -236,7 +253,7 @@ pub(super) async fn fetch_lyrics_candidates(
 ) -> Result<Vec<LyricsPayload>, String> {
     let (query, mut tasks) = start_provider_tasks(video_id, &title, &artist, album, duration, order)?;
 
-    let deadline = tokio::time::Instant::now() + LOOKUP_DEADLINE;
+    let deadline = tokio::time::Instant::now() + PICKED_DEADLINE;
     let mut candidates = Vec::new();
     for task in tasks.iter_mut() {
         // A task that finished is still read after the deadline; one still running is skipped.
@@ -750,6 +767,19 @@ mod unison_tests {
     fn nothing_found_gives_none() {
         assert!(unison_payload(&json!({ "success": false, "data": null })).is_none());
         assert!(unison_payload(&json!({ "data": { "lyrics": "   " } })).is_none());
+    }
+}
+
+#[cfg(test)]
+mod deadline_tests {
+    use super::*;
+
+    #[test]
+    fn a_chosen_source_gets_longer_than_the_automatic_lookup() {
+        assert_eq!(lookup_deadline(&["LRCLIB".to_string()]), PICKED_DEADLINE);
+        assert_eq!(lookup_deadline(&[]), LOOKUP_DEADLINE);
+        assert_eq!(lookup_deadline(&["LRCLIB".to_string(), "Unison".to_string()]), LOOKUP_DEADLINE);
+        assert_eq!(PICKED_DEADLINE > LOOKUP_DEADLINE, cfg!(windows));
     }
 }
 

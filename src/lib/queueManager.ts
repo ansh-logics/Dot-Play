@@ -232,6 +232,29 @@ export function clearUpcoming(session: QueueSession): QueueSession {
   }
 }
 
+/** A song taken out of Upcoming, and where it was. */
+export interface RemovedUpcoming {
+  track: SearchResult
+  index: number
+}
+
+/**
+ * Undo for a removal: puts each song back where it was (given in ascending order of
+ * position). A song that has since come back or started playing is left out, so undoing
+ * late never makes a duplicate.
+ */
+export function restoreUpcoming(session: QueueSession, removed: RemovedUpcoming[]): QueueSession {
+  const upcoming = [...session.upcoming]
+  const present = new Set(upcoming.map((t) => t.videoId))
+  if (session.currentTrack) present.add(session.currentTrack.videoId)
+  for (const { track, index } of removed) {
+    if (present.has(track.videoId)) continue
+    present.add(track.videoId)
+    upcoming.splice(Math.min(Math.max(index, 0), upcoming.length), 0, track)
+  }
+  return upcoming.length === session.upcoming.length ? session : { ...session, upcoming }
+}
+
 /**
  * Plays a track immediately:
  * - Moves current track to History (capped at 50 FIFO).

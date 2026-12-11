@@ -1,6 +1,6 @@
 import { activateOnKey } from "../lib/a11y";
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowLeft, ChevronLeft, CornerDownRight, ListEnd, Play, Shuffle } from "lucide-react";
+import { ArrowLeft, ChevronLeft, CornerDownRight, ListEnd, Play, Radio, Shuffle } from "lucide-react";
 import { ArtworkImage } from "../components/ArtworkImage";
 import { ArtistLinks } from "../components/ArtistLinks";
 import { SectionHeader } from "../components/SectionHeader";
@@ -21,6 +21,10 @@ interface ArtistViewProps extends BrowseProps {
   onSelectTrack: (track: SearchResult, contextList?: SearchResult[]) => void;
   onPlayNext: (track: SearchResult) => void;
   onAddToQueue: (track: SearchResult) => void;
+  /** Subscribes to the artist or unsubscribes. Used only when the page has a channel to subscribe to. */
+  onToggleSubscribed: () => void;
+  /** Plays the artist's radio. Used only when the page has one. */
+  onStartRadio: () => void;
 }
 
 type ArtistPageProps = Omit<ArtistViewProps, "artist" | "isLoading" | "error"> & {
@@ -72,6 +76,8 @@ function ArtistPageView({
   onSelectTrack,
   onPlayNext,
   onAddToQueue,
+  onToggleSubscribed,
+  onStartRadio,
   onCardClick,
   onContextMenu,
 }: ArtistPageProps) {
@@ -226,6 +232,27 @@ function ArtistPageView({
               >
                 <Shuffle size={17} />
               </button>
+              {artist.radio && (
+                <button
+                  type="button"
+                  className="album-glass-btn"
+                  onClick={onStartRadio}
+                  aria-label="Start radio"
+                  title="Start radio"
+                >
+                  <Radio size={17} />
+                </button>
+              )}
+              {artist.channelId && (
+                <button
+                  type="button"
+                  className={`artist-subscribe-btn ${artist.subscribed ? "is-on" : ""}`}
+                  onClick={onToggleSubscribed}
+                  aria-pressed={Boolean(artist.subscribed)}
+                >
+                  {artist.subscribed ? "Subscribed" : "Subscribe"}
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -330,6 +357,22 @@ function ArtistPageView({
           />
         </section>
       )}
+
+      {(artist.sections ?? []).map((section) => (
+        <section className="content-section" key={section.title}>
+          <SectionHeader title={section.title} />
+          <CardGrid
+            items={section.items}
+            className="artist-shelf"
+            keyPrefix={`artist-${section.title}-`}
+            fallbackKind="song"
+            currentVideoId={currentVideoId}
+            currentPlaylistId={currentPlaylistId}
+            onCardClick={onCardClick}
+            onContextMenu={onContextMenu}
+          />
+        </section>
+      ))}
     </div>
   );
 }

@@ -39,6 +39,10 @@
 
   /* Dimensions */
   --sidebar-width: 260px;
+  --panel-gap: 2px;   /* between the sidebar panel, the page panel and the window edge */
+  /* The two panels' corner: the cards inside (16px) plus the 12px they sit in from the edge,
+     so the panel's curve runs parallel to the card's. */
+  --panel-radius: 28px;
   --topbar-height: 60px;
   --dock-height: 0px;
 

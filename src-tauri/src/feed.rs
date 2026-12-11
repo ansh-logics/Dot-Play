@@ -282,3 +282,102 @@ pub(crate) async fn get_library_playlists(state: State<'_, SessionState>) -> Res
         continuation_token: None,
     })
 }
+
+/// The library page behind a tab of the Library view.
+fn library_browse_id(tab: &str) -> Option<&'static str> {
+    match tab {
+        "albums" => Some("FEmusic_liked_albums"),
+        "artists" => Some("FEmusic_library_corpus_artists"),
+        "songs" => Some("FEmusic_liked_videos"),
+        _ => None,
+    }
+}
+
+/// Every card and row of a library page, in its order, whichever way the page lays
+/// them out (a grid of cards for albums, a list of rows for artists and songs).
+fn library_items(json: &serde_json::Value) -> Vec<crate::models::SearchResult> {
+    fn walk(value: &serde_json::Value, out: &mut Vec<crate::models::SearchResult>) {
+        match value {
+            serde_json::Value::Object(map) => {
+                if map.contains_key("musicTwoRowItemRenderer") || map.contains_key("musicResponsiveListItemRenderer") {
+                    out.extend(parse_feed_item(value));
+                } else {
+                    map.values().for_each(|v| walk(v, out));
+                }
+            }
+            serde_json::Value::Array(items) => items.iter().for_each(|v| walk(v, out)),
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    // Only the page body: the header and menus hold no library items.
+    if let Some(contents) = json.get("contents") {
+        walk(contents, &mut out);
+    }
+    out
+}
+
+/// One tab of the signed-in user's library: "albums", "artists" (subscriptions) or "songs".
+#[tauri::command]
+pub(crate) async fn get_library_tab(
+    state: State<'_, SessionState>,
+    tab: String,
+) -> Result<Vec<crate::models::SearchResult>, String> {
+    let browse_id = library_browse_id(&tab).ok_or_else(|| format!("Unknown library tab: {tab}"))?;
+    let maybe_cookies = state.cookies.lock().unwrap().clone();
+    if maybe_cookies.is_none() {
+        return Err("Sign in to see your library".to_string());
+    }
+    let body = serde_json::json!({ "context": web_remix_context(), "browseId": browse_id });
+    let request = with_ytm_headers(HTTP_CLIENT.post("https://music.youtube.com/youtubei/v1/browse"));
+    let json: serde_json::Value = attach_youtube_auth(request, &maybe_cookies)
+        .json(&body)
+        .send()
+        .await
+        .and_then(|res| res.error_for_status())
+        .map_err(|e| format!("Library request failed: {e}"))?
+        .json()
+        .await
+        .map_err(|e| format!("Failed to read the library: {e}"))?;
+    Ok(library_items(&json))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn only_known_tabs_have_a_page() {
+        assert_eq!(library_browse_id("albums"), Some("FEmusic_liked_albums"));
+        assert_eq!(library_browse_id("artists"), Some("FEmusic_library_corpus_artists"));
+        assert_eq!(library_browse_id("songs"), Some("FEmusic_liked_videos"));
+        assert_eq!(library_browse_id("playlists"), None);
+    }
+
+    #[test]
+    fn library_items_come_from_grids_and_lists_alike() {
+        let card = json!({ "musicTwoRowItemRenderer": {
+            "title": { "runs": [{ "text": "Discovery" }] },
+            "subtitle": { "runs": [{ "text": "Album" }] },
+            "navigationEndpoint": { "browseEndpoint": { "browseId": "MPREb_album" } },
+        } });
+        let row = json!({ "musicResponsiveListItemRenderer": {
+            "playlistItemData": { "videoId": "vid1" },
+            "flexColumns": [
+                { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": "One More Time" }] } } },
+                { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": "Daft Punk" }] } } },
+            ],
+        } });
+        let page = json!({
+            "header": { "musicTwoRowItemRenderer": { "title": { "runs": [{ "text": "Not an item" }] } } },
+            "contents": { "singleColumnBrowseResultsRenderer": { "tabs": [{ "tabRenderer": { "content": { "sectionListRenderer": { "contents": [
+                { "gridRenderer": { "items": [card] } },
+                { "musicShelfRenderer": { "contents": [row] } },
+            ] } } } }] } },
+        });
+        let titles: Vec<String> = library_items(&page).into_iter().map(|i| i.title).collect();
+        assert_eq!(titles, ["Discovery", "One More Time"]);
+        assert!(library_items(&json!({})).is_empty());
+    }
+}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type WheelEvent } from "react";
 import { useDialogFocus } from "../../lib/a11y";
+import { actionForEvent, keyHint, useKeyOverrides } from "../../lib/keyBindings";
 import { flushSync } from "react-dom";
 import {
   AnimatePresence,
@@ -100,6 +101,7 @@ export function NowPlaying(props: NowPlayingProps) {
 }
 
 function NowPlayingScreen(props: NowPlayingProps) {
+  const keyOverrides = useKeyOverrides();
   const { session, onClose } = props;
   const track = session.currentTrack!;
   const reduceMotion = useReducedMotion() ?? false;
@@ -348,15 +350,15 @@ function NowPlayingScreen(props: NowPlayingProps) {
         else onClose();
         return;
       }
-      if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
-      const key = e.key.toLowerCase();
-      if (key === "q") {
+      if (isTyping(e.target)) return;
+      const action = actionForEvent(e, "nowPlaying");
+      if (action === "npQueue") {
         e.preventDefault();
         setSheet(!sheetOpen);
-      } else if (key === "l") {
+      } else if (action === "npLyrics") {
         e.preventDefault();
         setLyricsOn((v) => !v);
-      } else if (key === "t") {
+      } else if (action === "npStyle") {
         e.preventDefault();
         setWheelOpen((v) => !v);
       }
@@ -433,7 +435,7 @@ function NowPlayingScreen(props: NowPlayingProps) {
           onClick={() => setWheelOpen((v) => !v)}
           aria-pressed={wheelOpen}
           aria-label="Player style"
-          title="Player style (T)"
+          title={`Player style${keyHint("npStyle", keyOverrides)}`}
         >
           <Disc3 size={20} />
         </button>
@@ -444,7 +446,7 @@ function NowPlayingScreen(props: NowPlayingProps) {
           disabled={!hasLyrics}
           aria-pressed={showLyrics}
           aria-label="Lyrics"
-          title={hasLyrics ? (showLyrics ? "Hide lyrics (L)" : "Show lyrics (L)") : "No lyrics for this track"}
+          title={hasLyrics ? `${showLyrics ? "Hide lyrics" : "Show lyrics"}${keyHint("npLyrics", keyOverrides)}` : "No lyrics for this track"}
         >
           <MessageSquareQuote size={20} />
         </button>
@@ -478,7 +480,7 @@ function NowPlayingScreen(props: NowPlayingProps) {
             className="np-icon-btn"
             onClick={openImmersive}
             aria-label="Immersive mode"
-            title="Immersive mode: clock and song on every display (I)"
+            title={`Immersive mode: clock and song on every display${keyHint("immersive", keyOverrides)}`}
           >
             <MonitorPlay size={19} />
           </button>

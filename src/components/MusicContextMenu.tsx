@@ -1,9 +1,30 @@
 import React, { useEffect, useRef, useState, useLayoutEffect, useContext } from "react";
-import { Play, CornerDownRight, ListEnd, ListPlus, Trash2, FolderOpen, Heart, UserRound } from "lucide-react";
+import {
+  Play,
+  CornerDownRight,
+  ListEnd,
+  ListPlus,
+  Trash2,
+  FolderOpen,
+  Heart,
+  UserRound,
+  Disc3,
+  Radio,
+  Link2,
+  ThumbsDown,
+  ListX,
+  Ban,
+  Info,
+  Pin,
+  PinOff,
+} from "lucide-react";
 import type { SearchResult } from "../lib/search";
 import { ArtworkImage } from "./ArtworkImage";
 import { LiquidGlassSurface } from "./ui/LiquidGlassSurface";
 import { useLikeStatus } from "../lib/likes";
+import { shareUrl } from "../lib/shareLink";
+import { isPinned, pinPlaylist, unpinPlaylist, usePinnedPlaylists } from "../lib/pinnedPlaylists";
+import { artistToBlock, isArtistBlocked, useBlockedArtists, type BlockedArtist } from "../lib/blockedArtists";
 import { ArtistNavigationContext } from "./ArtistLinks";
 
 export type MusicContextTarget = {
@@ -27,6 +48,20 @@ export interface MusicContextMenuProps {
   canLike: boolean;
   onToggleLike: (track: SearchResult) => void;
   onSaveToPlaylist: (track: SearchResult) => void;
+  onToggleDislike: (track: SearchResult) => void;
+  /** Plays the song and lines up songs like it. */
+  onStartRadio: (track: SearchResult) => void;
+  /** Opens the album the song is on. */
+  onGoToAlbum: (track: SearchResult) => void;
+  /** Copies the item's YouTube Music link. Offered only for items that have one. */
+  onCopyLink: (track: SearchResult) => void;
+  /** Opens the sheet with the song's details and credits. */
+  onShowInfo: (track: SearchResult) => void;
+  /** Stops (or allows again) this artist in radio, autoplay and Home. */
+  onToggleArtistBlock: (artist: BlockedArtist, block: boolean) => void;
+  /** The open playlist is the listener's to edit, so its rows offer Remove from Playlist. */
+  canRemoveFromPlaylist: boolean;
+  onRemoveFromPlaylist: (track: SearchResult) => void;
 }
 
 export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
@@ -40,6 +75,14 @@ export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
   canLike,
   onToggleLike,
   onSaveToPlaylist,
+  onToggleDislike,
+  onStartRadio,
+  onGoToAlbum,
+  onCopyLink,
+  onShowInfo,
+  onToggleArtistBlock,
+  canRemoveFromPlaylist,
+  onRemoveFromPlaylist,
 }) => {
   const menuRef = useRef<HTMLDivElement>(null);
   const openArtist = useContext(ArtistNavigationContext);
@@ -96,7 +139,11 @@ export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
   }, [target, onClose]);
 
   const likeVideoId = target?.track.itemType === "playlist" ? undefined : target?.track.videoId;
-  const liked = useLikeStatus(likeVideoId, canLike) === "LIKE";
+  const likeStatus = useLikeStatus(likeVideoId, canLike);
+  const liked = likeStatus === "LIKE";
+  const disliked = likeStatus === "DISLIKE";
+  const blockedArtists = useBlockedArtists();
+  const pinnedPlaylists = usePinnedPlaylists();
 
   if (!target) return null;
 
@@ -104,6 +151,12 @@ export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
   const isPlaylistType = Boolean(track.playlistId && (track.itemType === "playlist" || track.itemType === "album"));
   const openLabel = track.itemType === "album" ? "Open Album" : "Open Playlist";
   const hasPlayableTrack = Boolean(track.videoId);
+  // A song has an album to go to; an album, playlist or artist card is already a page.
+  const isSong = hasPlayableTrack && !isPlaylistType && track.itemType !== "artist";
+  const canCopyLink = shareUrl(track) !== null;
+  const pinned = isPlaylistType && isPinned(track.playlistId, pinnedPlaylists);
+  const blockable = isSong ? artistToBlock(track) : null;
+  const artistIsBlocked = blockable !== null && isArtistBlocked(blockable, blockedArtists);
   const artistRefs = (track.artists ?? []).filter(
     (a, i, arr) => Boolean(a.browseId) && arr.findIndex((x) => x.browseId === a.browseId) === i,
   );
@@ -198,6 +251,22 @@ export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
             </button>
           ))}
 
+        {/* Go to Album */}
+        {isSong && (
+          <button
+            type="button"
+            className="music-context-item"
+            role="menuitem"
+            onClick={() => {
+              onClose();
+              onGoToAlbum(track);
+            }}
+          >
+            <Disc3 size={14} className="music-context-icon" />
+            <span>Go to Album</span>
+          </button>
+        )}
+
         {/* Play Now */}
         {hasPlayableTrack && (
           <button
@@ -248,6 +317,22 @@ export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
           </button>
         )}
 
+        {/* Start Radio */}
+        {isSong && (
+          <button
+            type="button"
+            className="music-context-item"
+            role="menuitem"
+            onClick={() => {
+              onClose();
+              onStartRadio(track);
+            }}
+          >
+            <Radio size={14} className="music-context-icon" />
+            <span>Start Radio</span>
+          </button>
+        )}
+
         {hasPlayableTrack && canLike && likeVideoId && (
           <>
             <div className="music-context-divider" />
@@ -269,11 +354,116 @@ export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
               role="menuitem"
               onClick={() => {
                 onClose();
+                onToggleDislike(track);
+              }}
+            >
+              <ThumbsDown size={14} fill={disliked ? "currentColor" : "none"} className="music-context-icon" />
+              <span>{disliked ? "Remove Dislike" : "Dislike"}</span>
+            </button>
+            <button
+              type="button"
+              className="music-context-item"
+              role="menuitem"
+              onClick={() => {
+                onClose();
                 onSaveToPlaylist(track);
               }}
             >
               <ListPlus size={14} className="music-context-icon" />
               <span>Save to Playlist…</span>
+            </button>
+          </>
+        )}
+
+        {/* Pin to Sidebar (playlists and albums) */}
+        {isPlaylistType && track.playlistId && (
+          <button
+            type="button"
+            className="music-context-item"
+            role="menuitem"
+            onClick={() => {
+              onClose();
+              if (pinned) unpinPlaylist(track.playlistId!);
+              else pinPlaylist(track);
+            }}
+          >
+            {pinned ? <PinOff size={14} className="music-context-icon" /> : <Pin size={14} className="music-context-icon" />}
+            <span>{pinned ? "Unpin from Sidebar" : "Pin to Sidebar"}</span>
+          </button>
+        )}
+
+        {/* Don't play this artist: keeps them out of radio, autoplay and Home */}
+        {blockable && (
+          <>
+            <div className="music-context-divider" />
+            <button
+              type="button"
+              className="music-context-item"
+              role="menuitem"
+              title={artistIsBlocked ? `Allow ${blockable.name} again` : `Don't Play ${blockable.name}`}
+              onClick={() => {
+                onClose();
+                onToggleArtistBlock(blockable, !artistIsBlocked);
+              }}
+            >
+              <Ban size={14} className="music-context-icon" />
+              <span className="music-context-label">
+                {artistIsBlocked ? `Allow ${blockable.name} Again` : `Don't Play ${blockable.name}`}
+              </span>
+            </button>
+          </>
+        )}
+
+        {/* Song Info and Copy Link */}
+        {(isSong || canCopyLink) && (
+          <>
+            <div className="music-context-divider" />
+            {isSong && (
+              <button
+                type="button"
+                className="music-context-item"
+                role="menuitem"
+                onClick={() => {
+                  onClose();
+                  onShowInfo(track);
+                }}
+              >
+                <Info size={14} className="music-context-icon" />
+                <span>Song Info</span>
+              </button>
+            )}
+            {canCopyLink && (
+              <button
+                type="button"
+                className="music-context-item"
+                role="menuitem"
+                onClick={() => {
+                  onClose();
+                  onCopyLink(track);
+                }}
+              >
+                <Link2 size={14} className="music-context-icon" />
+                <span>Copy Link</span>
+              </button>
+            )}
+          </>
+        )}
+
+        {/* Remove from Playlist (only on rows of a playlist the listener can edit) */}
+        {source === "playlist" && canRemoveFromPlaylist && hasPlayableTrack && (
+          <>
+            <div className="music-context-divider" />
+            <button
+              type="button"
+              className="music-context-item action-remove"
+              role="menuitem"
+              onClick={() => {
+                onClose();
+                onRemoveFromPlaylist(track);
+              }}
+            >
+              <ListX size={14} className="music-context-icon" />
+              <span>Remove from Playlist</span>
             </button>
           </>
         )}

@@ -46,6 +46,9 @@ export function useAccountData({ showToast, isSearchActive, onSignedOut }: Accou
   const [authSyncError, setAuthSyncError] = useState<string | null>(null);
   const [homeSections, setHomeSections] = useState<HomeSection[]>([]);
   const [continuationToken, setContinuationToken] = useState<string | null>(null);
+  /** The last attempt to load Home came back with nothing (offline, or YouTube Music didn't answer). */
+  const [homeUnavailable, setHomeUnavailable] = useState(false);
+  const [isRetryingHome, setIsRetryingHome] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   // Saved on the Mac, so the merged history shows instantly at launch and offline.
   const [storedHistory, setStoredHistory] = useState<StoredHistory>(loadStoredHistory);
@@ -83,10 +86,33 @@ export function useAccountData({ showToast, isSearchActive, onSignedOut }: Accou
   );
 
   const applyHomeFeed = useCallback((res: HomeFeedResponse) => {
+    setHomeUnavailable(res.sections.length === 0);
     setHomeSections(res.sections);
     setContinuationToken(res.continuationToken ?? null);
     cacheSections(res.sections);
   }, []);
+
+  // Try again, from the button on an empty Home or when the connection comes back.
+  const retryingHomeRef = useRef(false);
+  const retryHome = useCallback(async () => {
+    if (retryingHomeRef.current) return;
+    retryingHomeRef.current = true;
+    setIsRetryingHome(true);
+    const generation = accountGenerationRef.current;
+    try {
+      const res = await getHomeFeed();
+      if (generation === accountGenerationRef.current) applyHomeFeed(res);
+    } finally {
+      retryingHomeRef.current = false;
+      setIsRetryingHome(false);
+    }
+  }, [applyHomeFeed]);
+  useEffect(() => {
+    if (!homeUnavailable) return;
+    const onOnline = () => void retryHome();
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [homeUnavailable, retryHome]);
 
   const refreshAuthSession = useCallback(async () => {
     if (isRefreshingAuthRef.current) return;
@@ -378,6 +404,9 @@ export function useAccountData({ showToast, isSearchActive, onSignedOut }: Accou
     isLoggingIn,
     authSyncError,
     homeSections,
+    homeUnavailable,
+    isRetryingHome,
+    retryHome,
     isLoadingMore,
     historySections,
     storedHistory,

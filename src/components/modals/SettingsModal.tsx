@@ -5,6 +5,7 @@ import {
   Disc3,
   HardDrive,
   Info,
+  Keyboard,
   Link2,
   Mic2,
   MonitorPlay,
@@ -22,6 +23,16 @@ import { ScrobbleSettings } from "./ScrobbleSettings";
 import { CROSSFADE_CHOICES, setCrossfadeSeconds, useCrossfadeSeconds } from "../../lib/crossfade";
 import { BEAT_OFFSET_LIMIT_MS, setBeatOffsetMs, setBeatSyncEnabled, useBeatOffsetMs, useBeatSyncEnabled } from "../../lib/beatSync";
 import { isTauriEnvironment } from "../../lib/search";
+import { unblockArtist, useBlockedArtists } from "../../lib/blockedArtists";
+import { ShortcutSettings } from "./ShortcutSettings";
+import {
+  getLaunchAtLogin,
+  globalShortcutsHint,
+  setGlobalShortcutsEnabled,
+  setLaunchAtLogin,
+  useChosenGlobalKeys,
+  useGlobalShortcutsEnabled,
+} from "../../lib/desktopSettings";
 import {
   DEFAULT_PROVIDERS,
   readProviderSettings,
@@ -36,6 +47,7 @@ import {
   useDiscordPresenceStatus,
   type DiscordPresenceStatus,
 } from "../../lib/discordPresence";
+import { setSongNotificationsEnabled, useSongNotificationsEnabled } from "../../lib/songNotifications";
 import { setMeshBackdrop, setThemeMode, useMeshBackdrop, useThemeMode } from "../../lib/artworkTheme";
 
 interface SettingsModalProps {
@@ -84,12 +96,13 @@ function clearArtworkCache() {
   window.location.reload();
 }
 
-type SettingsPage = "playback" | "appearance" | "lyrics" | "connections" | "immersive" | "storage" | "about";
+type SettingsPage = "playback" | "appearance" | "lyrics" | "shortcuts" | "connections" | "immersive" | "storage" | "about";
 
 const SETTINGS_PAGES: { id: SettingsPage; label: string; icon: ReactNode }[] = [
   { id: "playback", label: "Playback", icon: <Disc3 size={16} strokeWidth={2} /> },
   { id: "appearance", label: "Appearance", icon: <Palette size={16} strokeWidth={2} /> },
   { id: "lyrics", label: "Lyrics", icon: <Mic2 size={16} strokeWidth={2} /> },
+  { id: "shortcuts", label: "Shortcuts", icon: <Keyboard size={16} strokeWidth={2} /> },
   { id: "connections", label: "Connections", icon: <Link2 size={16} strokeWidth={2} /> },
   { id: "immersive", label: "Immersive", icon: <MonitorPlay size={16} strokeWidth={2} /> },
   { id: "storage", label: "Storage & Account", icon: <HardDrive size={16} strokeWidth={2} /> },
@@ -165,12 +178,17 @@ export function SettingsModal({
               )}
               {IS_MAC && isTauriEnvironment() && <BeatSyncRow />}
             </div>
+
+            <BlockedArtists />
           </>
         )}
         {page === "appearance" && <AppearanceSettings />}
         {page === "lyrics" && <LyricsSources />}
+        {page === "shortcuts" && <ShortcutSettings />}
         {page === "connections" && (
           <>
+            <SongNotificationSettings />
+            <DesktopSettings />
             <DiscordSettings />
             <ScrobbleSettings />
             <PhoneRemoteSettings />
@@ -182,7 +200,7 @@ export function SettingsModal({
             <div className="settings-row">
               <div className="settings-row-text">
                 <span className="settings-label">Clock and song on your displays</span>
-                <span className="settings-desc">Press I anywhere in the app. Esc steps back to the player.</span>
+                <span className="settings-desc">Its key works anywhere in the app (Settings, Shortcuts shows it). Esc steps back to the player.</span>
               </div>
               <button
                 type="button"
@@ -600,6 +618,61 @@ function LyricsSources() {
   );
 }
 
+/** A system notification when a new song starts in the background. Off by default. */
+function SongNotificationSettings() {
+  const enabled = useSongNotificationsEnabled();
+  return (
+    <div className="settings-section">
+      <span className="settings-section-title">Notifications</span>
+      <SwitchRow
+        label="Announce each new song"
+        description="A notification with the song and artist when a new song starts while DOT Music is not in front."
+        checked={enabled}
+        onToggle={() => setSongNotificationsEnabled(!enabled)}
+      />
+    </div>
+  );
+}
+
+/** Opening at login and system-wide playback keys. Both off by default. */
+function DesktopSettings() {
+  const shortcutsOn = useGlobalShortcutsEnabled();
+  const chosenGlobalKeys = useChosenGlobalKeys();
+  const [shortcutProblem, setShortcutProblem] = useState<string | null>(null);
+  const [atLogin, setAtLogin] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void getLaunchAtLogin().then((on) => {
+      if (live) setAtLogin(on);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!isTauriEnvironment()) return null;
+  return (
+    <div className="settings-section">
+      <span className="settings-section-title">Desktop</span>
+      <SwitchRow
+        label="Open at login"
+        description={`DOT Music opens by itself when you sign in to this ${IS_MAC ? "Mac" : "computer"}.`}
+        checked={atLogin}
+        onToggle={() => {
+          const next = !atLogin;
+          setAtLogin(next);
+          void setLaunchAtLogin(next).catch(() => setAtLogin(!next));
+        }}
+      />
+      <SwitchRow
+        label="System-wide playback keys"
+        description={shortcutProblem ?? globalShortcutsHint(IS_MAC, chosenGlobalKeys)}
+        checked={shortcutsOn}
+        onToggle={() => void setGlobalShortcutsEnabled(!shortcutsOn).then(setShortcutProblem)}
+      />
+    </div>
+  );
+}
+
 /** Discord status: what's playing, shown on the listener's Discord profile. Off by default. */
 function DiscordSettings() {
   const available = useDiscordPresenceAvailable();
@@ -612,7 +685,7 @@ function DiscordSettings() {
       {available ? (
         <SwitchRow
           label="Show what you're listening to"
-          description={enabled ? discordStatusText(status) : "Your Discord profile shows the song while it plays, through the Discord app on this Mac. Pausing clears it."}
+          description={enabled ? discordStatusText(status) : `Your Discord profile shows the song while it plays, through the Discord app on this ${IS_MAC ? "Mac" : "PC"}. Pausing clears it.`}
           checked={enabled}
           onToggle={() => setDiscordPresenceEnabled(!enabled)}
         />
@@ -713,6 +786,32 @@ function BeatSyncRow() {
         </div>
       )}
     </>
+  );
+}
+
+/** Artists kept out of radio, autoplay and Home (blocked from a song's menu), with a way back. */
+function BlockedArtists() {
+  const artists = useBlockedArtists();
+  return (
+    <div className="settings-section">
+      <span className="settings-section-title">Artists you don't want played</span>
+      {artists.length === 0 ? (
+        <span className="settings-note">
+          None. Right-click a song and choose "Don't Play" to keep its artist out of radio, autoplay and Home.
+        </span>
+      ) : (
+        artists.map((artist) => (
+          <div key={artist.browseId || artist.name} className="settings-row">
+            <div className="settings-row-text">
+              <span className="settings-label">{artist.name}</span>
+            </div>
+            <button type="button" className="settings-action-btn" onClick={() => unblockArtist(artist)}>
+              Allow
+            </button>
+          </div>
+        ))
+      )}
+    </div>
   );
 }
 
