@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-radio"
+description = "Enables the get_radio command without any pre-configured scope."
+commands.allow = ["get_radio"]
+
+[[permission]]
+identifier = "deny-get-radio"
+description = "Denies the get_radio command without any pre-configured scope."
+commands.deny = ["get_radio"]
