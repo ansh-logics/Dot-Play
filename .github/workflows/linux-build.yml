@@ -1,4 +1,4 @@
-# Test builds for Linux, run by hand. Uploads the AppImage and the .deb as a workflow artifact.
+# Test builds for Linux. Runs on the feat/linux-build branch (or by hand) and uploads the AppImage and the .deb as a workflow artifact.
 # Nothing is published and nothing is signed for updates.
 #
 # Playback goes through the system web engine (WebKitGTK), which plays media with GStreamer.
@@ -8,6 +8,8 @@
 name: Linux build
 
 on:
+  push:
+    branches: [feat/linux-build]
   workflow_dispatch:
 
 jobs:
