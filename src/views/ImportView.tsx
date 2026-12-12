@@ -182,7 +182,7 @@ export function ImportView({ onClose, onOpenPlaylist, onImported, onBusyChange }
           </div>
           <h1 className="import-title">Import a playlist</h1>
           <p className="import-subtitle">
-            Paste a link from anywhere. Every song is found on YouTube Music and the playlist is kept on this Mac.
+            Paste a link from anywhere. Every song is found on YouTube Music and the playlist is kept on this computer.
           </p>
           <div className="import-sources" aria-label="Works with">
             {SOURCES.map((s) => (
