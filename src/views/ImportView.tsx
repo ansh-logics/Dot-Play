@@ -4,6 +4,7 @@ import { ArrowRight, Check, ChevronLeft, FileUp, ListMusic, X } from "lucide-rea
 import { OrbitMerge, type OrbitResult, type OrbitSong } from "../components/import/OrbitMerge";
 import {
   buildLocalPlaylist,
+  localCover,
   matchAll,
   readExternalPlaylist,
   saveLocalPlaylist,
@@ -315,7 +316,7 @@ export function ImportView({ onClose, onOpenPlaylist, onImported, onBusyChange }
         <section className="import-done">
           <img
             className="import-done-cover"
-            src={stage.saved.cover || stage.saved.tracks.find((t) => t.match)?.match?.thumbnailUrl || ""}
+            src={localCover(stage.saved)}
             alt=""
           />
           <span className="import-source-from">Imported from {SOURCE_NAMES[stage.saved.source]}</span>
