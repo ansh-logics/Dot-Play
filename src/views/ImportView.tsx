@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { useReducedMotion } from "motion/react";
-import { ArrowRight, Check, ChevronLeft, ListMusic, X } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, FileUp, ListMusic, X } from "lucide-react";
 import { OrbitMerge, type OrbitResult, type OrbitSong } from "../components/import/OrbitMerge";
 import {
   buildLocalPlaylist,
@@ -28,7 +28,9 @@ type Stage =
   | { kind: "merging"; playlist: ExternalPlaylist }
   | { kind: "done"; saved: LocalPlaylist };
 
-const SOURCES = ["Spotify", "Apple Music", "Deezer", "YouTube Music", "Song list"];
+const SOURCES = ["Spotify", "Apple Music", "Deezer", "YouTube Music", "Song list", "CSV file"];
+/** Larger than any playlist file; a wrong file is turned away instead of read. */
+const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
 function looksLikeLink(text: string): boolean {
   return /^(https?:\/\/|spotify:)\S+$/.test(text.trim());
@@ -36,6 +38,9 @@ function looksLikeLink(text: string): boolean {
 
 /** A note when the source shares only part of the playlist. */
 function partialNote(playlist: ExternalPlaylist): string | null {
+  if (playlist.source === "text" && playlist.total && playlist.total > playlist.tracks.length) {
+    return `Only the first ${playlist.tracks.length} of ${playlist.total} songs in the file were read.`;
+  }
   if (playlist.total && playlist.total > playlist.tracks.length) {
     return `${SOURCE_NAMES[playlist.source]} shares the first ${playlist.tracks.length} of ${playlist.total} songs.`;
   }
@@ -75,7 +80,7 @@ export function ImportView({ onClose, onOpenPlaylist, onImported, onBusyChange }
   }, []);
 
   const start = useCallback(
-    async (text: string) => {
+    async (text: string, fileName?: string) => {
       const value = text.trim();
       if (!value) return;
       const signal = { cancelled: false };
@@ -89,7 +94,8 @@ export function ImportView({ onClose, onOpenPlaylist, onImported, onBusyChange }
       let known: TrackMatch[] | undefined;
       try {
         const read = await readExternalPlaylist(value);
-        playlist = read.playlist;
+        // A file's own name makes a better title than "Imported Songs".
+        playlist = fileName && read.playlist.source === "text" ? { ...read.playlist, title: fileName } : read.playlist;
         known = read.matches;
       } catch (err) {
         if (!signal.cancelled) setStage({ kind: "paste", error: String(err) });
@@ -153,6 +159,27 @@ export function ImportView({ onClose, onOpenPlaylist, onImported, onBusyChange }
   useEffect(() => {
     if (reduceMotion && playlist && checked === songs.length) onSettled();
   }, [reduceMotion, playlist, checked, songs.length, onSettled]);
+
+  /** Reads a chosen .csv or .txt file and imports it like pasted text. */
+  const onFileChosen = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // so the same file can be chosen again
+    if (!file) return;
+    if (file.size > MAX_FILE_BYTES) {
+      setStage({ kind: "paste", error: "That file is too large to be a playlist." });
+      return;
+    }
+    try {
+      const text = await file.text();
+      if (!text.trim()) {
+        setStage({ kind: "paste", error: "That file is empty." });
+        return;
+      }
+      await start(text, file.name.replace(/\.[^.]+$/, "").trim() || undefined);
+    } catch {
+      setStage({ kind: "paste", error: "Couldn't read that file." });
+    }
+  };
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -226,6 +253,11 @@ export function ImportView({ onClose, onOpenPlaylist, onImported, onBusyChange }
           ) : (
             <p className="import-hint">For a song list, write “Artist - Title” on each line (Shift+Enter for a new line).</p>
           )}
+          <label className="import-file">
+            <FileUp size={14} aria-hidden="true" />
+            Choose a CSV or text file
+            <input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" onChange={(e) => void onFileChosen(e)} />
+          </label>
         </section>
       )}
 
