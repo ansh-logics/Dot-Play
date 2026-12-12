@@ -2,7 +2,7 @@ import { memo, useEffect, useState } from "react";
 import { ArrowDownAZ, Clock3, Download, Library, Plus, RefreshCw, Search, UserPlus } from "lucide-react";
 import { CardGrid } from "../components/TrackCard";
 import { SectionHeader } from "../components/SectionHeader";
-import { getLibraryTab, type HomeSection, type SearchResult } from "../lib/search";
+import { getLibraryTab, probePlayback, type HomeSection, type SearchResult } from "../lib/search";
 import { LIBRARY_TABS, findAndSort, type LibrarySort, type LibraryTab } from "../lib/libraryTabs";
 import type { BrowseProps } from "./types";
 
@@ -67,6 +67,23 @@ export const LibraryView = memo(function LibraryView({
   const shown = (items: SearchResult[]) => findAndSort(items, find, sort);
   const tabList = Array.isArray(tabItems) ? shown(tabItems) : [];
   const tabLabel = LIBRARY_TABS.find((t) => t.id === tab)!.label.toLowerCase();
+  const isSongTab = tab === "songs" || tab === "uploads";
+
+  // TEMPORARY (uploads investigation): copies what YouTube Music says about playing the first
+  // upload, to paste into a bug report. Goes away once uploads play.
+  const [probe, setProbe] = useState<"idle" | "working" | "copied" | "failed">("idle");
+  const firstUpload = tab === "uploads" && Array.isArray(tabItems) ? tabItems.find((item) => item.videoId) : undefined;
+  const copyProbe = async () => {
+    if (!firstUpload) return;
+    setProbe("working");
+    try {
+      const text = await probePlayback(firstUpload.videoId);
+      await navigator.clipboard.writeText(`${firstUpload.title} (${firstUpload.videoId})\n${text}`);
+      setProbe("copied");
+    } catch {
+      setProbe("failed");
+    }
+  };
 
   return (
     <div className="library-view-container" aria-label="Playlists and library">
@@ -149,6 +166,13 @@ export const LibraryView = memo(function LibraryView({
 
       {tab !== "playlists" && isLoggedIn && (
         <section className="content-section">
+          {firstUpload && (
+            <p className="library-empty" style={{ textAlign: "left", padding: "0 0 12px" }}>
+              <button type="button" className="search-filter-pill" onClick={() => void copyProbe()} disabled={probe === "working"}>
+                {probe === "working" ? "Checking…" : probe === "copied" ? "Copied. Paste it to the developer" : probe === "failed" ? "Couldn't check. Try again" : "Copy playback check"}
+              </button>
+            </p>
+          )}
           {tabItems === undefined ? (
             <div className="history-loading-view" style={{ padding: "40px 0", textAlign: "center" }}>
               <span className="loading-spinner large" />
@@ -164,8 +188,8 @@ export const LibraryView = memo(function LibraryView({
             <CardGrid
               items={tabList}
               keyPrefix={`library-${tab}-`}
-              fallbackKind={tab === "songs" ? "song" : "playlist"}
-              withContext={tab === "songs"}
+              fallbackKind={isSongTab ? "song" : "playlist"}
+              withContext={isSongTab}
               {...browse}
             />
           )}

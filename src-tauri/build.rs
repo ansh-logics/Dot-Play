@@ -25,6 +25,7 @@ fn main() {
         "get_library_playlists",
         "get_library_tab",
         "record_playback",
+        "probe_playback",
         "save_queue_session",
         "get_queue_session",
         "get_related_recommendations",

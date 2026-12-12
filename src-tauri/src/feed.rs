@@ -289,6 +289,8 @@ fn library_browse_id(tab: &str) -> Option<&'static str> {
         "albums" => Some("FEmusic_liked_albums"),
         "artists" => Some("FEmusic_library_corpus_artists"),
         "songs" => Some("FEmusic_liked_videos"),
+        // Songs the listener uploaded to YouTube Music themselves.
+        "uploads" => Some("FEmusic_library_privately_owned_tracks"),
         _ => None,
     }
 }
@@ -367,7 +369,8 @@ async fn library_page(cookies: &Option<String>, browse_id: &str, continuation: O
         .map_err(|e| format!("Failed to read the library: {e}"))
 }
 
-/// One tab of the signed-in user's library: "albums", "artists" (subscriptions) or "songs".
+/// One tab of the signed-in user's library: "albums", "artists" (subscriptions), "songs" or
+/// "uploads" (the listener's own uploaded songs).
 /// The whole list, following the page's "next page" tokens; a later page that fails ends the
 /// list there instead of losing what was already read.
 #[tauri::command]
@@ -406,6 +409,7 @@ mod tests {
         assert_eq!(library_browse_id("albums"), Some("FEmusic_liked_albums"));
         assert_eq!(library_browse_id("artists"), Some("FEmusic_library_corpus_artists"));
         assert_eq!(library_browse_id("songs"), Some("FEmusic_liked_videos"));
+        assert_eq!(library_browse_id("uploads"), Some("FEmusic_library_privately_owned_tracks"));
         assert_eq!(library_browse_id("playlists"), None);
     }
 

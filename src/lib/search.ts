@@ -439,12 +439,15 @@ export async function getLibraryPlaylists(): Promise<HomeFeedResponse> {
   return { sections: [] }
 }
 
-/** One tab of the signed-in user's library: saved albums, subscribed artists or liked songs. */
-export async function getLibraryTab(tab: "albums" | "artists" | "songs"): Promise<SearchResult[]> {
+/** One tab of the signed-in user's library: saved albums, subscribed artists, liked songs or uploads. */
+export async function getLibraryTab(tab: "albums" | "artists" | "songs" | "uploads"): Promise<SearchResult[]> {
   if (!isTauriEnvironment()) return []
   const items = await invoke<SearchResult[]>("get_library_tab", { tab })
   return items.map(cleanSearchResultMetadata)
 }
+
+/** TEMPORARY (uploads investigation): what YouTube Music says about playing one song, as text. */
+export const probePlayback = (videoId: string) => invoke<string>("probe_playback", { videoId })
 
 const RECENT_SEARCHES_KEY = "dot_music_recent_searches"
 const MAX_RECENT_SEARCHES = 12

@@ -1,13 +1,14 @@
 import type { SearchResult } from "./search";
 
 /** The Library's tabs. "playlists" is the page as it always was; the others load on demand. */
-export type LibraryTab = "playlists" | "albums" | "artists" | "songs";
+export type LibraryTab = "playlists" | "albums" | "artists" | "songs" | "uploads";
 
 export const LIBRARY_TABS: Array<{ id: LibraryTab; label: string }> = [
   { id: "playlists", label: "Playlists" },
   { id: "albums", label: "Albums" },
   { id: "artists", label: "Artists" },
   { id: "songs", label: "Songs" },
+  { id: "uploads", label: "Uploads" },
 ];
 
 /** "recent" keeps YouTube Music's order (most recently added first). */

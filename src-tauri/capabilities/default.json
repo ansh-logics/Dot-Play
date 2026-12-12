@@ -29,6 +29,7 @@
     "allow-get-library-playlists",
     "allow-get-library-tab",
     "allow-record-playback",
+    "allow-probe-playback",
     "allow-save-queue-session",
     "allow-get-queue-session",
     "allow-get-related-recommendations",
