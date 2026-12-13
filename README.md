@@ -141,7 +141,11 @@ without it, installed apps can't be updated, and a new key means everyone reinst
 
 ## Contributing
 
-Bug reports and ideas are very welcome: [open an issue](https://github.com/ansh-logics/Dot-Play/issues).
+Bug reports and ideas are very welcome: [open an issue](https://github.com/ansh-logics/Dot-Play/issues/new/choose),
+or come say hi on the [Discord](https://discord.gg/G9HAeT9eV). Pull requests too: see
+[CONTRIBUTING.md](CONTRIBUTING.md) for how to run the app and what a good pull request includes.
+Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md); security problems go
+through the [security policy](SECURITY.md).
 
 ## License
 

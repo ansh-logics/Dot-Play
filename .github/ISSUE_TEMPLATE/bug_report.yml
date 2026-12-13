@@ -1,0 +1,52 @@
+name: Bug report
+description: Something doesn't work the way it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting! A few details make a bug much faster to fix.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open …
+        2. Click …
+        3. See …
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - macOS (Apple silicon)
+        - macOS (Intel)
+        - Windows 10
+        - Windows 11
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: dot(.)music version
+      description: Settings → About shows it.
+      placeholder: "1.8.1"
+    validations:
+      required: true
+  - type: input
+    id: linux
+    attributes:
+      label: "Linux only: distro, Wayland or X11, GPU"
+      placeholder: "CachyOS, Wayland, AMD"
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or logs
+      description: A screenshot helps a lot. If you ran the app from a terminal, paste what it printed.

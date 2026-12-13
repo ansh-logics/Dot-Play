@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and chat
+    url: https://discord.gg/G9HAeT9eV
+    about: Ask on the Discord; beta builds and updates are posted there too.
+  - name: Report a security problem
+    url: https://github.com/ansh-logics/Dot-Play/security/advisories/new
+    about: Please report security problems privately, not in a public issue.
