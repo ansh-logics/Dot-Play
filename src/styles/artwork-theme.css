@@ -106,6 +106,7 @@
 }
 
 .artwork-blob--a {
+  --blob-color: var(--theme-a);
   background: var(--theme-a);
   top: -18vmax;
   left: -10vmax;
@@ -113,6 +114,7 @@
 }
 
 .artwork-blob--b {
+  --blob-color: var(--theme-b);
   background: var(--theme-b);
   bottom: -20vmax;
   right: -12vmax;
@@ -120,6 +122,7 @@
 }
 
 .artwork-blob--c {
+  --blob-color: var(--theme-c);
   background: var(--theme-c);
   top: 30%;
   left: 40%;
@@ -129,6 +132,7 @@
 }
 
 .artwork-blob--d {
+  --blob-color: var(--accent-red);
   background: var(--accent-red);
   top: 55%;
   left: -8vmax;
@@ -161,6 +165,18 @@
 }
 
 .artwork-backdrop.is-still .artwork-blob {
+  animation: none;
+}
+
+/* WebKitGTK composites neither `filter: blur()` nor the drift: it re-rasterises the layer every
+   frame, and re-blurs every `backdrop-filter` surface in front of it, which alone pinned the web
+   process near a full core and held the app below the display's refresh rate. Paint the same glow
+   once as a radial gradient and leave it still. macOS and Windows keep the blurred, drifting
+   blobs. */
+html.is-linux .artwork-blob {
+  filter: none;
+  will-change: auto;
+  background: radial-gradient(circle closest-side, var(--blob-color), transparent 74%);
   animation: none;
 }
 
