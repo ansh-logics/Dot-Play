@@ -71,6 +71,11 @@
   --radius-art: var(--radius-md);
 }
 
+/* Settings → Appearance → Rounded corners, off: the two panels meet the window square. */
+:root.square-corners {
+  --panel-radius: 0px;
+}
+
 * {
   box-sizing: border-box;
 }
