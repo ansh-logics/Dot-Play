@@ -103,6 +103,17 @@
   transform-style: preserve-3d;
 }
 
+/* Linux's web engine loses the centre card when the carousel is a real 3D scene and it is
+   compositing with the graphics card. There the cards are laid flat: the same positions and
+   sizes, ordered by z-index, without the depth. */
+.is-linux .carousel-stage {
+  perspective: none;
+  transform-style: flat;
+}
+.is-linux .carousel-cards-track {
+  transform-style: flat;
+}
+
 /* Individual Card in 3D Space */
 .carousel-card {
   position: absolute;

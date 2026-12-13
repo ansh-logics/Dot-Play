@@ -1,0 +1,138 @@
+# Builds the app for each system and opens it on that system's machine, keeping screenshots,
+# so a change can be judged on Mac, Windows and Linux without owning all three. Nothing is
+# published. Playback can't be judged here (YouTube refuses data-centre addresses whatever
+# the browser): docs/release-checklist.md covers that on real machines.
+#
+# Runs when asked (Actions > Test apps > Run workflow, choosing which systems), and on pushes
+# to release/* branches. Kept cheap on purpose: one run per branch at a time, time limits on
+# every job, short storage, and the Mac job checks both halves of the universal app in one go
+# (free accounts get five Mac machines at once).
+name: Test apps
+
+on:
+  workflow_dispatch:
+    inputs:
+      systems:
+        description: Which systems to test
+        type: choice
+        default: all
+        options: [all, mac, windows, linux]
+  push:
+    branches: ["release/**", feat/test-pipeline]
+    paths-ignore: [docs/**, marketing/**, site/**, film/**, "**/*.md"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-apps-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SYSTEMS: ${{ inputs.systems || 'all' }}
+
+jobs:
+  mac:
+    name: Mac (Apple silicon and Intel)
+    if: ${{ (inputs.systems || 'all') == 'all' || inputs.systems == 'mac' }}
+    # The newest Mac machines: the lyrics translation needs the newest Xcode (the same machines
+    # CI's Rust tests use).
+    runs-on: macos-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src-tauri
+          shared-key: mac-universal
+          save-if: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/') }}
+      - run: npm ci
+      - name: Build the universal app
+        run: npx tauri build --target universal-apple-darwin --bundles app --config '{"bundle":{"createUpdaterArtifacts":false}}'
+      - name: Open both halves and keep screenshots
+        run: sh scripts/mac-smoke.sh src-tauri/target/universal-apple-darwin/release/bundle/macos/dot-music.app
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: smoke-mac
+          path: smoke/
+          retention-days: 3
+          if-no-files-found: warn
+
+  windows:
+    name: Windows
+    if: ${{ (inputs.systems || 'all') == 'all' || inputs.systems == 'windows' }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src-tauri
+          shared-key: windows
+          save-if: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/') }}
+      - run: npm ci
+      - name: Build the app
+        shell: bash
+        run: npx tauri build --no-bundle
+      - name: Open it and keep screenshots
+        shell: pwsh
+        run: ./scripts/windows-smoke.ps1 -App src-tauri/target/release/dot-music.exe
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: smoke-windows
+          path: smoke/
+          retention-days: 3
+          if-no-files-found: warn
+
+  linux:
+    name: Linux
+    if: ${{ (inputs.systems || 'all') == 'all' || inputs.systems == 'linux' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libssl-dev libxdo-dev
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src-tauri
+          shared-key: linux
+          save-if: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/') }}
+      - run: npm ci
+      - name: Build the .deb
+        run: npx tauri build --bundles deb --config '{"bundle":{"createUpdaterArtifacts":false}}'
+      - name: Open it and keep screenshots
+        run: sh scripts/linux-smoke.sh src-tauri/target/release/bundle/deb/*.deb
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: smoke-linux
+          path: smoke/
+          retention-days: 3
+          if-no-files-found: warn

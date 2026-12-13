@@ -185,7 +185,21 @@ const AUX_WINDOW_PERMISSIONS: &[&str] = &[
 ];
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+/// Linux's web engine (WebKitGTK) only draws backdrop blur, which the app's glass panels are
+/// made of, when it composites with the graphics card, and on some machines it doesn't choose
+/// to by itself. Ask for it, unless the listener has set either switch themselves.
+#[cfg(target_os = "linux")]
+fn prefer_gpu_compositing() {
+    let set = |name: &str| std::env::var_os(name).is_some();
+    if !set("WEBKIT_DISABLE_COMPOSITING_MODE") && !set("WEBKIT_FORCE_COMPOSITING_MODE") {
+        // Safe: this runs first thing, before any other thread exists to read the environment.
+        unsafe { std::env::set_var("WEBKIT_FORCE_COMPOSITING_MODE", "1") };
+    }
+}
+
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    prefer_gpu_compositing();
     let player_port = start_player_server();
     let local_app_port = if cfg!(debug_assertions) {
         None
