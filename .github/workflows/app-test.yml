@@ -1,0 +1,175 @@
+# Builds the app and opens it on each system, keeping screenshots and the app's log, so a change
+# can be judged on systems nobody here has to hand. Nothing is published.
+#
+# What runs when (to stay inside GitHub's free limits):
+#   - A push to a feat/, fix/ or ci/ branch that touches the app: Linux only.
+#   - A push to a release/ branch, or a commit message with [test all]: every system.
+#   - By hand (Actions tab, "Run workflow"): the systems picked.
+# Playback can't be judged here: YouTube refuses GitHub's machines whatever the browser, so the
+# screenshots show the app opening and drawing; songs are checked on real machines.
+name: App test
+
+on:
+  push:
+    branches: ['feat/**', 'fix/**', 'ci/**', 'release/**']
+    paths:
+      - 'src/**'
+      - 'src-tauri/**'
+      - '*.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - 'scripts/*-smoke.*'
+      - '.github/workflows/app-test.yml'
+  workflow_dispatch:
+    inputs:
+      systems:
+        description: Which systems to test
+        type: choice
+        options: [all, linux, windows, mac]
+        default: all
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces a run still going.
+concurrency:
+  group: app-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    if: github.event_name != 'workflow_dispatch' || inputs.systems == 'all' || inputs.systems == 'linux'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libssl-dev libxdo-dev
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch
+        with:
+          toolchain: stable
+
+      # One cache shared with linux-build.yml: the same release build.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src-tauri
+          shared-key: linux-release
+
+      - run: npm ci
+
+      - name: Build a .deb
+        run: npx tauri build --bundles deb --config '{"bundle":{"createUpdaterArtifacts":false}}'
+
+      - name: Open it on a virtual screen
+        timeout-minutes: 15
+        run: sh scripts/linux-smoke.sh src-tauri/target/release/bundle/deb/*.deb
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: test-linux
+          path: smoke/
+          retention-days: 3
+          if-no-files-found: warn
+
+  windows:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && (inputs.systems == 'all' || inputs.systems == 'windows'))
+      || (github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release/') || contains(github.event.head_commit.message, '[test all]')))
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch
+        with:
+          toolchain: stable
+
+      # One cache shared with windows-build.yml: the same release build.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src-tauri
+          shared-key: windows-release
+
+      - run: npm ci
+
+      - name: Build the app
+        shell: bash
+        run: npx tauri build --no-bundle --config '{"bundle":{"createUpdaterArtifacts":false}}'
+
+      - name: Open it
+        timeout-minutes: 10
+        shell: pwsh
+        run: ./scripts/windows-smoke.ps1 -App src-tauri/target/release/dot-music.exe
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: test-windows
+          path: smoke/
+          retention-days: 3
+          if-no-files-found: warn
+
+  mac:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && (inputs.systems == 'all' || inputs.systems == 'mac'))
+      || (github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release/') || contains(github.event.head_commit.message, '[test all]')))
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: apple-silicon
+            runner: macos-15
+          - name: intel
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src-tauri
+          shared-key: mac-${{ matrix.name }}-release
+
+      - run: npm ci
+
+      - name: Build the app
+        run: npx tauri build --no-bundle --config '{"bundle":{"createUpdaterArtifacts":false}}'
+
+      - name: Open it
+        timeout-minutes: 10
+        run: sh scripts/mac-smoke.sh src-tauri/target/release/dot-music
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: test-mac-${{ matrix.name }}
+          path: smoke/
+          retention-days: 3
+          if-no-files-found: warn

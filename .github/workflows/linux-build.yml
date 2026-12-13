@@ -1,4 +1,6 @@
-# Test builds for Linux. Runs on the feat/linux-build branch (or by hand) and uploads the AppImage and the .deb as a workflow artifact.
+# Test builds for Linux, run by hand (Actions tab). Uploads the AppImage and the .deb as a
+# workflow artifact, kept a week; publish one as a linux-test-N pre-release to share it.
+# Opening the app and taking screenshots is app-test.yml.
 # Nothing is published and nothing is signed for updates.
 #
 # Playback goes through the system web engine (WebKitGTK), which plays media with GStreamer.
@@ -8,15 +10,16 @@
 name: Linux build
 
 on:
-  push:
-    branches: [feat/linux-build]
-    # The smoke test alone is re-run by linux-smoke.yml, on the last build.
-    paths-ignore: [scripts/linux-smoke.sh, .github/workflows/linux-smoke.yml]
   workflow_dispatch:
+
+concurrency:
+  group: linux-build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-22.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -37,9 +40,11 @@ jobs:
         with:
           toolchain: stable
 
+      # One cache shared with app-test.yml: the same release build.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: src-tauri
+          shared-key: linux-release
 
       - run: npm ci
 
@@ -52,17 +57,5 @@ jobs:
           path: |
             src-tauri/target/release/bundle/appimage/*.AppImage
             src-tauri/target/release/bundle/deb/*.deb
+          retention-days: 7
           if-no-files-found: error
-
-      # Opens the installed app on a virtual screen and keeps what it shows and says, so a
-      # change can be judged without a Linux machine (scripts/linux-smoke.sh).
-      - name: Smoke test on a virtual screen
-        if: always()
-        run: sh scripts/linux-smoke.sh src-tauri/target/release/bundle/deb/*.deb
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
-        with:
-          name: dot-music-linux-smoke
-          path: smoke/
-          if-no-files-found: warn
