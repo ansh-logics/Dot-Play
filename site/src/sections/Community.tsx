@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Check, Copy, Heart, MessagesSquare, Star } from "lucide-react";
+import { Check, Coffee, Copy, Heart, MessagesSquare, Star } from "lucide-react";
 import { motion } from "motion/react";
-import { DISCORD_URL, SPONSOR_URL, UPI_ID } from "../lib/community";
+import { DISCORD_URL, SPONSOR_URL, TIP_URL, UPI_ID } from "../lib/community";
 import { REPO_URL } from "../lib/github";
 
 /** The UPI ID with a button that copies it; phones can also open their UPI app from the link. */
@@ -55,18 +55,28 @@ export function Community() {
         <motion.article className="community-card" {...cards} transition={{ duration: 0.6, delay: 0.08 }}>
           <Heart size={22} aria-hidden="true" />
           <h3>Support the project</h3>
-          <p>dot(.)music is free and open source, built by one person. A star helps other people find it{SPONSOR_URL || UPI_ID ? ", and a tip keeps it going" : ""}.</p>
+          <p>
+            dot(.)music is free and open source, built by one person. A star helps other people find it
+            {SPONSOR_URL || TIP_URL || UPI_ID ? ", and a tip keeps it going" : ""}.
+            {TIP_URL ? " In India, tip by UPI; from anywhere, by card." : ""}
+          </p>
           <div className="community-actions">
-            <a className="btn btn-ghost" href={REPO_URL} target="_blank" rel="noreferrer">
-              <Star size={16} />
-              Star on GitHub
-            </a>
             {SPONSOR_URL && (
-              <a className="btn btn-ghost" href={SPONSOR_URL} target="_blank" rel="noreferrer">
+              <a className="btn btn-red" href={SPONSOR_URL} target="_blank" rel="noreferrer">
                 <Heart size={16} />
                 Sponsor on GitHub
               </a>
             )}
+            {TIP_URL && (
+              <a className="btn btn-ghost" href={TIP_URL} target="_blank" rel="noreferrer">
+                <Coffee size={16} />
+                Tip (UPI or card)
+              </a>
+            )}
+            <a className="btn btn-ghost" href={REPO_URL} target="_blank" rel="noreferrer">
+              <Star size={16} />
+              Star on GitHub
+            </a>
           </div>
           {UPI_ID && <UpiRow id={UPI_ID} />}
         </motion.article>

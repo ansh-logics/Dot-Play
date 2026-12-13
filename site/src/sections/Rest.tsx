@@ -1,4 +1,4 @@
-import { DISCORD_URL } from "../lib/community";
+import { DISCORD_URL, SPONSOR_URL } from "../lib/community";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { animate, motion, useInView, useReducedMotion } from "motion/react";
 import { Check, Copy, Download, FolderInput, ShieldCheck, Terminal } from "lucide-react";
@@ -315,6 +315,7 @@ export function Footer() {
         <a href={RELEASES_URL}>Releases</a>
         <a href={ISSUES_URL}>Report an issue</a>
         <a href={DISCORD_URL}>Discord</a>
+        <a href={SPONSOR_URL}>Sponsor</a>
       </nav>
       <nav className="footer-links footer-guides" aria-label="Guides">
         {GUIDE_LINKS.map((link) => (
