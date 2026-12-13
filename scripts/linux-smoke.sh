@@ -40,6 +40,12 @@ sound() { echo "== $1" >> smoke/audio.txt; pactl list sink-inputs short >> smoke
 click() { xdotool mousemove "$1" "$2" click 1; }
 
 shot 1-home
+# Settings: a glass panel over the page, which has to stay readable without backdrop blur.
+click 107 447
+sleep 5
+shot 1b-settings
+xdotool key Escape
+sleep 2
 # A mood tile ("Gym"): a page of songs.
 click 390 690
 sleep 10
