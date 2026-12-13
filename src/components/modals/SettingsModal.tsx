@@ -21,6 +21,7 @@ import { ImmersiveDisplays } from "./ImmersiveDisplays";
 import { PhoneRemoteSettings } from "./PhoneRemoteSettings";
 import { ScrobbleSettings } from "./ScrobbleSettings";
 import { CROSSFADE_CHOICES, setCrossfadeSeconds, useCrossfadeSeconds } from "../../lib/crossfade";
+import { setPauseForOtherAudio, usePauseForOtherAudio } from "../../lib/pauseForOtherAudio";
 import { BEAT_OFFSET_LIMIT_MS, setBeatOffsetMs, setBeatSyncEnabled, useBeatOffsetMs, useBeatSyncEnabled } from "../../lib/beatSync";
 import { isTauriEnvironment } from "../../lib/search";
 import { unblockArtist, useBlockedArtists } from "../../lib/blockedArtists";
@@ -163,6 +164,7 @@ export function SettingsModal({
             <div className="settings-section">
               <span className="settings-section-title">Player</span>
               <CrossfadeRow />
+              <PauseForOtherAudioRow />
               <SwitchRow
                 label="Player sounds"
                 description="Clicks on the player-style wheel, and the Cassette deck's keys, motor and tape"
@@ -813,6 +815,18 @@ function BlockedArtists() {
         ))
       )}
     </div>
+  );
+}
+
+function PauseForOtherAudioRow() {
+  const on = usePauseForOtherAudio();
+  return (
+    <SwitchRow
+      label="Pause when another app plays"
+      description="A video in your browser, a call or another music app starting pauses DOT Music. Short sounds like notifications don't."
+      checked={on}
+      onToggle={() => setPauseForOtherAudio(!on)}
+    />
   );
 }
 
