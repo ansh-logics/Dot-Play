@@ -6,6 +6,8 @@ import App from "./App.tsx";
 
 // Marks Windows for styles that differ there (the tray player has its own in tray/TrayPlayer.css).
 if (navigator.userAgent.includes("Windows")) document.documentElement.classList.add("is-windows");
+// …and desktop Linux (Android's browser also says "Linux").
+if (navigator.userAgent.includes("Linux") && !navigator.userAgent.includes("Android")) document.documentElement.classList.add("is-linux");
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
