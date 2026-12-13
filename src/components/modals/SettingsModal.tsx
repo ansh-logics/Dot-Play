@@ -49,6 +49,7 @@ import {
 } from "../../lib/discordPresence";
 import { setSongNotificationsEnabled, useSongNotificationsEnabled } from "../../lib/songNotifications";
 import { setMeshBackdrop, setThemeMode, useMeshBackdrop, useThemeMode } from "../../lib/artworkTheme";
+import { setRoundedCorners, useRoundedCorners } from "../../lib/cornerStyle";
 
 interface SettingsModalProps {
   feedbackPrefs: FeedbackPrefs;
@@ -844,6 +845,7 @@ function CrossfadeRow() {
 function AppearanceSettings() {
   const mode = useThemeMode();
   const mesh = useMeshBackdrop();
+  const rounded = useRoundedCorners();
   return (
     <div className="settings-section">
       <span className="settings-section-title">Theme</span>
@@ -880,6 +882,12 @@ function AppearanceSettings() {
         description="Soft shapes in the album's colours drift slowly behind the app. Stays still with Reduce Motion."
         checked={mesh}
         onToggle={() => setMeshBackdrop(!mesh)}
+      />
+      <SwitchRow
+        label="Rounded corners"
+        description="The sidebar and the page sit in rounded panels. Off, they meet the window edge square."
+        checked={rounded}
+        onToggle={() => setRoundedCorners(!rounded)}
       />
     </div>
   );
