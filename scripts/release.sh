@@ -8,6 +8,9 @@
 # Needs the updater signing key at ~/.tauri/dot-music.key (or TAURI_SIGNING_PRIVATE_KEY) and an
 # authenticated `gh`. Uploads the .dmg (first installs), the signed .app.tar.gz (updates) and
 # latest.json, which the app checks at releases/latest/download/latest.json.
+#
+# The app is universal: one bundle that runs natively on Apple silicon and on Intel Macs. Both
+# Rust targets are needed: rustup target add aarch64-apple-darwin x86_64-apple-darwin
 set -eu
 
 NOTES="${1:?usage: scripts/release.sh <notes.md>}"
@@ -26,13 +29,20 @@ cd "$ROOT"
 
 VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
 TAG="v$VERSION"
-BUNDLE="src-tauri/target/release/bundle"
-ARCH=aarch64
+TARGET=universal-apple-darwin
+BUNDLE="src-tauri/target/$TARGET/release/bundle"
+ARCH=universal
 
 if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
   echo "$TAG already exists; bump the version first." >&2
   exit 1
 fi
+for need in aarch64-apple-darwin x86_64-apple-darwin; do
+  if ! rustup target list --installed | grep -qx "$need"; then
+    echo "The universal build needs the $need Rust target: rustup target add $need" >&2
+    exit 1
+  fi
+done
 if [ -n "$(git status --porcelain -- src src-tauri)" ]; then
   echo "Commit the app changes before releasing." >&2
   exit 1
@@ -40,7 +50,16 @@ fi
 
 export TAURI_SIGNING_PRIVATE_KEY="${TAURI_SIGNING_PRIVATE_KEY:-$HOME/.tauri/dot-music.key}"
 export TAURI_SIGNING_PRIVATE_KEY_PASSWORD="${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:-}"
-npm run tauri build
+npm run tauri build -- --target "$TARGET"
+
+# Both halves must be in the app, or Intel Macs (or Apple silicon ones) would get a broken update.
+APP_BINARY="$BUNDLE/macos/dot-music.app/Contents/MacOS/dot-music"
+for half in arm64 x86_64; do
+  if ! lipo -archs "$APP_BINARY" | tr ' ' '\n' | grep -qx "$half"; then
+    echo "The built app has no $half code (lipo says: $(lipo -archs "$APP_BINARY")); not releasing." >&2
+    exit 1
+  fi
+done
 
 DMG="$BUNDLE/dmg/dot-music_${VERSION}_${ARCH}.dmg"
 UPDATE="$BUNDLE/macos/dot-music_${VERSION}_${ARCH}.app.tar.gz"
@@ -55,7 +74,10 @@ node -e '
     version,
     notes: fs.readFileSync(notes, "utf8"),
     pub_date: new Date().toISOString(),
-    platforms: { "darwin-aarch64": { signature: fs.readFileSync(sig, "utf8").trim(), url } },
+    // One universal bundle serves both kinds of Mac.
+    platforms: Object.fromEntries(
+      ["darwin-aarch64", "darwin-x86_64"].map((p) => [p, { signature: fs.readFileSync(sig, "utf8").trim(), url }]),
+    ),
   }, null, 2) + "\n");
 ' "$VERSION" "$NOTES" "$UPDATE.sig" \
   "https://github.com/$REPO/releases/download/$TAG/$(basename "$UPDATE")" "$LATEST"
