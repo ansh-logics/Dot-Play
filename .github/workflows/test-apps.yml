@@ -35,7 +35,7 @@ jobs:
   mac:
     name: Mac (Apple silicon and Intel)
     if: ${{ (inputs.systems || 'all') == 'all' || inputs.systems == 'mac' }}
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
