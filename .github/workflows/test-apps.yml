@@ -35,7 +35,9 @@ jobs:
   mac:
     name: Mac (Apple silicon and Intel)
     if: ${{ (inputs.systems || 'all') == 'all' || inputs.systems == 'mac' }}
-    runs-on: macos-15
+    # The newest Mac machines: the lyrics translation needs the newest Xcode (the same machines
+    # CI's Rust tests use).
+    runs-on: macos-latest
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
