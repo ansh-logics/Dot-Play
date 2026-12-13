@@ -1,0 +1,25 @@
+name: Feature request
+description: An idea for dot(.)music.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Describe the feature as you'd use it.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why?
+      description: What are you trying to do that this would help with? Another app that does it well is a great reference.
+  - type: dropdown
+    id: system
+    attributes:
+      label: Which system do you use?
+      multiple: true
+      options:
+        - macOS
+        - Windows
+        - Linux
