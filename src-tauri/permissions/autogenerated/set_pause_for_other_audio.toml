@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-pause-for-other-audio"
+description = "Enables the set_pause_for_other_audio command without any pre-configured scope."
+commands.allow = ["set_pause_for_other_audio"]
+
+[[permission]]
+identifier = "deny-set-pause-for-other-audio"
+description = "Denies the set_pause_for_other_audio command without any pre-configured scope."
+commands.deny = ["set_pause_for_other_audio"]

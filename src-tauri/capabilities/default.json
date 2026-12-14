@@ -67,6 +67,7 @@
     "allow-scrobble-now-playing",
     "allow-scrobble-listen",
     "allow-get-now-playing",
+    "allow-set-pause-for-other-audio",
     "allow-tray-media-control",
     "allow-get-like-status",
     "allow-rate-song",

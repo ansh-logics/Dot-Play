@@ -55,7 +55,13 @@ tauri-plugin-notification = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-window-state = "2"
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# Other players on the session bus (MPRIS), to pause when one starts playing (other_playback.rs).
+zbus = "5"
+
 [target."cfg(windows)".dependencies]
 souvlaki = "0.9"
+# Other apps' media sessions, to pause when one starts playing (other_playback.rs).
+windows = { version = "0.62", features = ["Media_Control", "Foundation", "Foundation_Collections", "Win32_System_WinRT"] }
 # Lyrics requests use rustls on Windows: the system TLS was not reaching the lyrics services there.
 reqwest = { version = "0.12", features = ["rustls-tls"] }
