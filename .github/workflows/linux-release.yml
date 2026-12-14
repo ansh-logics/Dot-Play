@@ -1,0 +1,120 @@
+# Publishes a Linux release whose AppImage updates itself.
+#
+# Run it by hand (Actions → Linux release → Run workflow) after the version is bumped (the same
+# version as the Mac and Windows release). It:
+#   1. builds the AppImage and the .deb, the AppImage signed for the updater with the
+#      TAURI_SIGNING_PRIVATE_KEY secret;
+#   2. publishes them as the pre-release linux-vX.Y.Z (never "latest", so the Mac release keeps
+#      the website download and the Mac update file);
+#   3. replaces latest.json on the rolling linux-latest pre-release, which Linux apps check
+#      (endpoint in tauri.linux.conf.json).
+#
+# latest.json lists only "linux-x86_64-appimage". The updater looks for its own package type, so
+# the .deb (and the Arch "unpack and run" steps, which use it) is never offered an update it
+# couldn't install; those get new versions from the release page.
+name: Linux release
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: Release notes (Markdown)
+        required: false
+        default: "Bug fixes and improvements."
+
+permissions:
+  contents: write
+
+concurrency:
+  group: linux-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    # The write token goes only to the steps that run `gh`, never to third-party actions or the
+    # npm build.
+    env:
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libssl-dev libxdo-dev \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
+            gstreamer1.0-libav gstreamer1.0-gl
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "TAG=linux-v$VERSION" >> "$GITHUB_ENV"
+          if gh release view "linux-v$VERSION" --repo "$REPO" >/dev/null 2>&1; then
+            echo "linux-v$VERSION already exists; bump the version first." >&2
+            exit 1
+          fi
+
+      - name: Build signed AppImage and .deb
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+          # Last.fm scrobbling is compiled in only when both keys are set.
+          DOT_LASTFM_API_KEY: ${{ secrets.DOT_LASTFM_API_KEY }}
+          DOT_LASTFM_API_SECRET: ${{ secrets.DOT_LASTFM_API_SECRET }}
+        run: npx tauri build
+
+      - name: Write latest.json
+        env:
+          NOTES: ${{ inputs.notes }}
+        run: |
+          APPIMAGE="src-tauri/target/release/bundle/appimage/dot-music_${VERSION}_amd64.AppImage"
+          DEB="src-tauri/target/release/bundle/deb/dot-music_${VERSION}_amd64.deb"
+          test -f "$APPIMAGE" && test -f "$APPIMAGE.sig" && test -f "$DEB"
+          echo "APPIMAGE=$APPIMAGE" >> "$GITHUB_ENV"
+          echo "DEB=$DEB" >> "$GITHUB_ENV"
+          node -e '
+            const fs = require("fs");
+            const [version, sig, url] = process.argv.slice(1);
+            fs.writeFileSync("latest.json", JSON.stringify({
+              version,
+              notes: process.env.NOTES,
+              pub_date: new Date().toISOString(),
+              platforms: { "linux-x86_64-appimage": { signature: fs.readFileSync(sig, "utf8").trim(), url } },
+            }, null, 2) + "\n");
+          ' "$VERSION" "$APPIMAGE.sig" \
+            "https://github.com/$REPO/releases/download/$TAG/$(basename "$APPIMAGE")"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          gh release create "$TAG" "$APPIMAGE" "$APPIMAGE.sig" "$DEB" --repo "$REPO" --target "$GITHUB_SHA" \
+            --prerelease --latest=false --title "dot(.)music for Linux $VERSION (beta)" --notes "$NOTES"
+          if ! gh release view linux-latest --repo "$REPO" >/dev/null 2>&1; then
+            gh release create linux-latest --repo "$REPO" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Linux update channel" \
+              --notes "Holds latest.json for the Linux AppImage's automatic updates. Download the app from the linux-v* releases."
+          fi
+          gh release upload linux-latest latest.json --repo "$REPO" --clobber

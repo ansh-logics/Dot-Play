@@ -49,13 +49,15 @@ when you have the machine, or ask a tester in the Discord (#windows, #linux) to 
 - [ ] The installer runs, and the installed app updates from the previous version.
 - [ ] Media keys and the Windows media overlay show the song.
 
-**Linux** (test builds only, for now)
+**Linux** (beta: Actions → Linux release, after the Mac and Windows releases)
+- [ ] The AppImage from the previous linux-v* release offers the update and installs it.
 - [ ] Settings is blurred, not see-through; the centre cover in Top Picks is there.
 - [ ] On Arch-based systems, with the "system web engine" steps from the release page.
 
 ## After releasing
 
 - [ ] The release page has every file (Mac: `.dmg`, `.app.tar.gz`, `.sig`, `latest.json`;
-      Windows: `-setup.exe`, `.sig`, and `windows-latest/latest.json` updated).
+      Windows: `-setup.exe`, `.sig`, and `windows-latest/latest.json` updated; Linux:
+      `.AppImage`, `.AppImage.sig`, `.deb`, and `linux-latest/latest.json` updated).
 - [ ] An installed copy of the previous version offers the update and installs it.
 - [ ] The website's download button points at the new version.
