@@ -167,6 +167,36 @@
 }
 .settings-action-btn:disabled { opacity: 0.5; cursor: default; }
 
+/* ---------- Wallpaper poster preview ---------- */
+
+.wallpaper-preview {
+  display: grid;
+  place-items: center;
+  margin-top: 10px;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.wallpaper-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wallpaper-preview-empty {
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+}
+
+.wallpaper-preview-caption {
+  display: block;
+  margin: 6px 0 4px;
+}
+
 /* A row whose control is a small form (ListenBrainz token): text above, field below. */
 .settings-row--stack { flex-direction: column; align-items: stretch; }
 .settings-inline-form { display: flex; gap: 8px; }

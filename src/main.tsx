@@ -4,6 +4,7 @@ import { MotionConfig } from "motion/react";
 import "./index.css";
 import App from "./App.tsx";
 import { syncPauseForOtherAudio } from "./lib/pauseForOtherAudio";
+import { syncWallpaperSettings } from "./lib/wallpaperSettings";
 import { applyCornerStyle } from "./lib/cornerStyle";
 
 // Marks Windows for styles that differ there (the tray player has its own in tray/TrayPlayer.css).
@@ -15,6 +16,7 @@ applyCornerStyle();
 
 // Pause when another app plays: the backend watches, once it knows the saved choice.
 syncPauseForOtherAudio();
+syncWallpaperSettings();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

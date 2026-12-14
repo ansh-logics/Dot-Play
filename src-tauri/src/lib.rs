@@ -12,6 +12,7 @@ mod haptics;
 mod import;
 mod immersive;
 mod library;
+mod wallpaper;
 mod links;
 mod lyrics;
 mod media_controls;
@@ -126,6 +127,13 @@ const MAIN_WINDOW_PERMISSIONS: &[&str] = &[
     "allow-scrobble-listen",
     "allow-get-now-playing",
     "allow-set-pause-for-other-audio",
+    "allow-wallpaper-screens",
+    "allow-set-wallpaper-settings",
+    "allow-set-wallpaper-posters",
+    "allow-restore-wallpaper",
+    "allow-wallpaper-missing-posters",
+    "allow-wallpaper-store-posters",
+    "allow-wallpaper-artwork",
     "allow-open-support-link",
     "allow-tray-media-control",
     "allow-get-like-status",
@@ -290,6 +298,7 @@ pub fn run() {
             session::restore_saved_state(app);
             remote::init(app.handle());
             scrobble::init(app.handle());
+            wallpaper::init(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -351,6 +360,13 @@ pub fn run() {
             scrobble::scrobble_listen,
             media_controls::get_now_playing,
             other_playback::set_pause_for_other_audio,
+            wallpaper::wallpaper_screens,
+            wallpaper::set_wallpaper_settings,
+            wallpaper::set_wallpaper_posters,
+            wallpaper::restore_wallpaper,
+            wallpaper::wallpaper_missing_posters,
+            wallpaper::wallpaper_store_posters,
+            wallpaper::wallpaper_artwork,
             links::open_support_link,
             media_controls::tray_media_control,
             library::get_like_status,
@@ -402,6 +418,7 @@ pub fn run() {
             if matches!(event, tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit) {
                 tray::prepare_exit(app);
                 beat_engine::stop();
+                wallpaper::on_exit(app);
             }
             // Clicking the Dock icon brings the hidden window back.
             #[cfg(target_os = "macos")]

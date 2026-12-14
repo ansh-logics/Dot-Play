@@ -51,6 +51,10 @@ import {
 import { setSongNotificationsEnabled, useSongNotificationsEnabled } from "../../lib/songNotifications";
 import { setMeshBackdrop, setThemeMode, useMeshBackdrop, useThemeMode } from "../../lib/artworkTheme";
 import { setRoundedCorners, useRoundedCorners } from "../../lib/cornerStyle";
+import { usePlayerSkin } from "../../lib/usePlayerSkin";
+import { setWallpaperDesktop, setWallpaperLockScreen, useWallpaperSettings } from "../../lib/wallpaperSettings";
+import { renderPoster } from "../../lib/wallpaperPoster";
+import type { NowPlaying } from "../../tray/types";
 
 interface SettingsModalProps {
   feedbackPrefs: FeedbackPrefs;
@@ -186,6 +190,7 @@ export function SettingsModal({
           </>
         )}
         {page === "appearance" && <AppearanceSettings />}
+        {page === "appearance" && IS_MAC && <WallpaperSettings />}
         {page === "lyrics" && <LyricsSources />}
         {page === "shortcuts" && <ShortcutSettings />}
         {page === "connections" && (
@@ -851,6 +856,89 @@ function CrossfadeRow() {
             {choice === 0 ? "Off" : `${choice}s`}
           </button>
         ))}
+      </div>
+    </div>
+  );
+}
+
+/** The song poster on the lock screen and the desktop (macOS; src-tauri/src/wallpaper). */
+function WallpaperSettings() {
+  const { lockScreen, desktop } = useWallpaperSettings();
+  const skin = usePlayerSkin();
+  const theme = useThemeMode();
+  const [preview, setPreview] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const [restoreNote, setRestoreNote] = useState<string | null>(null);
+
+  // A small poster of the song that's playing, in the current style and colours.
+  useEffect(() => {
+    if (!isTauriEnvironment()) return;
+    let cancelled = false;
+    void invoke<NowPlaying | null>("get_now_playing")
+      .then(async (song) => {
+        const png = song
+          ? await renderPoster(
+              { title: song.title, artist: song.artist, artworkUrl: song.artworkUrl, skin, theme },
+              960,
+              600,
+            )
+          : null;
+        if (!cancelled) setPreview(png);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [skin, theme]);
+
+  const restore = () => {
+    setRestoring(true);
+    setRestoreNote(null);
+    void invoke<string>("restore_wallpaper")
+      .then((result) =>
+        setRestoreNote(
+          result === "restored"
+            ? "Your wallpaper is back."
+            : result === "nothingToRestore"
+              ? "No song poster is showing."
+              : "Couldn't do it just now. It's tried again automatically, and when the app next opens.",
+        ),
+      )
+      .catch(() => setRestoreNote("Couldn't do it just now. Try again in a moment."))
+      .finally(() => setRestoring(false));
+  };
+
+  return (
+    <div className="settings-section">
+      <span className="settings-section-title">Wallpaper</span>
+      <SwitchRow
+        label="Song poster on the lock screen"
+        description="Shows the song you're playing when your Mac is locked. macOS uses one picture for both, so your desktop shows it too while music plays; your own wallpaper comes back a minute after you pause."
+        checked={lockScreen}
+        onToggle={() => setWallpaperLockScreen(!lockScreen)}
+      />
+      <SwitchRow
+        label="Song poster on the desktop"
+        description="Keeps the song poster as your wallpaper even while music is paused."
+        checked={desktop}
+        onToggle={() => setWallpaperDesktop(!desktop)}
+      />
+      <div className="wallpaper-preview">
+        {preview ? (
+          <img src={`data:image/jpeg;base64,${preview}`} alt="The song poster for the song that's playing" />
+        ) : (
+          <span className="wallpaper-preview-empty">Play a song to see its poster.</span>
+        )}
+      </div>
+      <span className="settings-desc wallpaper-preview-caption">Follows your player style and app colours.</span>
+      <div className="settings-row">
+        <div className="settings-row-text">
+          <span className="settings-label">Wallpaper stuck on a poster?</span>
+          <span className="settings-desc">{restoreNote ?? "Puts back the wallpaper you had before."}</span>
+        </div>
+        <button type="button" className="settings-action-btn" onClick={restore} disabled={restoring}>
+          Put my wallpaper back
+        </button>
       </div>
     </div>
   );

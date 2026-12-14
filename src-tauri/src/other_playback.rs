@@ -150,7 +150,7 @@ mod platform {
                     continue;
                 }
                 // Apps only: system services (Siri's listener, say) also output sound.
-                if let Some(path) = path_of(owner).filter(|path| path.contains(".app/Contents/MacOS/")) {
+                if let Some(path) = path_of(owner).filter(|path| super::is_user_app(path)) {
                     if !sources.contains(&path) {
                         sources.push(path);
                     }
@@ -319,6 +319,18 @@ mod platform {
     }
 }
 
+/// Whether a process path is an app someone plays media in. macOS's own helpers live in
+/// /System/Library (the wallpaper helper, which restarts whenever the song poster is put back, and
+/// the login window) or /usr, and never count; Music, Safari and FaceTime live in
+/// /System/Applications and do.
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+fn is_user_app(path: &str) -> bool {
+    path.contains(".app/Contents/MacOS/")
+        && !path.starts_with("/System/Library/")
+        && !path.starts_with("/usr/")
+        && !path.starts_with("/Library/Apple/")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -355,6 +367,18 @@ mod tests {
         assert!(!tracker.update(&sources(&["Spotify", "Chrome"])));
         assert!(!tracker.update(&sources(&["Spotify", "Chrome"])));
         assert!(tracker.update(&sources(&["Spotify", "Chrome"])));
+    }
+
+    #[test]
+    fn macos_system_helpers_never_count_as_another_app() {
+        assert!(!is_user_app("/System/Library/CoreServices/WallpaperAgent.app/Contents/MacOS/WallpaperAgent"));
+        assert!(!is_user_app("/System/Library/CoreServices/loginwindow.app/Contents/MacOS/loginwindow"));
+        assert!(!is_user_app("/usr/libexec/coreaudiod"));
+        assert!(is_user_app("/System/Applications/Music.app/Contents/MacOS/Music"));
+        assert!(is_user_app("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"));
+        assert!(is_user_app(
+            "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/MacOS/Safari"
+        ));
     }
 
     #[test]
