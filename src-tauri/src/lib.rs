@@ -12,6 +12,7 @@ mod haptics;
 mod import;
 mod immersive;
 mod library;
+mod links;
 mod lyrics;
 mod media_controls;
 mod other_playback;
@@ -125,6 +126,7 @@ const MAIN_WINDOW_PERMISSIONS: &[&str] = &[
     "allow-scrobble-listen",
     "allow-get-now-playing",
     "allow-set-pause-for-other-audio",
+    "allow-open-support-link",
     "allow-tray-media-control",
     "allow-get-like-status",
     "allow-rate-song",
@@ -349,6 +351,7 @@ pub fn run() {
             scrobble::scrobble_listen,
             media_controls::get_now_playing,
             other_playback::set_pause_for_other_audio,
+            links::open_support_link,
             media_controls::tray_media_control,
             library::get_like_status,
             library::rate_song,

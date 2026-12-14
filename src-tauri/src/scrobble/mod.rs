@@ -247,17 +247,7 @@ fn open_in_browser(url: &str) -> Result<(), String> {
     if !url.starts_with("https://www.last.fm/") {
         return Err("refusing to open an unexpected address".into());
     }
-    #[cfg(target_os = "macos")]
-    let mut command = std::process::Command::new("open");
-    #[cfg(all(unix, not(target_os = "macos")))]
-    let mut command = std::process::Command::new("xdg-open");
-    #[cfg(windows)]
-    let mut command = {
-        let mut c = std::process::Command::new("rundll32");
-        c.arg("url.dll,FileProtocolHandler");
-        c
-    };
-    command.arg(url).spawn().map(|_| ()).map_err(|e| e.to_string())
+    crate::links::open_in_browser(url)
 }
 
 static AUTH_TOKEN: Mutex<Option<String>> = Mutex::new(None);

@@ -1,7 +1,18 @@
+import type { MouseEvent } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { ArrowUpRight, Bug, Coffee, Heart, HelpCircle, MessageCircle, type LucideIcon } from "lucide-react";
 import { Modal } from "./Modal";
 import { shortcutGroups } from "../../lib/shortcuts";
 import { useKeyOverrides } from "../../lib/keyBindings";
+import { isTauriEnvironment } from "../../lib/search";
+
+/** The app's window can't open new tabs: send the link to the browser (the backend only opens
+ * these exact addresses). */
+function openInBrowser(event: MouseEvent<HTMLAnchorElement>): void {
+  if (!isTauriEnvironment()) return;
+  event.preventDefault();
+  void invoke("open_support_link", { url: event.currentTarget.getAttribute("href") }).catch(() => {});
+}
 
 type SupportLink = {
   href: string;
@@ -80,6 +91,7 @@ export function SupportModal({ onClose }: { onClose: () => void }) {
                 href={href}
                 target="_blank"
                 rel="noreferrer"
+                onClick={openInBrowser}
                 className={`support-tile is-${tone}`}
               >
                 <span className="support-tile-icon">
@@ -93,7 +105,13 @@ export function SupportModal({ onClose }: { onClose: () => void }) {
               </a>
             ))}
           </div>
-          <a href="https://music.youtube.com" target="_blank" rel="noreferrer" className="support-web-link">
+          <a
+            href="https://music.youtube.com"
+            target="_blank"
+            rel="noreferrer"
+            onClick={openInBrowser}
+            className="support-web-link"
+          >
             Open YouTube Music on the web
             <ArrowUpRight size={14} strokeWidth={2} />
           </a>

@@ -64,6 +64,7 @@ fn main() {
         "scrobble_listen",
         "get_now_playing",
         "set_pause_for_other_audio",
+        "open_support_link",
         "tray_media_control",
         "get_like_status",
         "rate_song",
