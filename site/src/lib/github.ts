@@ -57,7 +57,7 @@ export function downloadFor(info: RepoInfo, platform: Platform) {
         url: info.dmgUrl ?? RELEASES_URL,
         label: "Download for Mac",
         version: info.version,
-        meta: `macOS 13+ · Apple silicon · ${info.dmgSizeMb ? `${info.dmgSizeMb} MB` : "~7 MB"}`,
+        meta: `macOS 13+ · Apple silicon & Intel · ${info.dmgSizeMb ? `${info.dmgSizeMb} MB` : "~19 MB"}`,
       };
 }
 

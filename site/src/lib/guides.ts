@@ -11,7 +11,7 @@ export const GUIDES: Guide[] = [
   {
     slug: "youtube-music-desktop-app-mac",
     title: "YouTube Music desktop app for Mac | dot(.)music",
-    description: "A free, open-source YouTube Music app for Mac: a 6 MB download for Apple silicon with synced lyrics, a menu bar player and media keys.",
+    description: "A free, open-source YouTube Music app for Mac: one small download for Apple silicon and Intel Macs, with synced lyrics, a menu bar player and media keys.",
     kicker: "YouTube Music for Mac",
     h1: "A YouTube Music desktop app for Mac",
     intro:
@@ -43,7 +43,7 @@ export const GUIDES: Guide[] = [
       {
         heading: "Which Macs it runs on",
         paragraphs: [
-          "Macs with Apple silicon (M1 and later) on macOS 13 Ventura or newer. Intel Mac builds may come later.",
+          "Macs with Apple silicon (M1 and later) or an Intel processor, on macOS 13 Ventura or newer. One universal app runs natively on both.",
         ],
       },
       {
@@ -57,7 +57,7 @@ export const GUIDES: Guide[] = [
     faq: [
       { q: "Is there an official YouTube Music app for Mac?", a: "No. YouTube Music runs in a browser on a Mac. dot(.)music is an independent desktop app for it and is not affiliated with YouTube or Google." },
       { q: "Is dot(.)music free?", a: "Yes. It is free, and the code is on GitHub." },
-      { q: "Does it work on Intel Macs?", a: "Not yet. It needs a Mac with Apple silicon (M1 or later) and macOS 13 Ventura or newer." },
+      { q: "Does it work on Intel Macs?", a: "Yes, since version 1.8.2. The Mac app is universal: it runs natively on Intel and Apple silicon Macs with macOS 13 Ventura or newer." },
       { q: "Do the media keys and AirPods work?", a: "Yes. Media keys, AirPods, Control Center and the lock screen control playback natively." },
     ],
   },

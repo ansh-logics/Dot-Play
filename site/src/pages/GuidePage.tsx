@@ -36,7 +36,7 @@ export function GuidePage({ guide }: { guide: Guide }) {
           <a className="btn btn-red btn-lg" href="/#install">Download dot(.)music</a>
           <a className="btn btn-ghost btn-lg" href={REPO_URL}>See the code on GitHub</a>
         </div>
-        <p className="guide-meta">Free and open source · Mac (Apple silicon, macOS 13+) and Windows 10 or 11</p>
+        <p className="guide-meta">Free and open source · Mac (Apple silicon or Intel, macOS 13+) and Windows 10 or 11</p>
 
         {guide.sections.map((section) => (
           <section key={section.heading} className="guide-section">

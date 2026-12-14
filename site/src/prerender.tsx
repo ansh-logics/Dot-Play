@@ -76,7 +76,7 @@ const software = {
   url: `${origin}/`,
   applicationCategory: "MultimediaApplication",
   applicationSubCategory: "Music player",
-  operatingSystem: "macOS 13 or later (Apple silicon), Windows 10, Windows 11",
+  operatingSystem: "macOS 13 or later (Apple silicon and Intel), Windows 10, Windows 11",
   softwareVersion: appVersion(),
   downloadUrl: RELEASES_URL,
   releaseNotes: RELEASES_URL,
@@ -198,7 +198,7 @@ writeFileSync(
 
 > ${homeDescription}
 
-${NAME} (also written "dot music") is a free, open-source desktop app for YouTube Music, for Mac (Apple silicon, macOS 13 or later) and Windows 10 or 11. You sign in with your own YouTube Music account. It is an independent project by Ansh Bhatt and is not affiliated with YouTube or Google.
+${NAME} (also written "dot music") is a free, open-source desktop app for YouTube Music, for Mac (Apple silicon and Intel, macOS 13 or later) and Windows 10 or 11. You sign in with your own YouTube Music account. It is an independent project by Ansh Bhatt and is not affiliated with YouTube or Google.
 
 ## Features
 

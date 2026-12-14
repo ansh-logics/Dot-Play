@@ -34,7 +34,7 @@ If you like it, a star helps other people find it.
 
 ### macOS
 
-Requires a Mac with Apple silicon (M1 or later) and macOS 13 Ventura or newer.
+Runs on Macs with Apple silicon or Intel, on macOS 13 Ventura or newer. One universal app covers both.
 
 The fastest way is one command in Terminal. It downloads the latest release from GitHub, checks it, puts it in Applications and opens it:
 
@@ -58,7 +58,7 @@ Download the installer (`.exe`) from the newest `windows-v*` entry on the [relea
 
 **Is this an official YouTube Music app?** No. dot(.)music is an independent project and is not affiliated with or endorsed by YouTube or Google.
 
-**Is there a Linux or Intel Mac version?** Not yet. It runs on Apple silicon Macs and on Windows today.
+**Is there a Linux or Intel Mac version?** Intel Macs: yes, since 1.8.2. Linux: test builds only so far; ask in the Discord to try one.
 
 More answers are on the [website](https://dot-music.anshbhatt.space/#faq).
 

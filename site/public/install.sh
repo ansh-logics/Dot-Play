@@ -30,10 +30,7 @@ fail() {
 
 check_mac() {
   [ "$(uname -s)" = "Darwin" ] || fail "This installer is for macOS. On Windows, download the installer from https://dot-music.anshbhatt.space"
-  # Apple silicon only for now; under Rosetta, uname reports x86_64, so ask the hardware.
-  if [ "$(uname -m)" != "arm64" ] && [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" != "1" ]; then
-    fail "dot(.)music needs a Mac with Apple silicon (M1 or later) for now."
-  fi
+  # The app is universal (Apple silicon and Intel), so any Mac on macOS 13 or newer will do.
   major=$(sw_vers -productVersion | cut -d. -f1)
   [ "$major" -ge 13 ] 2>/dev/null || fail "dot(.)music needs macOS 13 Ventura or newer (this Mac has $(sw_vers -productVersion))."
 }

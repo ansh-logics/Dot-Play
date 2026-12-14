@@ -236,7 +236,7 @@ export const FAQ = [
   },
   {
     q: "Which computers does it run on?",
-    a: "Macs with Apple silicon (M1 and later) on macOS 13 Ventura or newer, and 64-bit Windows 10 or 11 PCs. Intel Mac builds may come later.",
+    a: "Macs with Apple silicon or Intel on macOS 13 Ventura or newer, and 64-bit Windows 10 or 11 PCs.",
   },
   {
     q: "Why does Windows warn me when I install it?",

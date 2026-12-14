@@ -1,0 +1,96 @@
+<!doctype html>
+<!-- Instagram story (1080×1920). Rendered to marketing/instagram-story.png by scripts/story.mjs. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link href="https://fonts.googleapis.com/css2?family=Doto:wght@800&family=Inter:wght@500;600;700;800&display=block" rel="stylesheet" />
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; color: #f5f5f7; }
+      body { position: relative; font-family: Inter, sans-serif; -webkit-font-smoothing: antialiased; }
+      .grid {
+        position: absolute; inset: 0;
+        background-image: radial-gradient(circle, rgba(255, 255, 255, 0.13) 1.4px, transparent 2px);
+        background-size: 30px 30px;
+        -webkit-mask-image: radial-gradient(80% 45% at 50% 22%, #000, transparent);
+      }
+      .glow {
+        position: absolute; left: 50%; top: 1000px; width: 1100px; height: 900px; transform: translate(-50%, -50%);
+        background: radial-gradient(50% 50% at 50% 50%, rgba(215, 25, 33, 0.32), transparent 70%);
+        filter: blur(40px);
+      }
+      /* Top 250 px stay clear for Instagram's progress bar and profile row. */
+      .top { position: absolute; top: 250px; left: 0; right: 0; text-align: center; }
+      .logo { display: inline-flex; align-items: center; font-family: Doto, monospace; font-weight: 800; font-size: 44px; }
+      .logo i { width: 13px; height: 13px; margin: 0 6px; border-radius: 50%; background: #d71921; box-shadow: 0 0 16px rgba(215, 25, 33, 0.8); }
+      .badge {
+        display: inline-block; margin-top: 28px; padding: 12px 26px; border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06);
+        font-family: Doto, monospace; font-weight: 800; font-size: 28px; letter-spacing: 0.14em; text-transform: uppercase;
+      }
+      .badge b { color: #d71921; }
+      h1 { margin: 34px 0 0; font-family: Doto, monospace; font-weight: 800; font-size: 100px; line-height: 1; letter-spacing: 0.01em; }
+      h1 b { color: #d71921; }
+      .sub { margin: 26px auto 0; width: 820px; font-size: 36px; line-height: 1.4; color: rgba(245, 245, 247, 0.68); }
+
+      .stage { position: absolute; top: 790px; left: 50%; width: 980px; transform: translateX(-50%); perspective: 2000px; }
+      .shot {
+        width: 980px; aspect-ratio: 2000 / 1256; border-radius: 22px; overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow: 0 60px 120px -30px rgba(0, 0, 0, 0.95);
+        transform: rotateX(10deg); transform-origin: 50% 100%;
+      }
+      .shot img, .tray img { width: 100%; height: 100%; display: block; object-fit: cover; }
+      .tray {
+        position: absolute; right: -10px; top: 140px; width: 250px; aspect-ratio: 320 / 580;
+        border-radius: 22px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.2);
+        box-shadow: 0 40px 90px rgba(0, 0, 0, 0.85);
+        transform: rotate(4deg);
+      }
+
+      .chips { position: absolute; top: 1430px; left: 90px; right: 90px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+      .chip {
+        padding: 12px 20px; border-radius: 999px; font-size: 25px; font-weight: 600;
+        background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      .chip i { display: inline-block; width: 10px; height: 10px; margin-right: 12px; border-radius: 50%; background: #d71921; vertical-align: 3px; }
+
+      /* Bottom 250 px stay clear for the reply bar; the link sticker goes in the gap above it. */
+      .cta { position: absolute; top: 1572px; left: 0; right: 0; text-align: center; }
+      .cta-pill {
+        display: inline-flex; align-items: center; gap: 14px; padding: 18px 38px; border-radius: 999px;
+        background: #d71921; font-weight: 800; font-size: 32px; color: #fff;
+        box-shadow: 0 16px 40px rgba(215, 25, 33, 0.45);
+      }
+      .cta-meta { margin-top: 16px; font-size: 25px; color: rgba(245, 245, 247, 0.55); }
+    </style>
+  </head>
+  <body>
+    <div class="grid"></div>
+    <div class="glow"></div>
+
+    <div class="top">
+      <div class="logo">dot(<i></i>)music</div>
+      <div><span class="badge">Version <b>1.0</b> · out now</span></div>
+      <h1>Your music<b>.</b><br />Every mood<b>.</b></h1>
+      <p class="sub">A free YouTube Music player made for the Mac.</p>
+    </div>
+
+    <div class="stage">
+      <div class="shot"><img src="/shots/app-lyrics.jpg" alt="" /></div>
+      <div class="tray"><img src="/shots/menubar-player.jpg" alt="" /></div>
+    </div>
+
+    <div class="chips">
+      <span class="chip"><i></i>Synced lyrics</span>
+      <span class="chip"><i></i>Apple · Nothing · Vinyl</span>
+      <span class="chip"><i></i>Menu bar player</span>
+      <span class="chip"><i></i>Free &amp; open source</span>
+    </div>
+
+    <div class="cta">
+      <span class="cta-pill">Download for macOS</span>
+      <div class="cta-meta">dot-music.anshbhatt.space · Apple silicon · 7.8 MB</div>
+    </div>
+  </body>
+</html>
