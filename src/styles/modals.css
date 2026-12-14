@@ -433,6 +433,16 @@
   font-weight: 600;
 }
 
+.support-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: var(--radius-md);
+}
+
 .support-desc {
   font-size: var(--fs-sm);
   color: var(--text-secondary);
@@ -440,28 +450,110 @@
   margin: 0;
 }
 
-.support-links {
-  margin-top: 6px;
+.support-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
-.support-link-btn {
-  display: inline-flex;
+.support-tile {
+  --tile: 255, 255, 255;
+  display: flex;
   align-items: center;
-  padding: 8px 16px;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
   border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   color: #ffffff;
   text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.support-tile.is-discord { --tile: 88, 101, 242; }
+.support-tile.is-sponsor { --tile: 219, 97, 162; }
+.support-tile.is-tip { --tile: 245, 165, 36; }
+.support-tile.is-bug { --tile: 74, 222, 128; }
+
+.support-tile:hover {
+  background: rgba(var(--tile), 0.1);
+  border-color: rgba(var(--tile), 0.35);
+  transform: translateY(-1px);
+}
+
+.support-tile:focus-visible {
+  outline: 2px solid rgba(var(--tile), 0.7);
+  outline-offset: 2px;
+}
+
+.support-tile-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: rgba(var(--tile), 0.16);
+  color: rgb(var(--tile));
+}
+
+.support-tile-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.support-tile-title {
   font-family: var(--font-heading);
   font-size: var(--fs-sm);
   font-weight: 600;
-  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.support-link-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.25);
+.support-tile-detail {
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.support-tile-go {
+  flex: none;
+  color: var(--text-secondary);
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.support-tile:hover .support-tile-go {
+  color: #ffffff;
+  transform: translate(1px, -1px);
+}
+
+.support-web-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.support-web-link:hover {
+  color: #ffffff;
+}
+
+@media (max-width: 640px) {
+  .support-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .support-tile,
+  .support-tile-go { transition: none; }
+  .support-tile:hover,
+  .support-tile:hover .support-tile-go { transform: none; }
 }
 
 /* ---------- Save to Playlist ---------- */

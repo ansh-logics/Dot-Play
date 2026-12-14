@@ -1,7 +1,46 @@
-import { HelpCircle } from "lucide-react";
+import { ArrowUpRight, Bug, Coffee, Heart, HelpCircle, MessageCircle, type LucideIcon } from "lucide-react";
 import { Modal } from "./Modal";
 import { shortcutGroups } from "../../lib/shortcuts";
 import { useKeyOverrides } from "../../lib/keyBindings";
+
+type SupportLink = {
+  href: string;
+  title: string;
+  detail: string;
+  icon: LucideIcon;
+  tone: "discord" | "sponsor" | "tip" | "bug";
+};
+
+const SUPPORT_LINKS: SupportLink[] = [
+  {
+    href: "https://discord.gg/G9HAeT9eV",
+    title: "Join the Discord",
+    detail: "Updates, beta builds and requests",
+    icon: MessageCircle,
+    tone: "discord",
+  },
+  {
+    href: "https://github.com/sponsors/ansh-logics",
+    title: "Sponsor",
+    detail: "Monthly or one-time, on GitHub",
+    icon: Heart,
+    tone: "sponsor",
+  },
+  {
+    href: "https://www.thankyouverymuch.co/anshbhatt",
+    title: "Leave a tip",
+    detail: "UPI or card, any amount",
+    icon: Coffee,
+    tone: "tip",
+  },
+  {
+    href: "https://github.com/ansh-logics/Dot-Play/issues",
+    title: "Report a bug",
+    detail: "Opens an issue on GitHub",
+    icon: Bug,
+    tone: "bug",
+  },
+];
 
 export function SupportModal({ onClose }: { onClose: () => void }) {
   const keyOverrides = useKeyOverrides();
@@ -29,46 +68,34 @@ export function SupportModal({ onClose }: { onClose: () => void }) {
 
       <div className="settings-section">
         <span className="settings-section-title">HELP & COMMUNITY</span>
-        <p className="support-desc">
-          dot(.)music is a free, lightweight desktop client for YouTube Music. The Discord is where
-          updates, beta builds and feature requests happen. If it's useful to you, sponsoring keeps it
-          going.
-        </p>
-        <div className="support-links">
-          <a href="https://discord.gg/G9HAeT9eV" target="_blank" rel="noreferrer" className="support-link-btn">
-            Join the Discord
-          </a>
-          <a
-            href="https://github.com/sponsors/ansh-logics"
-            target="_blank"
-            rel="noreferrer"
-            className="support-link-btn"
-          >
-            Sponsor
-          </a>
-          <a
-            href="https://www.thankyouverymuch.co/anshbhatt"
-            target="_blank"
-            rel="noreferrer"
-            className="support-link-btn"
-          >
-            Tip (UPI or card)
-          </a>
-          <a
-            href="https://github.com/ansh-logics/Dot-Play/issues"
-            target="_blank"
-            rel="noreferrer"
-            className="support-link-btn"
-          >
-            Report a bug
-          </a>
-          <a
-            href="https://music.youtube.com"
-            target="_blank"
-            rel="noreferrer"
-            className="support-link-btn"
-          >
-            Open YouTube Music Web
+        <div className="support-card">
+          <p className="support-desc">
+            dot(.)music is free and made by one person. The Discord is where updates, beta builds and
+            feature requests happen. If it's useful to you, sponsoring keeps it going.
+          </p>
+          <div className="support-grid">
+            {SUPPORT_LINKS.map(({ href, title, detail, icon: Icon, tone }) => (
+              <a
+                key={href}
+                href={href}
+                target="_blank"
+                rel="noreferrer"
+                className={`support-tile is-${tone}`}
+              >
+                <span className="support-tile-icon">
+                  <Icon size={18} strokeWidth={2} />
+                </span>
+                <span className="support-tile-text">
+                  <span className="support-tile-title">{title}</span>
+                  <span className="support-tile-detail">{detail}</span>
+                </span>
+                <ArrowUpRight size={16} strokeWidth={2} className="support-tile-go" />
+              </a>
+            ))}
+          </div>
+          <a href="https://music.youtube.com" target="_blank" rel="noreferrer" className="support-web-link">
+            Open YouTube Music on the web
+            <ArrowUpRight size={14} strokeWidth={2} />
           </a>
         </div>
       </div>
