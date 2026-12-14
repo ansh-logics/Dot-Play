@@ -31,6 +31,7 @@ import {
   type PlaybackModes,
 } from "./playbackModes";
 import { useSystemMediaControls } from "./useSystemMediaControls";
+import { useWallpaperPoster } from "./useWallpaperPoster";
 import { useDiscordPresence } from "./discordPresence";
 import { useScrobbler } from "./scrobble";
 import {
@@ -1191,6 +1192,11 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
     onNext: handleNextTrack,
     onPrevious: handlePreviousTrack,
     onSeek: seekTo,
+  });
+  useWallpaperPoster({
+    track: currentTrack,
+    next: session.upcoming[0],
+    playing: playerState === "playing" || playerState === "buffering",
   });
 
   const skin = usePlayerSkin();

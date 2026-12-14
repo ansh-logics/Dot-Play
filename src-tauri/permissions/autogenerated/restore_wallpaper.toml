@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-restore-wallpaper"
+description = "Enables the restore_wallpaper command without any pre-configured scope."
+commands.allow = ["restore_wallpaper"]
+
+[[permission]]
+identifier = "deny-restore-wallpaper"
+description = "Denies the restore_wallpaper command without any pre-configured scope."
+commands.deny = ["restore_wallpaper"]

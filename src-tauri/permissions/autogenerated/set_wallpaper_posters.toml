@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-wallpaper-posters"
+description = "Enables the set_wallpaper_posters command without any pre-configured scope."
+commands.allow = ["set_wallpaper_posters"]
+
+[[permission]]
+identifier = "deny-set-wallpaper-posters"
+description = "Denies the set_wallpaper_posters command without any pre-configured scope."
+commands.deny = ["set_wallpaper_posters"]
