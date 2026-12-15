@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { ArtworkPalette } from "./useArtworkPalette";
-import { loadArtworkPalette } from "./useArtworkPalette";
+import { paletteFromImage } from "./useArtworkPalette";
 import { isTauriEnvironment } from "./search";
 import type { PlayerSkinId } from "./playerSkins";
 import type { ThemeMode } from "./artworkTheme";
@@ -61,7 +61,7 @@ interface Cover {
 }
 
 /** Bumped when the poster's design changes, so posters stored on disk are drawn again. */
-const POSTER_VERSION = "11";
+const POSTER_VERSION = "12";
 
 /** The cover's side and top, and where the song name's middle sits, as fractions of the height. */
 // The top quarter is left to the lock screen's clock; the bottom fifth to the user's picture.
@@ -147,11 +147,14 @@ export async function posterCacheKey(input: PosterKeyInput): Promise<string> {
 /** Draws the poster and returns it as JPEG base64 (without the `data:` prefix). */
 export async function renderPoster(input: PosterInput, width: number, height: number): Promise<string> {
   const style = posterStyle(input.skin);
-  const [art, palette] = await Promise.all([
-    input.artworkUrl ? loadCover(input.artworkUrl) : Promise.resolve(null),
-    // Loaded in both colour modes: its `zoom` crops baked-in letterbox bars off the cover.
-    input.artworkUrl ? loadArtworkPalette(input.artworkUrl) : Promise.resolve(null),
-  ]);
+  const art = input.artworkUrl ? await loadCover(input.artworkUrl) : null;
+  // A cover that didn't load (offline, a moment's network trouble) would leave a black poster
+  // stored for good: fail instead, so the next song change tries again.
+  if (input.artworkUrl && !art) throw new Error("Poster cover unavailable");
+  // Colours (and the `zoom` that crops baked-in letterbox bars) come from the cover already
+  // downloaded. Loading it again in the page can be refused by WebKit when Now Playing showed
+  // the same cover first, which left some posters black.
+  const palette = art ? readPalette(art) : null;
   const fonts = posterFonts(style);
   await Promise.all([document.fonts.load(fonts.title), document.fonts.load(fonts.artist)]).catch(() => {});
 
@@ -176,10 +179,30 @@ export async function renderPoster(input: PosterInput, width: number, height: nu
   return encodeJpeg(canvas);
 }
 
+function readPalette(art: Cover): ArtworkPalette | null {
+  try {
+    return paletteFromImage(art.source, art.width, art.height);
+  } catch {
+    return null;
+  }
+}
+
+/** Lightness of the poster's background in album-colour mode (Now Playing's base is 9%). */
+const POSTER_BASE_LIGHTNESS = 14;
+
 /** The dark around the glow: near black for Nothing and Fixed, the album's darkest otherwise. */
 function backgroundColour(style: PosterStyle, theme: ThemeMode, palette: ArtworkPalette | null): string {
   if (style === "nothing" || theme === "fixed" || !palette) return "#050505";
-  return palette.base;
+  return posterBase(palette.base);
+}
+
+/**
+ * The palette's base colour a little lighter, so the album's colour still reads on a whole
+ * screen instead of looking black. Anything not in the palette's `hsl(h s% l%)` form is kept.
+ */
+export function posterBase(base: string): string {
+  const match = /^hsl\((\d+) (\d+)% \d+%\)$/.exec(base);
+  return match ? `hsl(${match[1]} ${match[2]}% ${POSTER_BASE_LIGHTNESS}%)` : base;
 }
 
 interface PosterFonts {

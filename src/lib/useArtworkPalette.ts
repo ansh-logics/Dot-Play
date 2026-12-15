@@ -184,9 +184,9 @@ function kmeans(pixels: RGB[]): { center: RGB; size: number }[] {
  * Fraction of the image height covered by a black bar at the top *and* bottom.
  * Catches YouTube's 4:3 thumbnails of 16:9 videos and cinematic music videos.
  */
-function detectLetterbox(img: HTMLImageElement): number {
+function detectLetterbox(img: CanvasImageSource, width: number, height: number): number {
   const W = 48
-  const H = Math.max(8, Math.round((W * img.naturalHeight) / img.naturalWidth))
+  const H = Math.max(8, Math.round((W * height) / width))
   const canvas = document.createElement("canvas")
   canvas.width = W
   canvas.height = H
@@ -212,14 +212,20 @@ function detectLetterbox(img: HTMLImageElement): number {
 }
 
 function extract(img: HTMLImageElement): ArtworkPalette | null {
+  return paletteFromImage(img, img.naturalWidth, img.naturalHeight)
+}
+
+/**
+ * Measures a picture that is already decoded (colours and letterbox zoom), for callers that
+ * fetched the bytes themselves, like the wallpaper poster. Throws if the canvas is tainted.
+ */
+export function paletteFromImage(img: CanvasImageSource, w: number, h: number): ArtworkPalette | null {
   const canvas = document.createElement("canvas")
   canvas.width = SAMPLE
   canvas.height = SAMPLE
   const ctx = canvas.getContext("2d", { willReadFrequently: true })
   if (!ctx) return null
-  const w = img.naturalWidth
-  const h = img.naturalHeight
-  const bar = detectLetterbox(img)
+  const bar = detectLetterbox(img, w, h)
   // Sample the central square of the picture, excluding any letterbox bars.
   const contentH = h * (1 - 2 * bar)
   const side = Math.min(w, contentH)

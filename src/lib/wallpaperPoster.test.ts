@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boxBlur, coverCrop, glowMask, posterArtworkUrl, posterCacheKey, posterLayout, posterStyle } from "./wallpaperPoster";
+import { boxBlur, coverCrop, glowMask, posterArtworkUrl, posterBase, posterCacheKey, posterLayout, posterStyle } from "./wallpaperPoster";
 
 describe("wallpaper poster", () => {
   it("draws Vinyl and Cassette as the Apple poster until they have their own", () => {
@@ -87,6 +87,12 @@ describe("wallpaper poster", () => {
     expect(posterArtworkUrl("https://i.ytimg.com/vi/abc_123/hqdefault.jpg")).toBe("https://i.ytimg.com/vi/abc_123/maxresdefault.jpg");
     expect(posterArtworkUrl("https://i.ytimg.com/vi/abc/sddefault.jpg?sqp=x")).toBe("https://i.ytimg.com/vi/abc/maxresdefault.jpg");
     expect(posterArtworkUrl("https://i.ytimg.com/vi/abc/maxresdefault.jpg")).toBe("https://i.ytimg.com/vi/abc/maxresdefault.jpg");
+  });
+
+  it("lightens the album's base colour for the poster background", () => {
+    expect(posterBase("hsl(210 45% 9%)")).toBe("hsl(210 45% 14%)");
+    expect(posterBase("hsl(0 0% 9%)")).toBe("hsl(0 0% 14%)");
+    expect(posterBase("#050505")).toBe("#050505");
   });
 
   it("gives each song, style, colour mode and screen size its own cache key", async () => {
