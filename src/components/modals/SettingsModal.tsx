@@ -4,6 +4,7 @@ import {
   ChevronUp,
   Disc3,
   HardDrive,
+  House,
   Info,
   Keyboard,
   Link2,
@@ -55,6 +56,17 @@ import { usePlayerSkin } from "../../lib/usePlayerSkin";
 import { setWallpaperDesktop, setWallpaperLockScreen, useWallpaperSettings } from "../../lib/wallpaperSettings";
 import { renderPoster } from "../../lib/wallpaperPoster";
 import type { NowPlaying } from "../../tray/types";
+import {
+  arrange,
+  blockLabel,
+  homeBlocks,
+  moveBy,
+  resetHomeLayout,
+  setHomeLayout,
+  TOP_PICKS_SOURCES,
+  useHomeLayout,
+} from "../../lib/homeLayout";
+import { MOOD_TILES } from "../../lib/moods";
 
 interface SettingsModalProps {
   feedbackPrefs: FeedbackPrefs;
@@ -63,6 +75,8 @@ interface SettingsModalProps {
   onImmersiveIdleChange: (minutes: IdleMinutes) => void;
   isLoggedIn: boolean;
   accountEmail: string | undefined;
+  /** The suggestions shelves on Home right now, for the Home order list. */
+  homeShelfTitles: string[];
   onSignOut: () => void;
   onClose: () => void;
 }
@@ -102,9 +116,10 @@ function clearArtworkCache() {
   window.location.reload();
 }
 
-type SettingsPage = "playback" | "appearance" | "lyrics" | "shortcuts" | "connections" | "immersive" | "storage" | "about";
+type SettingsPage = "general" | "playback" | "appearance" | "lyrics" | "shortcuts" | "connections" | "immersive" | "storage" | "about";
 
 const SETTINGS_PAGES: { id: SettingsPage; label: string; icon: ReactNode }[] = [
+  { id: "general", label: "General", icon: <House size={16} strokeWidth={2} /> },
   { id: "playback", label: "Playback", icon: <Disc3 size={16} strokeWidth={2} /> },
   { id: "appearance", label: "Appearance", icon: <Palette size={16} strokeWidth={2} /> },
   { id: "lyrics", label: "Lyrics", icon: <Mic2 size={16} strokeWidth={2} /> },
@@ -122,10 +137,11 @@ export function SettingsModal({
   onImmersiveIdleChange,
   isLoggedIn,
   accountEmail,
+  homeShelfTitles,
   onSignOut,
   onClose,
 }: SettingsModalProps) {
-  const [page, setPage] = useState<SettingsPage>("playback");
+  const [page, setPage] = useState<SettingsPage>("general");
 
   return (
     <Modal
@@ -189,6 +205,7 @@ export function SettingsModal({
             <BlockedArtists />
           </>
         )}
+        {page === "general" && <HomeLayoutSettings shelfTitles={homeShelfTitles} />}
         {page === "appearance" && <AppearanceSettings />}
         {page === "appearance" && IS_MAC && <WallpaperSettings />}
         {page === "lyrics" && <LyricsSources />}
@@ -622,6 +639,116 @@ function LyricsSources() {
           Reset to default
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Home: what Top Picks shows, and the order of everything under it (homeLayout.ts). */
+function HomeLayoutSettings({ shelfTitles }: { shelfTitles: string[] }) {
+  const layout = useHomeLayout();
+  const blocks = homeBlocks(shelfTitles, layout.blocks);
+  const moods = arrange(
+    MOOD_TILES.map((tile) => tile.id),
+    layout.moods,
+  );
+  const moodLabel = (id: string) => MOOD_TILES.find((tile) => tile.id === id)?.label ?? id;
+  return (
+    <>
+      <div className="settings-section">
+        <span className="settings-section-title">Top Picks</span>
+        <div className="settings-row">
+          <div className="settings-row-text">
+            <span className="settings-label">Shows</span>
+            <span className="settings-desc">
+              Always first on Home. Liked songs needs you signed in. Until your pick has songs, Top Picks shows the suggestions.
+            </span>
+          </div>
+          <div className="settings-segmented" role="radiogroup" aria-label="Top Picks shows">
+            {TOP_PICKS_SOURCES.map((source) => (
+              <button
+                key={source.id}
+                type="button"
+                role="radio"
+                aria-checked={layout.topPicks === source.id}
+                className={layout.topPicks === source.id ? "is-on" : undefined}
+                onClick={() => setHomeLayout({ topPicks: source.id })}
+              >
+                {source.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <OrderList
+        title="Home order"
+        note={
+          shelfTitles.length > 0
+            ? "Everything under Top Picks, top to bottom. New shelves from YouTube Music show up where it puts them."
+            : "Everything under Top Picks, top to bottom. The suggestion shelves show up here once Home has loaded."
+        }
+        items={blocks}
+        label={blockLabel}
+        onChange={(next) => setHomeLayout({ blocks: next })}
+      />
+      <OrderList
+        title="Mood order"
+        note="The mood tiles, left to right."
+        items={moods}
+        label={moodLabel}
+        onChange={(next) => setHomeLayout({ moods: next })}
+      />
+      <div className="settings-lyrics-reset">
+        <button type="button" className="settings-action-btn" onClick={resetHomeLayout}>
+          Reset Home to default
+        </button>
+      </div>
+    </>
+  );
+}
+
+interface OrderListProps {
+  title: string;
+  note: string;
+  items: string[];
+  label: (key: string) => string;
+  onChange: (next: string[]) => void;
+}
+
+/** A list the listener puts in order with up and down buttons. */
+function OrderList({ title, note, items, label, onChange }: OrderListProps) {
+  return (
+    <div className="settings-section">
+      <span className="settings-section-title">{title}</span>
+      <span className="settings-note">{note}</span>
+      {items.map((key, index) => (
+        <div className="settings-row settings-lyrics-source" key={key}>
+          <div className="settings-row-text">
+            <span className="settings-label">{label(key)}</span>
+          </div>
+          <div className="settings-lyrics-actions">
+            <button
+              type="button"
+              className="settings-icon-btn"
+              onClick={() => onChange(moveBy(items, index, -1))}
+              disabled={index === 0}
+              aria-label={`Move ${label(key)} up`}
+              title="Move up"
+            >
+              <ChevronUp size={16} />
+            </button>
+            <button
+              type="button"
+              className="settings-icon-btn"
+              onClick={() => onChange(moveBy(items, index, 1))}
+              disabled={index === items.length - 1}
+              aria-label={`Move ${label(key)} down`}
+              title="Move down"
+            >
+              <ChevronDown size={16} />
+            </button>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

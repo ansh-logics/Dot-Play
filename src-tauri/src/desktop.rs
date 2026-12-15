@@ -23,6 +23,14 @@ pub(crate) fn window_state_plugin<R: Runtime>() -> TauriPlugin<R> {
         .build()
 }
 
+/// Keeps one copy of the app running. Closing the window only hides it in the tray, so
+/// opening the app again from the Start menu, the dock or a launcher (or after opening at
+/// login) would start a second copy on Windows and Linux. That launch quits right away and
+/// the running copy's window comes to the front instead.
+pub(crate) fn single_instance_plugin() -> TauriPlugin<Wry> {
+    tauri_plugin_single_instance::init(|app, _args, _cwd| crate::tray::show_main(app))
+}
+
 /// Opens the app at login when the listener asks for it (a Launch Agent on the Mac).
 pub(crate) fn autostart_plugin<R: Runtime>() -> TauriPlugin<R> {
     tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None)

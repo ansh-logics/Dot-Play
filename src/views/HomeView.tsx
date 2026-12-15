@@ -9,6 +9,7 @@ import type { HomeSection, SearchResult } from "../lib/search";
 import type { BrowseProps } from "./types";
 import { CloudOff, RefreshCw } from "lucide-react";
 import { homeProblem } from "../lib/homeStatus";
+import { homeBlocks, MOODS_BLOCK, shelfKeys } from "../lib/homeLayout";
 
 interface HomeViewProps extends BrowseProps {
   sections: HomeSection[];
@@ -21,13 +22,15 @@ interface HomeViewProps extends BrowseProps {
   onOpenPlaylist: (playlistId: string) => void;
   moodTiles: MoodTile[];
   onOpenMood: (tile: MoodTile) => void;
+  /** The listener's saved order of the blocks under Top Picks (homeLayout.ts). */
+  blockOrder: string[];
   /** The feed couldn't be loaded: offline, or YouTube Music didn't answer. */
   unavailable: boolean;
   isRetrying: boolean;
   onRetry: () => void;
 }
 
-/** Personalised home feed: Top Picks carousel, the mood tiles, then the recommendation shelves. */
+/** Personalised home feed: Top Picks carousel, then the mood tiles and the recommendation shelves in the listener's order. */
 export const HomeView = memo(function HomeView({
   sections,
   topPicksItems,
@@ -38,6 +41,7 @@ export const HomeView = memo(function HomeView({
   onOpenPlaylist,
   moodTiles,
   onOpenMood,
+  blockOrder,
   unavailable,
   isRetrying,
   onRetry,
@@ -45,6 +49,16 @@ export const HomeView = memo(function HomeView({
 }: HomeViewProps) {
   const hasTopPicks = topPicksItems.length > 0;
   const problem = unavailable && sections.length === 0 ? homeProblem(navigator.onLine) : null;
+  // The shelf feeding the carousel isn't shown twice.
+  const shelves = sections
+    .map((section, idx) => ({ section, idx }))
+    .filter(({ idx }) => !(hasTopPicks && idx === topPicksShelfIndex));
+  const keys = shelfKeys(shelves.map(({ section }) => section.title));
+  const shelfByKey = new Map(keys.map((key, i) => [key, shelves[i]]));
+  const blocks = homeBlocks(
+    shelves.map(({ section }) => section.title),
+    blockOrder,
+  );
   return (
     <div className="home-shelves-container">
       {problem && (
@@ -75,16 +89,17 @@ export const HomeView = memo(function HomeView({
         />
       )}
 
-      <MoodTiles tiles={moodTiles} onOpen={onOpenMood} />
-
-      {sections.map((section, idx) =>
-        hasTopPicks && idx === topPicksShelfIndex ? null : (
-          <section key={idx} className="content-section">
-            <SectionHeader title={section.title} />
-            <CardGrid items={section.items} keyPrefix={`${idx}-`} {...browse} />
+      {blocks.map((key) => {
+        if (key === MOODS_BLOCK) return <MoodTiles key={key} tiles={moodTiles} onOpen={onOpenMood} />;
+        const shelf = shelfByKey.get(key);
+        if (!shelf) return null;
+        return (
+          <section key={key} className="content-section">
+            <SectionHeader title={shelf.section.title} />
+            <CardGrid items={shelf.section.items} keyPrefix={`${shelf.idx}-`} {...browse} />
           </section>
-        ),
-      )}
+        );
+      })}
 
       {isLoadingMore && (
         <div className="shelves-loading-indicator">

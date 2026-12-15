@@ -34,7 +34,7 @@ import { ListenTogetherView } from "./views/ListenTogetherView";
 import type { CardClickHandler, CardContextMenuHandler, NavTab } from "./views/types";
 import { ArrowLeft } from "lucide-react";
 import { WithCurrentTime } from "./lib/playbackClock";
-import { fetchArtist, getPlaylistDetails, getRadio, getRelatedRecommendations, getSong, getSongAlbumId, loadRemainingPlaylistPages, type ArtistPage, type PlaylistDetails, type PlaylistTrack, type SearchResult } from "./lib/search";
+import { fetchArtist, getLibraryTab, getPlaylistDetails, getRadio, getRelatedRecommendations, getSong, getSongAlbumId, loadRemainingPlaylistPages, type ArtistPage, type PlaylistDetails, type PlaylistTrack, type SearchResult } from "./lib/search";
 import { shareUrl } from "./lib/shareLink";
 import { parseMusicLink } from "./lib/musicLink";
 import {
@@ -73,6 +73,7 @@ import { EMPTY_HISTORY, stepBack, stepForward, visit, type Page, type PageHistor
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isTauriEnvironment } from "./lib/search";
+import { arrange, useHomeLayout } from "./lib/homeLayout";
 import { reportInstall } from "./lib/usageCount";
 import { applyDisplayChoices, applyIdleMinutes, loadIdleMinutes, openImmersive, saveIdleMinutes, type IdleMinutes } from "./lib/immersive";
 import { usePlayback } from "./lib/usePlayback";
@@ -369,6 +370,41 @@ function App() {
     [historySections],
   );
 
+  // What Top Picks shows (Settings, General): YouTube Music's suggestions, the listener's liked
+  // songs or what they played lately. Their own pick falls back to the suggestions while it is
+  // empty (signed out, nothing liked or played yet).
+  const homeLayout = useHomeLayout();
+  const [likedPicks, setLikedPicks] = useState<SearchResult[]>([]);
+  useEffect(() => {
+    if (homeLayout.topPicks !== "liked" || !isLoggedIn) return;
+    let cancelled = false;
+    void getLibraryTab("songs")
+      .then((songs) => {
+        if (!cancelled) setLikedPicks(songs.filter((song) => Boolean(song.videoId)).slice(0, 8));
+      })
+      .catch((err: unknown) => console.warn("[DOT Music] Liked songs for Top Picks failed:", err));
+    return () => {
+      cancelled = true;
+    };
+  }, [homeLayout.topPicks, isLoggedIn]);
+  const homeTopPicks = useMemo(() => {
+    const own =
+      homeLayout.topPicks === "liked"
+        ? likedPicks
+        : homeLayout.topPicks === "recent"
+          ? recentHistory.filter((item, i, all) => all.findIndex((other) => other.videoId === item.videoId) === i).slice(0, 8)
+          : [];
+    return own.length > 0 ? { items: own, shelfIndex: -1 } : { items: topPicksItems, shelfIndex: topPicksShelfIndex };
+  }, [homeLayout.topPicks, likedPicks, recentHistory, topPicksItems, topPicksShelfIndex]);
+  // The shelves listed under Top Picks, for the order setting.
+  const homeShelfTitles = useMemo(
+    () =>
+      homeSections
+        .filter((_, i) => !(homeTopPicks.items.length > 0 && i === homeTopPicks.shelfIndex))
+        .map((section) => section.title),
+    [homeSections, homeTopPicks],
+  );
+
   const featuredPlaylists = useMemo(() => {
     const seen = new Set<string>();
     const list: SearchResult[] = [];
@@ -444,10 +480,14 @@ function App() {
     [storedHistory, closeArtist, rememberReturn],
   );
   // "For you" needs listening history to go on; without any it is left out.
-  const moodTiles = useMemo(
-    () => MOOD_TILES.filter((tile) => tile.id !== FOR_YOU || hasForYou(storedHistory)),
-    [storedHistory],
-  );
+  // In the listener's order (Settings, General).
+  const moodTiles = useMemo(() => {
+    const order = arrange(MOOD_TILES.map((tile) => tile.id), homeLayout.moods);
+    return order
+      .map((id) => MOOD_TILES.find((tile) => tile.id === id))
+      .filter((tile): tile is MoodTile => tile !== undefined)
+      .filter((tile) => tile.id !== FOR_YOU || hasForYou(storedHistory));
+  }, [storedHistory, homeLayout.moods]);
 
   // Playlists: only the latest request may fill the view.
   const openPlaylist = useCallback(async (playlistId: string) => {
@@ -1362,14 +1402,15 @@ function App() {
     return (
       <HomeView
         sections={homeSections}
-        topPicksItems={topPicksItems}
-        topPicksShelfIndex={topPicksShelfIndex}
+        topPicksItems={homeTopPicks.items}
+        topPicksShelfIndex={homeTopPicks.shelfIndex}
         isLoadingMore={account.isLoadingMore}
         isPlaying={playback.playerState === "playing"}
         onPlay={selectTrack}
         onOpenPlaylist={openCollection}
         moodTiles={moodTiles}
         onOpenMood={openMood}
+        blockOrder={homeLayout.blocks}
         unavailable={account.homeUnavailable}
         isRetrying={account.isRetryingHome}
         onRetry={() => void account.retryHome()}
@@ -1497,6 +1538,7 @@ function App() {
           onImmersiveIdleChange={updateImmersiveIdle}
           isLoggedIn={isLoggedIn}
           accountEmail={account.userProfile?.email}
+          homeShelfTitles={homeShelfTitles}
           onSignOut={handleSignOut}
           onClose={() => setShowSettingsModal(false)}
         />

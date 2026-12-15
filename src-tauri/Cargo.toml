@@ -52,16 +52,23 @@ objc2-core-foundation = { version = "0.3", default-features = false, features = 
 tauri-plugin-autostart = "2"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-notification = "2"
+# One running copy: opening the app again focuses it instead of starting a second one.
+tauri-plugin-single-instance = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-window-state = "2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Other players on the session bus (MPRIS), to pause when one starts playing (other_playback.rs).
 zbus = "5"
+# Whether the desktop composites windows, so the tray player knows if it can be see-through (tray.rs).
+# The same version Tauri itself uses.
+gtk = "0.18"
 
 [target."cfg(windows)".dependencies]
 souvlaki = "0.9"
 # Other apps' media sessions, to pause when one starts playing (other_playback.rs).
-windows = { version = "0.62", features = ["Media_Control", "Foundation", "Foundation_Collections", "Win32_System_WinRT"] }
+# Wdk_System_SystemServices + Win32_System_SystemInformation: the Windows build number, for the
+# tray player's Windows 11 blur (tray.rs).
+windows = { version = "0.62", features = ["Media_Control", "Foundation", "Foundation_Collections", "Win32_System_WinRT", "Wdk_System_SystemServices", "Win32_System_SystemInformation"] }
 # Lyrics requests use rustls on Windows: the system TLS was not reaching the lyrics services there.
 reqwest = { version = "0.12", features = ["rustls-tls"] }

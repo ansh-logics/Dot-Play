@@ -13,10 +13,10 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::window::{Effect, EffectState, EffectsBuilder};
+use tauri::window::{Color, Effect, EffectState, EffectsBuilder};
 use tauri::{
-    AppHandle, Emitter, Manager, PhysicalPosition, Rect, Runtime, WebviewUrl, WebviewWindow,
-    WebviewWindowBuilder, WindowEvent, Wry,
+    AppHandle, Emitter, Manager, PhysicalPosition, Rect, Runtime, Theme, WebviewUrl,
+    WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry,
 };
 
 pub const POPOVER_LABEL: &str = "tray";
@@ -108,29 +108,80 @@ pub fn init(app: &AppHandle, app_url: Option<tauri::Url>) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Whether the popover window can be see-through, for its rounded corners.
+///
+/// On Linux a transparent window only shows the desktop behind it when the desktop composites
+/// windows. Without a compositor (some X11 window managers, or compositing turned off) the
+/// clear parts come out black or full of leftover pixels, so the window is drawn solid there.
+/// Even with one there is no blur behind it, so the page draws its own solid panel on Linux
+/// either way (the `is-linux` class in the tray page).
+#[cfg(target_os = "linux")]
+fn can_be_transparent() -> bool {
+    gtk::gdk::Screen::default().is_some_and(|screen| screen.is_composited())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn can_be_transparent() -> bool {
+    true
+}
+
+/// Whether Windows can draw its own blur (acrylic) behind the popover.
+///
+/// Windows 11 22H2 (build 22621) and later have it as a system backdrop that stays smooth.
+/// Older Windows either lacks it or only has a version that lags, so there the page draws its
+/// dark panel instead (the `is-windows` class in the tray page).
+#[cfg(windows)]
+fn windows_blur() -> bool {
+    use windows::Wdk::System::SystemServices::RtlGetVersion;
+    use windows::Win32::System::SystemInformation::OSVERSIONINFOW;
+    let mut info = OSVERSIONINFOW {
+        dwOSVersionInfoSize: std::mem::size_of::<OSVERSIONINFOW>() as u32,
+        ..Default::default()
+    };
+    // Safe: RtlGetVersion only fills in the struct it is handed, which lives for the call.
+    let status = unsafe { RtlGetVersion(&mut info) };
+    status.0 >= 0 && info.dwBuildNumber >= 22621
+}
+
+#[cfg(not(windows))]
+fn windows_blur() -> bool {
+    false
+}
+
 /// Creates the (hidden) popover window.
 fn build_popover(app: &AppHandle) -> tauri::Result<WebviewWindow> {
-    let builder = WebviewWindowBuilder::new(app, POPOVER_LABEL, WebviewUrl::App("tray.html".into()));
+    let transparent = can_be_transparent();
+    let mut builder = WebviewWindowBuilder::new(app, POPOVER_LABEL, WebviewUrl::App("tray.html".into()));
+    if !transparent {
+        // The page's own panel colour, so the window behind it never shows as white or black.
+        builder = builder.background_color(Color(24, 24, 28, 255));
+    }
+    // Native macOS popover blur behind the transparent page.
+    let mut effects = EffectsBuilder::new()
+        .effect(Effect::Popover)
+        .state(EffectState::Active)
+        .radius(14.0);
+    if windows_blur() {
+        // Windows 11's acrylic, dark to match the page's white text. The page is told so it
+        // leaves out its own solid panel.
+        effects = effects.effect(Effect::Acrylic);
+        builder = builder
+            .theme(Some(Theme::Dark))
+            .initialization_script("window.__TRAY_BLUR__ = true;");
+    }
     let window = crate::same_webview_flags(builder)
         .title("dot(.)music")
         .inner_size(POPOVER_WIDTH, POPOVER_HEIGHT)
         .resizable(false)
         .decorations(false)
-        .transparent(true)
+        .transparent(transparent)
         .shadow(true)
         .always_on_top(true)
         .skip_taskbar(true)
         .visible_on_all_workspaces(true)
         .visible(false)
         .focused(false)
-        // Native macOS popover blur behind the transparent page.
-        .effects(
-            EffectsBuilder::new()
-                .effect(Effect::Popover)
-                .state(EffectState::Active)
-                .radius(14.0)
-                .build(),
-        )
+        .effects(effects.build())
         .build()?;
 
     #[cfg(target_os = "macos")]

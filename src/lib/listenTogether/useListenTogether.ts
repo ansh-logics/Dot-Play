@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PlaybackDeck, PlaybackState } from "../engine/deck";
+import { getAutoplayTracks } from "../search";
 import type { SearchResult } from "../search";
 import {
   inviteLink,
@@ -17,8 +18,9 @@ import type { PartyStatus } from "./partyClient";
 import type { RoomPlaybackHooks } from "./playbackIntent";
 import { LIMITS } from "./protocol";
 import type { ErrorCode, PublicState, Role, Track, UpdateKind } from "./protocol";
-import { currentEntry, routeIntent, toSearchResult, upcomingEntries } from "./roomControls";
+import { currentEntry, routeIntent, toSearchResult, toTrack, upcomingEntries } from "./roomControls";
 import type { RoomAction } from "./roomControls";
+import { roomSession, SUGGEST_COUNT, suggestionDue } from "./suggestions";
 import { driftAction, expectedPosition, INITIAL_LEAD_S, INITIAL_RESUME_LEAD_S, learnLead, PAUSED_THRESHOLD_S } from "./timeline";
 
 const REFUSALS: Record<"notController" | "localOnly" | "notReady", string> = {
@@ -296,6 +298,30 @@ export function useListenTogether(options: { showToast: (message: string) => voi
     }),
     [],
   );
+
+  // Suggested songs: when the room is about to run out, the host adds similar songs, so the
+  // music keeps going like Autoplay does when listening alone. Only the host fetches, so the
+  // room never gets two batches; once per song.
+  const suggestedForRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!state || role !== "host" || status !== "live") return;
+    const entryId = suggestionDue(state);
+    if (entryId === null || suggestedForRef.current === entryId) return;
+    suggestedForRef.current = entryId;
+    void getAutoplayTracks(roomSession(state), SUGGEST_COUNT)
+      .then((tracks) => {
+        const latest = latestRef.current;
+        if (!latest.state || latest.role !== "host") return;
+        // Someone may have queued songs while this was fetching.
+        if (suggestionDue(latest.state) === null) return;
+        const queued = new Set(latest.state.queue.map((entry) => entry.videoId));
+        const fresh = tracks.filter((track) => !queued.has(track.videoId));
+        if (fresh.length > 0) clientRef.current?.send({ t: "queueAdd", tracks: fresh.map(toTrack) });
+      })
+      .catch((err) => {
+        console.warn("[DOT Music] Listen Together suggestions failed:", err);
+      });
+  }, [state, role, status]);
 
   const active =
     state !== null &&

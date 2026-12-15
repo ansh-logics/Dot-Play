@@ -64,6 +64,12 @@ const MAX_SKIPS_IN_A_ROW = 5;
 
 /** Seconds of playback before a song counts as played in YouTube Music history. */
 const RECORD_AFTER_SECONDS = 10;
+/**
+ * How often the position is saved while a song plays. Quitting (from the tray or menu, an update
+ * restart, shutting the computer down) closes the app without a last save, so without this the
+ * song would come back at its start, or wherever it was last paused.
+ */
+const POSITION_SAVE_MS = 5000;
 
 /** A crossfade from the song playing to the next, on the idle player (`slot`). */
 interface CrossfadeTransition {
@@ -1128,6 +1134,13 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
     const timer = window.setInterval(syncPlayerTime, playerState === "playing" ? 100 : 250);
     return () => window.clearInterval(timer);
   }, [isPlayerReady, currentTrack, playerState]);
+
+  // Save the position every few seconds while a song plays (see POSITION_SAVE_MS).
+  useEffect(() => {
+    if (playerState !== "playing") return;
+    const timer = window.setInterval(() => persistCurrentPosition(currentTimeRef.current), POSITION_SAVE_MS);
+    return () => window.clearInterval(timer);
+  }, [playerState, persistCurrentPosition, currentTimeRef]);
 
   // Record the song once it has actually played long enough (not on a restored position).
   useEffect(() => {
