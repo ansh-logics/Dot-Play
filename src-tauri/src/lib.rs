@@ -226,6 +226,9 @@ pub fn run() {
         .manage(updater::PendingUpdate::default())
         .manage(desktop::GlobalKeys::default())
         .manage(remote::RemoteHub::default())
+        // First of all plugins: a second launch hands over to the running copy and quits
+        // before anything else starts.
+        .plugin(desktop::single_instance_plugin())
         // Info and up only: the default (trace) logs every websocket frame and window event, to the
         // terminal, the log file and the web views, which slows the app down.
         .plugin(tauri_plugin_log::Builder::default().level(log::LevelFilter::Info).build())

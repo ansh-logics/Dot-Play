@@ -45,13 +45,23 @@ button {
   transition: background 0.6s ease;
 }
 
-/* Windows: no native blur behind the transparent window (the macOS popover effect does nothing
-   there), so the panel is drawn here, solid and dark, with rounded corners and a hairline rim. */
-html.is-windows {
+/* Windows 11 22H2 and later: the system's dark acrylic blur sits behind the page, so the page only
+   adds the album tint, as on the Mac, in white text to match the dark blur. */
+html.is-windows-blur {
   --tray-ink: 255, 255, 255;
 }
 
-html.is-windows .tray {
+/* Linux and older Windows: no native blur behind the transparent window (the macOS popover effect does
+   nothing there), so the panel is drawn here, solid and dark, with rounded corners and a hairline
+   rim. On a Linux desktop without a compositor the window itself is solid in the same colour, so
+   the corners simply blend in. */
+html.is-windows,
+html.is-linux {
+  --tray-ink: 255, 255, 255;
+}
+
+html.is-windows .tray,
+html.is-linux .tray {
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background:
