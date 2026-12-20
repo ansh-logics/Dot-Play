@@ -6,9 +6,10 @@ import { downloadFor, type RepoInfo } from "../lib/github";
 
 /**
  * Real screenshots from the Android app (Home, Now Playing, Lyrics), light and dark, in
- * public/shots/android-<screen>-<mode>.webp. Until they exist the section shows no phones.
+ * public/shots/android-<screen>-<mode>.webp, status bar cropped off. Without them
+ * (ANDROID_SHOTS_READY false) the section shows no phones.
  */
-const ANDROID_SHOTS_READY = false;
+const ANDROID_SHOTS_READY = true;
 
 const SCREENS = [
   { id: "home", label: "Home" },
@@ -66,8 +67,8 @@ function Phones() {
               src={`/shots/android-${s.id}-${mode}.webp`}
               alt={`dot(.)music for Android: ${s.label}, ${mode} mode`}
               loading="lazy"
-              width={600}
-              height={1270}
+              width={571}
+              height={1207}
             />
             <figcaption>{s.label}</figcaption>
           </motion.figure>
