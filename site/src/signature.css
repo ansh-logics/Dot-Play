@@ -717,3 +717,54 @@ body::after {
     grid-column: 1 / -1;
   }
 }
+
+/* ---------- Android: the app's looks ---------- */
+
+.android-looks {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.android-looks::-webkit-scrollbar {
+  display: none;
+}
+
+.android-looks button {
+  flex: none;
+}
+
+.android-mode-note {
+  margin: 0;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+/* A new look fades in over the old one. */
+.android-phone img {
+  animation: phone-in 0.45s var(--ease) both;
+}
+
+@keyframes phone-in {
+  from {
+    opacity: 0.2;
+    transform: scale(0.985);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .android-phone img {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .android-looks {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    width: 100%;
+  }
+}

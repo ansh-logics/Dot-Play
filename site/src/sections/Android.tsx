@@ -6,29 +6,70 @@ import { downloadFor, type RepoInfo } from "../lib/github";
 import { THEME_EVENT, currentTheme } from "./ThemeToggle";
 
 /**
- * Real screenshots from the Android app (Home, Now Playing, Lyrics), light and dark, in
- * public/shots/android-<screen>-<mode>.webp, status bar cropped off. Without them
+ * Real screenshots from the Android app, status bar cropped off, playing the same songs as the
+ * desktop Flow shots: public/shots/android-<look>[-<variant>]-<screen>.webp. Without them
  * (ANDROID_SHOTS_READY false) the section shows no phones.
  */
 const ANDROID_SHOTS_READY = true;
 
-const SCREENS = [
-  { id: "home", label: "Home" },
-  { id: "player", label: "Now Playing" },
-  { id: "lyrics", label: "Lyrics" },
-] as const;
+const SCREENS = ["home", "player", "lyrics"] as const;
+const SCREEN_LABEL = { home: "Home", player: "Now Playing", lyrics: "Lyrics" } as const;
 
 type Mode = "light" | "dark";
+
+interface Variant {
+  id: string;
+  label: string;
+  /** The file name part before the screen, e.g. "classic-light" or "pod-white". */
+  file: string;
+}
+
+interface Look {
+  id: string;
+  label: string;
+  /** Light/dark for the colour themes, bodies for Pod; none for one-look skins. */
+  variants: Variant[];
+  /** "light-dark" variants start in the page's own theme. */
+  followsTheme?: boolean;
+  /** The first screen's name, when it isn't Home (Pod opens on its menu). */
+  homeLabel?: string;
+  /** One line for skins with a single look, shown where the variant switch would be. */
+  note?: string;
+}
+
+const modes = (look: string): Variant[] => [
+  { id: "light", label: "Light", file: `${look}-light` },
+  { id: "dark", label: "Dark", file: `${look}-dark` },
+];
+
+const LOOKS: Look[] = [
+  { id: "classic", label: "Classic", variants: modes("classic"), followsTheme: true },
+  { id: "coffee", label: "Coffee", variants: modes("coffee"), followsTheme: true },
+  { id: "grey", label: "Grey", variants: modes("grey"), followsTheme: true },
+  { id: "glass", label: "Glass", variants: [{ id: "glass", label: "Glass", file: "glass" }], note: "Frosted glass, tinted by the cover that's playing." },
+  { id: "plain", label: "Plain", variants: [{ id: "plain", label: "Plain", file: "plain" }], note: "True black, nothing in the way of the music." },
+  { id: "cassette", label: "Cassette", variants: [{ id: "cassette", label: "Cassette", file: "cassette" }], note: "A tape deck with VU meters, and the lyrics on its display." },
+  {
+    id: "pod",
+    label: "Pod",
+    homeLabel: "Menu",
+    variants: [
+      { id: "black", label: "Black", file: "pod" },
+      { id: "white", label: "White", file: "pod-white" },
+      { id: "silver", label: "Silver", file: "pod-silver" },
+    ],
+  },
+];
 
 const POINTS = [
   "Your YouTube Music library, playlists and search",
   "Lyrics that glide line by line as the song plays",
-  "Light and dark, in calm colours, or a cassette deck and a click wheel if you like",
+  "Three colour themes in light and dark, or glass, a cassette deck and a click wheel",
   "Scrobbles to Last.fm, and tells you when an update is out",
 ];
 
-/** The phones show the page's theme and follow the theme switch; their own switch shows the other one. */
-function useStartMode(): [Mode, (m: Mode) => void] {
+/** The page's theme, following the site's light/dark switch. */
+function usePageTheme(): Mode {
   const [mode, setMode] = useState<Mode>("light");
   useEffect(() => {
     setMode(currentTheme());
@@ -36,47 +77,76 @@ function useStartMode(): [Mode, (m: Mode) => void] {
     window.addEventListener(THEME_EVENT, follow);
     return () => window.removeEventListener(THEME_EVENT, follow);
   }, []);
-  return [mode, setMode];
+  return mode;
+}
+
+/** A row of pill tabs; the selected one is filled. */
+function Tabs({ label, items, value, onPick, className = "" }: { label: string; items: { id: string; label: string }[]; value: string; onPick: (id: string) => void; className?: string }) {
+  return (
+    <div className={`platform-switch ${className}`} role="tablist" aria-label={label}>
+      {items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          role="tab"
+          aria-selected={value === item.id}
+          className={value === item.id ? "is-on" : undefined}
+          onClick={() => onPick(item.id)}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function Phones() {
-  const [mode, setMode] = useStartMode();
+  const pageTheme = usePageTheme();
+  const [lookId, setLookId] = useState("classic");
+  // The variant picked per look; colour themes without a pick follow the page's theme.
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  const look = LOOKS.find((l) => l.id === lookId) ?? LOOKS[0];
+  const variantId = picked[look.id] ?? (look.followsTheme ? pageTheme : look.variants[0].id);
+  const variant = look.variants.find((v) => v.id === variantId) ?? look.variants[0];
+
   return (
     <div className="android-phones-wrap">
-      <div className="platform-switch android-mode" role="tablist" aria-label="Phone theme">
-        {(["light", "dark"] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            role="tab"
-            aria-selected={mode === m}
-            className={mode === m ? "is-on" : undefined}
-            onClick={() => setMode(m)}
-          >
-            {m === "light" ? "Light" : "Dark"}
-          </button>
-        ))}
-      </div>
+      <Tabs label="App look" className="android-looks" items={LOOKS} value={look.id} onPick={setLookId} />
+      {look.variants.length > 1 ? (
+        <Tabs
+          label={`${look.label} variant`}
+          className="android-mode"
+          items={look.variants}
+          value={variant.id}
+          onPick={(id) => setPicked((p) => ({ ...p, [look.id]: id }))}
+        />
+      ) : (
+        <p className="android-mode-note">{look.note}</p>
+      )}
       <div className="android-phones">
-        {SCREENS.map((s, n) => (
-          <motion.figure
-            key={s.id}
-            className={`android-phone android-phone--${n}`}
-            initial={{ opacity: 0, y: 40 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.9, delay: 0.1 * n, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <img
-              src={`/shots/android-${s.id}-${mode}.webp`}
-              alt={`dot(.)music for Android: ${s.label}, ${mode} mode`}
-              loading="lazy"
-              width={571}
-              height={1207}
-            />
-            <figcaption>{s.label}</figcaption>
-          </motion.figure>
-        ))}
+        {SCREENS.map((screen, n) => {
+          const label = screen === "home" && look.homeLabel ? look.homeLabel : SCREEN_LABEL[screen];
+          return (
+            <motion.figure
+              key={screen}
+              className={`android-phone android-phone--${n}`}
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.9, delay: 0.1 * n, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <img
+                key={variant.file}
+                src={`/shots/android-${variant.file}-${screen}.webp`}
+                alt={`dot(.)music for Android, ${look.label}${look.variants.length > 1 ? ` ${variant.label}` : ""}: ${label}`}
+                loading="lazy"
+                width={571}
+                height={1207}
+              />
+              <figcaption>{label}</figcaption>
+            </motion.figure>
+          );
+        })}
       </div>
     </div>
   );
