@@ -383,3 +383,17 @@ body::after {
     border-radius: var(--r-md);
   }
 }
+
+/* ---------- Lyrics: copy centred over a wide screenshot ---------- */
+
+.lyrics-show .showcase-text {
+  max-width: 620px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.lyrics-show .screen {
+  max-width: 1080px;
+  margin: clamp(32px, 5vh, 56px) auto 0;
+  text-align: left;
+}

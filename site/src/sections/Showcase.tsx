@@ -19,6 +19,8 @@ function shot(name: string, fullWidth: number | null = 2000) {
 
 /** Screenshots of the app, from `npm run capture`. */
 const SHOTS = {
+  flow: shot("app-flow-grey"),
+  flowLyrics: shot("app-flow-lyrics"),
   apple: shot("app-apple"),
   nothing: shot("app-nothing"),
   vinyl: shot("app-vinyl"),
@@ -61,12 +63,13 @@ function Copy({ kicker, title, children }: { kicker: string; title: ReactNode; c
 
 
 const MOODS = [
+  { id: "flow", label: "Flow", note: "Your queue as a fan of album covers, with a glass bar." },
   { id: "apple", label: "Apple", note: "Frosted glass in your album's colours." },
   { id: "nothing", label: "Nothing", note: "Stark, in dot matrix." },
   { id: "vinyl", label: "Vinyl", note: "A record that spins up and coasts to a stop." },
   { id: "cassette", label: "Cassette", note: "A hi-fi deck with piano keys and a tape counter." },
 ] as const;
-const MOOD_SHOTS = { apple: SHOTS.apple, nothing: SHOTS.nothing, vinyl: SHOTS.vinyl, cassette: SHOTS.cassette };
+const MOOD_SHOTS = { flow: SHOTS.flow, apple: SHOTS.apple, nothing: SHOTS.nothing, vinyl: SHOTS.vinyl, cassette: SHOTS.cassette };
 
 /** The player styles as real screenshots. They advance on their own while on screen until the
  *  visitor picks one; then the choice stays. */
@@ -85,7 +88,7 @@ function Moods() {
 
   return (
     <section className="showcase moods" id="styles">
-      <Copy kicker="Styles" title="Four moods. One player.">
+      <Copy kicker="Styles" title="Five moods. One player.">
         Spin the style wheel at the edge of the screen and the whole player changes. Your album art sets the colours.
       </Copy>
       <Reveal className="mood-stage" delay={0.1}>
@@ -126,6 +129,28 @@ function Moods() {
         <p className="mood-note" aria-live="polite">
           <b>{mood.label}.</b> {mood.note}
         </p>
+      </Reveal>
+    </section>
+  );
+}
+
+/** Lyrics beside the cards in the Flow style, from a real screenshot. */
+function Lyrics() {
+  return (
+    <section className="showcase lyrics-show" id="lyrics">
+      <Copy kicker="Lyrics" title="Sing along, word by word.">
+        Lyrics sit beside the covers and light up as each word is sung. Translate them, read them in Latin letters, or
+        nudge the timing when a line runs early.
+      </Copy>
+      <Reveal delay={0.1}>
+        <div className="screen ink">
+          <img
+            {...SHOTS.flowLyrics}
+            alt="dot(.)music in the Flow style with synced lyrics beside the album covers"
+            {...SHOT_SIZE}
+            loading="lazy"
+          />
+        </div>
       </Reveal>
     </section>
   );
@@ -271,6 +296,7 @@ export function Showcase() {
   return (
     <>
       <Moods />
+      <Lyrics />
       <Spotlight slides={SPOTLIGHT} />
       <Features />
     </>
