@@ -127,6 +127,26 @@ Classic family only (the other families are not shown, to keep the hint quiet).
   and dark, with reduced motion, and the guide pages still render.
 - The user has seen the page and said yes; then it is pushed to `main` (which deploys).
 
+## Facts and calls (from the builder check)
+
+- **Releases that exist:** `linux-v1.9.0` (pre-release: `dot-music_1.9.0_amd64.AppImage`,
+  `dot-music_1.9.0_amd64.deb`), `android-v0.2.0` (pre-release: `dotmusic-android-0.2.0.apk`),
+  `windows-v1.9.0`; the Mac `v1.9.0` full release follows. Match Linux by
+  `/^linux-v\d/` + `.AppImage`/`.deb`, Android by `/^android-v\d/` + `.apk`. Linux install
+  steps and Arch commands: `marketing/v1.9.0/release-notes-linux.md`. `install.sh` is Mac-only.
+- **Flow shots:** the user's files (2000×1256 WebP) are copied into `public/shots` as
+  `app-flow` (green), `app-flow-grey`, `app-flow-lyrics`, with 1000px copies. *(my call: names)*
+- **If phone screenshots are not in hand by launch:** the Android section ships as the APK
+  card and text, with no phones. Placeholders never ship. *(my call)*
+- **Android Light/Dark switch:** a local switch on the section, starting in the visitor's
+  system mode; two image sets. *(my call)*
+- **Live demos and embeds stay dark** inside ink cards in both modes; `embed/` is untouched.
+  *(my call)*
+- **Hero button:** Linux visitors get the AppImage, Android phones the APK; iPhone/iPad (and
+  any unknown device) get "Get dot(.)music" linking to `#install`. *(my call)*
+- **Review before going live:** a local production build (`npm run build` + preview) shown in
+  the browser pane; nothing is pushed until the user says yes. *(my call)*
+
 ## Left to the builder
 
 Exact spacing, card sizes and type scale; wording within the site's existing plain voice;
