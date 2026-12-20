@@ -11,6 +11,7 @@ import {
   removeUpcoming,
   reorderUpcoming,
   restoreUpcoming,
+  rewindToHistory,
   sanitizeSession,
   shuffleUpcoming,
   type QueueSession,
@@ -88,6 +89,52 @@ describe("playing a song", () => {
     });
     const next = playTrackImmediate(before, song("new"), { keepUserQueuedOnly: true });
     expect(ids(next.upcoming)).toEqual(["mine"]);
+  });
+});
+
+describe("stepping back to a played song", () => {
+  it("makes the previous song current and puts the one that was playing next", () => {
+    const next = rewindToHistory(
+      session({ history: [song("a"), song("b"), song("c")], currentTrack: song("d"), upcoming: [song("e"), song("f")] }),
+      song("c"),
+    );
+    expect(next.currentTrack?.videoId).toBe("c");
+    expect(ids(next.history)).toEqual(["a", "b"]);
+    expect(ids(next.upcoming)).toEqual(["d", "e", "f"]);
+    expect(next.currentTime).toBe(0);
+  });
+
+  it("goes back several songs and keeps their order in Up Next", () => {
+    const next = rewindToHistory(
+      session({ history: [song("a"), song("b"), song("c")], currentTrack: song("d"), upcoming: [song("e")] }),
+      song("a"),
+    );
+    expect(next.currentTrack?.videoId).toBe("a");
+    expect(ids(next.history)).toEqual([]);
+    expect(ids(next.upcoming)).toEqual(["b", "c", "d", "e"]);
+  });
+
+  it("does not queue a song twice", () => {
+    const next = rewindToHistory(
+      session({ history: [song("a"), song("b")], currentTrack: song("c"), upcoming: [song("c"), song("b"), song("e")] }),
+      song("b"),
+    );
+    expect(ids(next.upcoming)).toEqual(["c", "e"]);
+  });
+
+  it("uses the most recent play of a repeated song", () => {
+    const next = rewindToHistory(
+      session({ history: [song("a"), song("b"), song("a")], currentTrack: song("c"), upcoming: [] }),
+      song("a"),
+    );
+    expect(ids(next.history)).toEqual(["a", "b"]);
+    expect(ids(next.upcoming)).toEqual(["c"]);
+  });
+
+  it("changes nothing for a song that is not in History", () => {
+    const start = session({ history: [song("a")], currentTrack: song("b"), upcoming: [song("c")] });
+    expect(rewindToHistory(start, song("z"))).toBe(start);
+    expect(rewindToHistory(start, song(""))).toBe(start);
   });
 });
 

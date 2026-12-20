@@ -32,6 +32,8 @@ import { useLyrics } from "./useLyrics";
 import { SkinWheel } from "./SkinWheel";
 import { VinylRecord } from "./VinylRecord";
 import { CassetteDeck } from "./CassetteDeck";
+import { FlowStage } from "./FlowStage";
+import { FlowBar } from "./FlowBar";
 import { useWindowFullscreen } from "../../lib/useWindowFullscreen";
 import { useSettledArtwork } from "./useSettledArtwork";
 import { SettledArt } from "./SettledArt";
@@ -64,6 +66,8 @@ export interface NowPlayingProps {
   onToggleAutoplay: () => void;
   onToggleShuffle: () => void;
   onSelectTrack: (track: SearchResult) => void;
+  /** Steps back to a played song (the Flow fan's left cards). Falls back to onSelectTrack. */
+  onRewindTo?: (track: SearchResult) => void;
   onReorderUpcoming: (upcoming: SearchResult[]) => void;
   onRemoveUpcoming: (index: number) => void;
   onClearUpcoming: () => void;
@@ -429,6 +433,11 @@ function NowPlayingScreen(props: NowPlayingProps) {
       )}
 
       <header className="np-topbar">
+        {/* Flow only (shown by CSS): the song that is playing, in the top pill. */}
+        <div className="np-topbar-song" aria-hidden="true">
+          <span className="np-topbar-song-title">{cleanDisplayTitle(track.title)}</span>
+          <span className="np-topbar-song-artist">{track.artist}</span>
+        </div>
         <button
           type="button"
           className={`np-icon-btn ${wheelOpen ? "is-active" : ""}`}
@@ -497,7 +506,9 @@ function NowPlayingScreen(props: NowPlayingProps) {
         <LayoutGroup>
           <div className="np-stage-row">
             <motion.div
-              layout={!reduceMotion}
+              // Flow places its fan with a CSS transform and its stage never changes size, so
+              // it needs no scripted layout animation (which stutters while a song loads).
+              layout={!reduceMotion && skin !== "flow"}
               // Only re-measure when the arrangement really changes. Without this, Motion
               // measured on every render (10×/s from the time updates) and "corrected" for the
               // stage's own scale while the sheet moved, which jittered.
@@ -549,6 +560,18 @@ function NowPlayingScreen(props: NowPlayingProps) {
                     ) : null
                   }
                 />
+              ) : skin === "flow" ? (
+                <FlowStage
+                  history={session.history}
+                  track={track}
+                  upcoming={session.upcoming}
+                  isPlaying={props.isPlaying}
+                  reduceMotion={reduceMotion}
+                  onPlayTrack={props.onSelectTrack}
+                  onRewindTo={props.onRewindTo ?? props.onSelectTrack}
+                  onPlayPause={props.onPlayPause}
+                  compact={lyricsBeside}
+                />
               ) : (
                 <SettledArt art={art} alt={`${track.title} artwork`} />
               )}
@@ -588,6 +611,29 @@ function NowPlayingScreen(props: NowPlayingProps) {
           </motion.div>
         </LayoutGroup>
       </motion.main>
+
+      {skin === "flow" && (
+        <FlowBar
+          track={track}
+          artUrl={art?.url}
+          isPlaying={props.isPlaying}
+          currentTime={props.currentTime}
+          duration={props.duration}
+          volume={props.volume}
+          isMuted={props.isMuted}
+          lyricsOn={showLyrics}
+          hasLyrics={hasLyrics}
+          hidden={sheetOpen}
+          onPrevious={props.onPrevious}
+          onPlayPause={props.onPlayPause}
+          onNext={props.onNext}
+          onSeek={props.onSeek}
+          onToggleMute={props.onToggleMute}
+          onVolumeChange={props.onVolumeChange}
+          onToggleLyrics={() => setLyricsOn((v) => !v)}
+          onOpenQueue={toggleSheet}
+        />
+      )}
 
       <div className="np-card-dock">
         <motion.div

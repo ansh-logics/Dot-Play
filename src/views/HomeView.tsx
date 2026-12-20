@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { MoodTiles } from "../components/MoodTiles";
-import { TopPicksCarousel } from "../components/TopPicksCarousel";
+import { TopPicksFlow } from "../components/TopPicksFlow";
 import { CardGrid } from "../components/TrackCard";
 import { playableOnly } from "../lib/trackItems";
 import { SectionHeader } from "../components/SectionHeader";
@@ -75,7 +75,7 @@ export const HomeView = memo(function HomeView({
         </div>
       )}
       {hasTopPicks && (
-        <TopPicksCarousel
+        <TopPicksFlow
           items={topPicksItems}
           onPlay={onPlay}
           onOpenPlaylist={onOpenPlaylist}

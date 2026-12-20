@@ -14,6 +14,7 @@ import {
   persistQueueSession,
   playNextUpcoming,
   playTrackImmediate,
+  rewindToHistory,
   removeUpcoming,
   restoreUpcoming,
   shuffleUpcoming,
@@ -599,6 +600,16 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
     [startTrack, intercepted],
   );
 
+  /** Steps back to a played song: it becomes current and what followed it is queued again. */
+  const handleRewindTo = useCallback(
+    (track: SearchResult) => {
+      if (!track.videoId) return;
+      if (intercepted({ kind: "selectUpcoming", track })) return;
+      startTrack(track, (prev) => rewindToHistory(prev, track));
+    },
+    [startTrack, intercepted],
+  );
+
   const selectTrack = useCallback(
     (track: SearchResult, contextList?: SearchResult[]) => {
       if (intercepted({ kind: "playTrack", track })) return;
@@ -790,8 +801,9 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
 
     const { history } = sessionRef.current;
     if (history.length > 0) {
+      // Step back: the song that was playing becomes the next one, not a "played" one.
       const prevTrack = history[history.length - 1];
-      startTrack(prevTrack, (prev) => playTrackImmediate(prev, prevTrack));
+      startTrack(prevTrack, (prev) => rewindToHistory(prev, prevTrack));
       return;
     }
 
@@ -1235,7 +1247,7 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
       if (currentTrack) onToggleLike(currentTrack);
     },
   });
-  useImmersiveBridge({ skin, upcoming: session.upcoming, clock, playing: playerState === "playing", videoId: currentTrack?.videoId ?? null });
+  useImmersiveBridge({ skin, upcoming: session.upcoming, history: session.history, clock, playing: playerState === "playing", videoId: currentTrack?.videoId ?? null });
 
   // Entering a room: keep the listener's own session aside; stop a fade and the sleep timer.
   // Leaving: pause, and bring the own session back (its song cued, paused, where it was).
@@ -1335,6 +1347,7 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
     handleAddToQueue,
     handleAppendTracksToQueue,
     handleSelectUpcoming,
+    handleRewindTo,
     selectTrack,
     handlePlayNext,
     clearSessionHistory,

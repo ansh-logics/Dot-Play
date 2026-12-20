@@ -1,5 +1,5 @@
 /** Visual styles for the full-screen player. Same layout and behaviour; only the look changes. */
-export type PlayerSkinId = "apple" | "nothing" | "vinyl" | "cassette"
+export type PlayerSkinId = "apple" | "nothing" | "vinyl" | "cassette" | "flow"
 
 export interface PlayerSkin {
   id: PlayerSkinId
@@ -11,6 +11,7 @@ export interface PlayerSkin {
 /** Wheel order, top to bottom. */
 export const PLAYER_SKINS: PlayerSkin[] = [
   { id: "cassette", label: "Cassette" },
+  { id: "flow", label: "Flow" },
   { id: "apple", label: "Apple" },
   { id: "nothing", label: "Nothing" },
   { id: "vinyl", label: "Vinyl" },
