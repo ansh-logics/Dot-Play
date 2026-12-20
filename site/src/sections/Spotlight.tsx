@@ -144,7 +144,7 @@ const TOGETHER_POINTS = [
   },
   {
     title: "Faces in the room",
-    text: "See everyone's name and photo, and who added each song to the queue. Up to 15 people, on Mac and Windows.",
+    text: "See everyone's name and photo, and who added each song to the queue. Up to 15 people, on Mac, Windows and Linux.",
   },
 ];
 

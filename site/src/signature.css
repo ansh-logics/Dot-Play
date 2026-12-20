@@ -533,3 +533,40 @@ body::after {
     transform: none;
   }
 }
+
+/* ---------- Install: four tabs ---------- */
+
+.platform-switch .beta-tag {
+  margin-left: 6px;
+  vertical-align: 1px;
+}
+
+.step .command + .command {
+  margin-top: 8px;
+}
+
+@media (max-width: 640px) {
+  .platform-switch {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: var(--r-md);
+  }
+  .platform-switch button {
+    padding: 8px 12px;
+  }
+}
+
+/* The feature slides and the feature grid read as one dark panel: no notch between them. */
+.spotlight:has(+ .features) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  margin-bottom: 0;
+}
+
+.spotlight + .features {
+  margin-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  padding-top: clamp(32px, 5vh, 56px);
+}

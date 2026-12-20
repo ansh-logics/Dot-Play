@@ -17,7 +17,7 @@ export function GuidePage({ guide }: { guide: Guide }) {
         </a>
         <nav className="nav-links" aria-label="Site">
           <a href="/#styles">Styles</a>
-          <a href="/#features">Features</a>
+          <a href="/#android">Android</a>
           <a href="/#install">Install</a>
           <a href="/#faq">FAQ</a>
         </nav>

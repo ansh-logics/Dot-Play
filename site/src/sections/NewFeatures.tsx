@@ -304,8 +304,8 @@ const MORE = [
     text: "Lyrics without real timing show as text from the top. Out of sync on a song? Switch it to text and it stays that way.",
   },
   {
-    title: "Mac and Windows",
-    text: "The same player on both, with updates that install themselves.",
+    title: "Mac, Windows and Linux",
+    text: "The same player on all three, with updates that install themselves.",
   },
 ];
 

@@ -1,9 +1,9 @@
 import { DISCORD_URL, SPONSOR_URL } from "../lib/community";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { animate, motion, useInView, useReducedMotion } from "motion/react";
-import { Check, Copy, Download, FolderInput, ShieldCheck, Terminal } from "lucide-react";
+import { Check, Copy, Download, FolderInput, MessagesSquare, ShieldCheck, Terminal } from "lucide-react";
 import { GUIDE_LINKS } from "../lib/guideLinks";
-import { ISSUES_URL, RELEASES_URL, REPO_URL, VISITOR_PLATFORM, downloadFor, visitorDownload, type Platform, type RepoInfo } from "../lib/github";
+import { ALL_RELEASES_URL, ISSUES_URL, RELEASES_URL, REPO_URL, VISITOR_PLATFORM, downloadFor, visitorDownload, type Platform, type RepoInfo } from "../lib/github";
 import { Logo, StarButton } from "./Nav";
 
 function Counter({ to, decimals = 0, suffix = "" }: { to: number; decimals?: number; suffix?: string }) {
@@ -38,7 +38,7 @@ export function BuiltLight() {
         <span className="red-dot" /> Built light
       </p>
       <h2 id="built-title" className="section-title">
-        Small, fast, and very much a Mac app.
+        Small, fast, and native where it counts.
       </h2>
       <div className="stats">
         {STATS.map((s, i) => (
@@ -149,12 +149,97 @@ function windowsSteps(info: RepoInfo) {
   ];
 }
 
-const PLATFORM_LABEL: Record<"mac" | "windows", string> = { mac: "Mac", windows: "Windows" };
+/** The file name at the end of a download link, for the commands that use it. */
+const fileName = (url: string | null, fallback: string) => url?.split("/").pop() ?? fallback;
+
+function linuxSteps(info: RepoInfo) {
+  const linux = downloadFor(info, "linux");
+  const appImage = fileName(info.appImageUrl, "dot-music_amd64.AppImage");
+  const deb = fileName(info.debUrl, "dot-music_amd64.deb");
+  const debUrl = info.debUrl ?? ALL_RELEASES_URL;
+  return [
+    {
+      icon: <Download size={22} />,
+      title: "Most distros: the AppImage",
+      body: (
+        <>
+          Get the <a href={linux.url}>AppImage</a>
+          {linux.version ? ` (${linux.version})` : ""}, make it runnable and open it. This is the one that updates itself.
+        </>
+      ),
+      extra: <CopyCommand command={`chmod +x ${appImage} && ./${appImage}`} />,
+    },
+    {
+      icon: <Terminal size={22} />,
+      title: "Ubuntu, Debian, Mint, Pop!_OS",
+      body: (
+        <>
+          The <a href={debUrl}>.deb</a> installs it like any other app:
+        </>
+      ),
+      extra: <CopyCommand command={`sudo apt install ./${deb}`} />,
+    },
+    {
+      icon: <Terminal size={22} />,
+      title: "Arch, CachyOS, EndeavourOS, Manjaro",
+      body: <>Use your system's own web engine instead of the AppImage:</>,
+      extra: (
+        <>
+          <CopyCommand command="sudo pacman -S --needed webkit2gtk-4.1 gst-plugins-good gst-plugins-bad gst-libav" />
+          <CopyCommand command={`curl -LO ${debUrl}`} />
+          <CopyCommand command={`ar x ${deb} && tar xf data.tar.* && ./usr/bin/dot-music`} />
+        </>
+      ),
+    },
+  ];
+}
+
+function androidSteps(info: RepoInfo) {
+  const apk = downloadFor(info, "android");
+  return [
+    {
+      icon: <Download size={22} />,
+      title: "Download on your phone",
+      body: (
+        <>
+          Open this page on your phone and get the <a href={apk.url}>APK</a>
+          {apk.version ? ` (${apk.version})` : ""}. Android 8 or newer.
+        </>
+      ),
+    },
+    {
+      icon: <ShieldCheck size={22} />,
+      title: "Allow it once",
+      body: (
+        <>
+          Open the file. Android asks to allow installs from your browser or Files app: tap <b>Settings</b>, turn it on, go back
+          and tap <b>Install</b>.
+        </>
+      ),
+    },
+    {
+      icon: <MessagesSquare size={22} />,
+      title: "It's a beta",
+      body: (
+        <>
+          The app tells you when a new version is out. Found a bug? Tell us in <a href={DISCORD_URL}>#android on Discord</a>.
+        </>
+      ),
+    },
+  ];
+}
+
+const PLATFORM_LABEL: Record<Platform, string> = { mac: "Mac", windows: "Windows", linux: "Linux", android: "Android" };
+const STEPS: Record<Platform, (info: RepoInfo) => Array<{ icon: ReactNode; title: string; body: ReactNode; extra?: ReactNode }>> = {
+  mac: macSteps,
+  windows: windowsSteps,
+  linux: linuxSteps,
+  android: androidSteps,
+};
 
 export function Install({ info }: { info: RepoInfo }) {
-  const [platform, setPlatform] = useState<Platform>(VISITOR_PLATFORM === "windows" ? "windows" : "mac");
-  const steps: Array<{ icon: ReactNode; title: string; body: ReactNode; extra?: ReactNode }> =
-    platform === "windows" ? windowsSteps(info) : macSteps(info);
+  const [platform, setPlatform] = useState<Platform>(VISITOR_PLATFORM ?? "mac");
+  const steps = STEPS[platform](info);
   return (
     <section className="section" id="install" aria-labelledby="install-title">
       <p className="kicker">
@@ -163,8 +248,8 @@ export function Install({ info }: { info: RepoInfo }) {
       <h2 id="install-title" className="section-title">
         Up and running in a minute.
       </h2>
-      <div className="platform-switch" role="tablist" aria-label="Your computer">
-        {(["mac", "windows"] as const).map((p) => (
+      <div className="platform-switch" role="tablist" aria-label="Your device">
+        {(["mac", "windows", "linux", "android"] as const).map((p) => (
           <button
             key={p}
             type="button"
@@ -174,6 +259,7 @@ export function Install({ info }: { info: RepoInfo }) {
             onClick={() => setPlatform(p)}
           >
             {PLATFORM_LABEL[p]}
+            {(p === "linux" || p === "android") && <span className="beta-tag">Beta</span>}
           </button>
         ))}
       </div>
@@ -226,7 +312,7 @@ export function Install({ info }: { info: RepoInfo }) {
 export const FAQ = [
   {
     q: "What is dot(.)music?",
-    a: "A free, open-source desktop app for YouTube Music on Mac and Windows. It plays your YouTube Music library in its own window, with word-synced lyrics, four player styles, a phone remote and Listen Together rooms.",
+    a: "A free, open-source YouTube Music app for Mac, Windows and Linux, with an Android app in beta. It plays your YouTube Music library in its own window, with word-synced lyrics, five player styles, a phone remote and Listen Together rooms.",
   },
   { q: "Is it free?", a: "Yes. dot(.)music is free, and the code is on GitHub." },
   { q: "Do I need a YouTube Music account?", a: "You sign in with your own YouTube Music account inside the app, so your library, playlists and history come with you." },
@@ -235,8 +321,8 @@ export const FAQ = [
     a: "The app is signed, but not yet with a paid Apple Developer ID, so macOS can't verify the developer when it's downloaded in a browser. Install it with the one-line Terminal command instead (see Install) and there's no warning, or allow it once in Privacy & Security. A notarized build is planned.",
   },
   {
-    q: "Which computers does it run on?",
-    a: "Macs with Apple silicon or Intel on macOS 13 Ventura or newer, and 64-bit Windows 10 or 11 PCs.",
+    q: "Which devices does it run on?",
+    a: "Macs with Apple silicon or Intel on macOS 13 Ventura or newer, 64-bit Windows 10 or 11 PCs, 64-bit Linux (beta), and Android phones on Android 8 or newer (beta).",
   },
   {
     q: "Why does Windows warn me when I install it?",
@@ -262,7 +348,14 @@ export const FAQ = [
     q: "Where can I import playlists from?",
     a: "Paste a public playlist or album link from Spotify, Apple Music, Deezer or YouTube, or a plain list of songs, in Library → Import Playlist. Each song is matched on YouTube Music and the playlist is kept on your computer. Spotify shares the first 100 songs of a playlist.",
   },
-  { q: "Is there a Linux version?", a: "Not yet. dot(.)music runs on Mac and Windows today." },
+  {
+    q: "Is there a Linux version?",
+    a: "Yes, in beta. Most distros use the AppImage, which updates itself; Ubuntu, Debian, Mint and Pop!_OS can also install the .deb, and Arch-based systems run it on their own web engine (see Install). Tell us on the Discord if something looks off.",
+  },
+  {
+    q: "Is there an Android app?",
+    a: "Yes, in beta: a native app for Android 8 or newer, with your library, synced lyrics and Last.fm scrobbling. Download the APK from the Install section or GitHub; the app tells you when a new version is out. There is no iPhone app yet.",
+  },
   { q: "Found a bug or have an idea?", a: "Open an issue on GitHub, or tell us on the Discord (the link is in the Community section). Feedback is very welcome." },
 ];
 

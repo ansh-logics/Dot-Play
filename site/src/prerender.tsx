@@ -23,7 +23,7 @@ const AUTHOR = { "@type": "Person", name: "Ansh Bhatt", url: "https://github.com
 const FEATURES = [
   "Word-synced lyrics",
   "Kinetic lyrics that move on the beat",
-  "Four player styles: Apple, Nothing, Vinyl and Cassette",
+  "Five player styles: Flow, Apple, Nothing, Vinyl and Cassette",
   "Listen Together rooms for up to 15 people",
   "Phone Remote over any network, end-to-end encrypted",
   "Playlist import from Spotify, Apple Music, Deezer and YouTube",
@@ -76,12 +76,15 @@ const software = {
   url: `${origin}/`,
   applicationCategory: "MultimediaApplication",
   applicationSubCategory: "Music player",
-  operatingSystem: "macOS 13 or later (Apple silicon and Intel), Windows 10, Windows 11",
+  operatingSystem: "macOS 13 or later (Apple silicon and Intel), Windows 10, Windows 11, Linux (64-bit, beta), Android 8 or later (beta)",
   softwareVersion: appVersion(),
   downloadUrl: RELEASES_URL,
   releaseNotes: RELEASES_URL,
   image: `${origin}/og.png`,
-  screenshot: ["app-apple", "app-vinyl", "app-cassette", "app-lyrics"].map((name) => `${origin}/shots/${name}.jpg`),
+  screenshot: [
+    `${origin}/shots/app-flow.webp`,
+    ...["app-apple", "app-vinyl", "app-cassette", "app-lyrics"].map((name) => `${origin}/shots/${name}.jpg`),
+  ],
   featureList: FEATURES,
   isAccessibleForFree: true,
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
@@ -198,7 +201,7 @@ writeFileSync(
 
 > ${homeDescription}
 
-${NAME} (also written "dot music") is a free, open-source desktop app for YouTube Music, for Mac (Apple silicon and Intel, macOS 13 or later) and Windows 10 or 11. You sign in with your own YouTube Music account. It is an independent project by Ansh Bhatt and is not affiliated with YouTube or Google.
+${NAME} (also written "dot music") is a free, open-source app for YouTube Music, for Mac (Apple silicon and Intel, macOS 13 or later), Windows 10 or 11 and 64-bit Linux (beta), with an Android app in beta (Android 8 or later). You sign in with your own YouTube Music account. It is an independent project by Ansh Bhatt and is not affiliated with YouTube or Google.
 
 ## Features
 
