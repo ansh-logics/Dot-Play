@@ -26,74 +26,76 @@ export function GuidePage({ guide }: { guide: Guide }) {
           <a className="btn btn-red btn-sm" href="/#install">Download</a>
         </div>
       </header>
-      <main id="main" className="guide">
-        <p className="kicker">
-          <span className="red-dot" /> {guide.kicker}
-        </p>
-        <h1 className="guide-title">{guide.h1}</h1>
-        <p className="guide-intro">{guide.intro}</p>
-        <div className="hero-ctas guide-ctas">
-          <a className="btn btn-red btn-lg" href="/#install">Download dot(.)music</a>
-          <a className="btn btn-ghost btn-lg" href={REPO_URL}>See the code on GitHub</a>
-        </div>
-        <p className="guide-meta">Free and open source · Mac (Apple silicon or Intel, macOS 13+) and Windows 10 or 11</p>
+      <div className="sheet">
+        <main id="main" className="guide">
+          <p className="kicker">
+            <span className="red-dot" /> {guide.kicker}
+          </p>
+          <h1 className="guide-title">{guide.h1}</h1>
+          <p className="guide-intro">{guide.intro}</p>
+          <div className="hero-ctas guide-ctas">
+            <a className="btn btn-red btn-lg" href="/#install">Download dot(.)music</a>
+            <a className="btn btn-ghost btn-lg" href={REPO_URL}>See the code on GitHub</a>
+          </div>
+          <p className="guide-meta">Free and open source · Mac (Apple silicon or Intel, macOS 13+) and Windows 10 or 11</p>
 
-        {guide.sections.map((section) => (
-          <section key={section.heading} className="guide-section">
-            <h2>{section.heading}</h2>
-            {section.paragraphs.map((text) => (
-              <p key={text}>{text}</p>
-            ))}
-            {section.list && (
-              <ul>
-                {section.list.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            )}
-            {section.image && (
-              <figure className="guide-shot">
-                <img
-                  src={section.image.src}
-                  alt={section.image.alt}
-                  width={section.image.width}
-                  height={section.image.height}
-                  loading="lazy"
-                  decoding="async"
-                />
-              </figure>
-            )}
-          </section>
-        ))}
-
-        {guide.faq.length > 0 && (
-          <section className="guide-section" aria-labelledby="guide-faq-title">
-            <h2 id="guide-faq-title">Questions</h2>
-            <div className="faq">
-              {guide.faq.map((item) => (
-                <details key={item.q} className="faq-item">
-                  <summary>{item.q}</summary>
-                  <p>{item.a}</p>
-                </details>
+          {guide.sections.map((section) => (
+            <section key={section.heading} className="guide-section">
+              <h2>{section.heading}</h2>
+              {section.paragraphs.map((text) => (
+                <p key={text}>{text}</p>
               ))}
-            </div>
-          </section>
-        )}
+              {section.list && (
+                <ul>
+                  {section.list.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              )}
+              {section.image && (
+                <figure className="guide-shot">
+                  <img
+                    src={section.image.src}
+                    alt={section.image.alt}
+                    width={section.image.width}
+                    height={section.image.height}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </figure>
+              )}
+            </section>
+          ))}
 
-        <section className="guide-section guide-more" aria-labelledby="guide-more-title">
-          <h2 id="guide-more-title">More about dot(.)music</h2>
-          <ul className="guide-links">
-            <li>
-              <a href="/">Everything dot(.)music does</a>
-            </li>
-            {others.map((link) => (
-              <li key={link.slug}>
-                <a href={`/${link.slug}`}>{link.label}</a>
+          {guide.faq.length > 0 && (
+            <section className="guide-section" aria-labelledby="guide-faq-title">
+              <h2 id="guide-faq-title">Questions</h2>
+              <div className="faq">
+                {guide.faq.map((item) => (
+                  <details key={item.q} className="faq-item">
+                    <summary>{item.q}</summary>
+                    <p>{item.a}</p>
+                  </details>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="guide-section guide-more" aria-labelledby="guide-more-title">
+            <h2 id="guide-more-title">More about dot(.)music</h2>
+            <ul className="guide-links">
+              <li>
+                <a href="/">Everything dot(.)music does</a>
               </li>
-            ))}
-          </ul>
-        </section>
-      </main>
+              {others.map((link) => (
+                <li key={link.slug}>
+                  <a href={`/${link.slug}`}>{link.label}</a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </main>
+      </div>
       <footer className="footer">
         <a href="/" className="logo" aria-label="dot(.)music home">
           dot(<span className="logo-dot" />)music

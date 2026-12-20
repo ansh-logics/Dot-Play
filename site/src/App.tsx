@@ -13,15 +13,17 @@ export function App() {
     <>
       <a className="skip-link" href="#main">Skip to content</a>
       <Nav info={info} />
-      <main id="main">
-        <Hero info={info} />
-        <Showcase />
-        <BuiltLight />
-        <Install info={info} />
-        <Community />
-        <Faq />
-        <FinalCta info={info} />
-      </main>
+      <div className="sheet">
+        <main id="main">
+          <Hero info={info} />
+          <Showcase />
+          <BuiltLight />
+          <Install info={info} />
+          <Community />
+          <Faq />
+          <FinalCta info={info} />
+        </main>
+      </div>
       <Footer />
       <Snow />
       {/* Vercel Web Analytics: page views, no cookies. */}

@@ -1,0 +1,346 @@
+/*
+ * The site's look: big rounded cards stacked on a dark base, chalk and black ink, light grain,
+ * one red accent. Loaded after styles.css and overrides its colours and surfaces.
+ *
+ * Tokens describe what sits on the sheet. Anything drawn as a dark product surface (the screens,
+ * the feature slides, the feature grid, the nav, the footer) is an "ink" scope: it resets the
+ * tokens to their dark values, so the demos' own dark styles keep working in light mode too.
+ */
+
+:root {
+  /* Dark mode (the default) */
+  --base: #000000;
+  --sheet: #0b0b0c;
+  --card: #161618;
+  --card-high: #212124;
+  --ink-card: #212124;
+  --ink: #f4f3f1;
+  --dim: #a09d99;
+  --faint: rgba(244, 243, 241, 0.56);
+  --line: #2e2e32;
+  --accent: #ff5a5f;
+  --red: #ff5a5f;
+  --bg: var(--sheet);
+  --dot-grid: rgba(255, 255, 255, 0.1);
+  --shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.9);
+  --r-lg: 36px;
+  --r-md: 22px;
+  --sheet-gap: clamp(6px, 0.9vw, 12px);
+  color-scheme: dark light;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --base: #0b0b0c;
+    --sheet: #f0ede6;
+    --card: #ffffff;
+    --card-high: #ece9e4;
+    --ink-card: #151413;
+    --ink: #151413;
+    --dim: #66625d;
+    --faint: #7a756f;
+    --line: #ddd8d0;
+    --accent: #d71921;
+    --red: #d71921;
+    --dot-grid: rgba(21, 20, 19, 0.09);
+    --shadow: 0 30px 70px -44px rgba(40, 30, 20, 0.55);
+  }
+}
+
+/* Dark product surfaces keep their dark values in both modes. */
+.ink,
+.nav,
+.footer,
+.spotlight,
+.features,
+.final,
+.command,
+.snow-toggle {
+  --ink: #f4f3f1;
+  --dim: #a09d99;
+  --faint: rgba(244, 243, 241, 0.56);
+  --line: rgba(255, 255, 255, 0.1);
+  --card: rgba(255, 255, 255, 0.05);
+  --card-high: rgba(255, 255, 255, 0.1);
+  --red: #ff5a5f;
+  --accent: #ff5a5f;
+  --dot-grid: rgba(255, 255, 255, 0.12);
+  color: var(--ink);
+}
+
+/* ---------- Base, sheet, grain ---------- */
+
+html {
+  background: var(--base);
+}
+
+body {
+  background: var(--base);
+  color: var(--ink);
+}
+
+.sheet {
+  position: relative;
+  margin: var(--sheet-gap) var(--sheet-gap) 0;
+  border-radius: var(--r-lg);
+  background: var(--sheet);
+  color: var(--ink);
+  /* the hero's colour wash and the cards stay inside the rounded corners */
+  overflow: clip;
+}
+
+/* Grain over everything, like film. A fixed layer, painted once. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.dotgrid {
+  background-image: radial-gradient(circle, var(--dot-grid) 1.1px, transparent 1.6px);
+}
+
+:focus-visible {
+  outline-color: var(--accent);
+}
+
+/* ---------- Buttons ---------- */
+
+/* The main button: a pill in the text colour (black on chalk, chalk on black). */
+.btn-red,
+.btn-primary {
+  background: var(--ink);
+  color: var(--bg, var(--sheet));
+  box-shadow: none;
+}
+
+.btn-red:hover,
+.btn-primary:hover {
+  background: var(--ink);
+  box-shadow: none;
+  opacity: 0.86;
+}
+
+.nav .btn-red,
+.final .btn-red,
+.ink .btn-red,
+.features .btn-red,
+.spotlight .btn-red {
+  color: #151413;
+}
+
+.btn-ghost {
+  border: 1px solid var(--line);
+  background: transparent;
+}
+
+.btn-ghost:hover {
+  border-color: var(--dim);
+  background: var(--card);
+}
+
+.btn-count {
+  background: var(--card-high);
+}
+
+.beta-tag {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  vertical-align: 2px;
+}
+
+/* ---------- Nav: a floating black pill ---------- */
+
+.nav {
+  inset: 12px 12px auto 12px;
+  max-width: 1120px;
+  margin: 0 auto;
+  height: 56px;
+  padding: 0 10px 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(21, 20, 19, 0.88);
+  box-shadow: 0 16px 40px -20px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.nav.is-hidden {
+  transform: translateY(-140%);
+}
+
+.nav .logo {
+  font-size: 20px;
+}
+
+/* ---------- Hero ---------- */
+
+.hero {
+  padding-top: calc(80px + clamp(28px, 6vh, 72px));
+}
+
+.hero::before {
+  display: none;
+}
+
+.hero-title {
+  font-family: Inter, sans-serif;
+  font-weight: 800;
+  font-size: clamp(44px, min(8vw, 11vh), 108px);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+}
+
+.hero-alt a:hover {
+  color: var(--ink);
+}
+
+/* ---------- Product shots: dark cards ---------- */
+
+.screen {
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--ink-card);
+  box-shadow: var(--shadow);
+}
+
+.screen-glow {
+  display: none;
+}
+
+/* ---------- Tabs ---------- */
+
+.platform-switch,
+.mood-tabs {
+  border: 0;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.platform-switch button:hover {
+  color: var(--ink);
+}
+
+.platform-switch button.is-on,
+.mood-tabs button.is-on {
+  background: var(--ink);
+  color: var(--sheet);
+}
+
+/* ---------- Cards on the sheet ---------- */
+
+.stat,
+.step,
+.community-card {
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--card);
+}
+
+.step-icon {
+  color: var(--accent);
+}
+
+.step-num {
+  color: var(--line);
+}
+
+.upi-copy {
+  border-color: var(--line);
+  background: transparent;
+}
+
+.upi-copy:hover {
+  border-color: var(--dim);
+}
+
+.command {
+  border: 0;
+  background: #151413;
+}
+
+.quick-install {
+  border-radius: var(--r-md);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, var(--card)), var(--card) 60%);
+}
+
+.faq {
+  border-top: 0;
+  padding: 4px clamp(20px, 3vw, 32px);
+  border-radius: var(--r-lg);
+  background: var(--card);
+}
+
+.faq-item:last-child {
+  border-bottom: 0;
+}
+
+.faq-item summary::after {
+  color: var(--accent);
+}
+
+/* ---------- Big dark panels on the sheet ---------- */
+
+.spotlight,
+.features,
+.final {
+  margin-left: max(var(--gutter), calc((100% - 1320px) / 2));
+  margin-right: max(var(--gutter), calc((100% - 1320px) / 2));
+  border-radius: var(--r-lg);
+  background: var(--ink-card);
+  --bg: var(--ink-card);
+}
+
+.spotlight {
+  padding-top: clamp(40px, 6vh, 64px);
+}
+
+.features {
+  max-width: none;
+  padding-top: clamp(56px, 8vh, 96px);
+  padding-bottom: clamp(56px, 8vh, 96px);
+}
+
+.final {
+  margin-top: clamp(40px, 6vh, 80px);
+  margin-bottom: clamp(40px, 6vh, 80px);
+}
+
+/* ---------- Footer, on the base below the sheet ---------- */
+
+.footer {
+  border-top: 0;
+}
+
+/* ---------- Snow over a light page ---------- */
+
+@media (prefers-color-scheme: light) {
+  .snow {
+    filter: drop-shadow(0 0 1.5px rgba(21, 20, 19, 0.35));
+  }
+}
+
+@media (max-width: 640px) {
+  .nav {
+    inset: 8px 8px auto 8px;
+    padding-left: 16px;
+  }
+  .spotlight,
+  .features,
+  .final {
+    margin-left: 8px;
+    margin-right: 8px;
+    border-radius: var(--r-md);
+  }
+}
