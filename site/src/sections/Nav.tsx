@@ -1,6 +1,7 @@
 import { MessagesSquare, Star } from "lucide-react";
 import { DISCORD_URL } from "../lib/community";
 import { REPO_URL, visitorDownload, type RepoInfo } from "../lib/github";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function Logo() {
   return (
@@ -39,6 +40,7 @@ export function Nav({ info }: { info: RepoInfo }) {
         <a href="#faq">FAQ</a>
       </nav>
       <div className="nav-actions">
+        <ThemeToggle />
         <a className="btn btn-ghost btn-icon hide-sm" href={DISCORD_URL} target="_blank" rel="noreferrer" aria-label="Join the Discord" title="Join the Discord">
           <MessagesSquare size={16} />
         </a>

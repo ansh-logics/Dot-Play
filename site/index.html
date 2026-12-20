@@ -9,6 +9,13 @@
     <meta name="author" content="Ansh Bhatt" />
     <meta name="application-name" content="dot(.)music" />
     <meta name="theme-color" content="#000000" />
+    <!-- Apply a theme picked with the site's light/dark switch before the page paints. -->
+    <script>
+      try {
+        var theme = localStorage.getItem("dm-site-theme");
+        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="%SITE_URL%/" />
     <meta property="og:type" content="website" />

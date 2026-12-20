@@ -26,7 +26,7 @@ export function App() {
           <FinalCta info={info} />
         </main>
       </div>
-      <Footer />
+      <Footer info={info} />
       <Snow />
       {/* Vercel Web Analytics: page views, no cookies. */}
       <Analytics />

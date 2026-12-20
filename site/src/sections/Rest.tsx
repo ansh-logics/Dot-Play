@@ -399,24 +399,49 @@ export function FinalCta({ info }: { info: RepoInfo }) {
   );
 }
 
-export function Footer() {
+/** Links to every download, the project and the guides, over a big wordmark. */
+export function Footer({ info }: { info: RepoInfo }) {
+  const main = visitorDownload(info);
   return (
-    <footer className="footer">
-      <Logo />
-      <nav className="footer-links" aria-label="Project">
-        <a href={REPO_URL}>GitHub</a>
-        <a href={RELEASES_URL}>Releases</a>
-        <a href={ISSUES_URL}>Report an issue</a>
-        <a href={DISCORD_URL}>Discord</a>
-        <a href={SPONSOR_URL}>Sponsor</a>
-      </nav>
-      <nav className="footer-links footer-guides" aria-label="Guides">
-        {GUIDE_LINKS.map((link) => (
-          <a key={link.slug} href={`/${link.slug}`}>
-            {link.label}
+    <footer className="footer doormat">
+      <div className="doormat-top">
+        <div className="doormat-brand">
+          <Logo />
+          <p>Your music. Every mood. A free, open-source YouTube Music player for every screen.</p>
+          <a className="btn btn-red btn-sm" href={main.url}>
+            <Download size={15} />
+            {main.label}
           </a>
-        ))}
-      </nav>
+        </div>
+        <nav className="doormat-col" aria-label="Download">
+          <h3>Get it</h3>
+          {(["mac", "windows", "linux", "android"] as const).map((p) => (
+            <a key={p} href={downloadFor(info, p).url}>
+              {PLATFORM_LABEL[p]}
+              {(p === "linux" || p === "android") && <span className="beta-tag">Beta</span>}
+            </a>
+          ))}
+        </nav>
+        <nav className="doormat-col" aria-label="Project">
+          <h3>Project</h3>
+          <a href={REPO_URL}>GitHub</a>
+          <a href={RELEASES_URL}>Releases</a>
+          <a href={ISSUES_URL}>Report an issue</a>
+          <a href={DISCORD_URL}>Discord</a>
+          <a href={SPONSOR_URL}>Sponsor</a>
+        </nav>
+        <nav className="doormat-col" aria-label="Guides">
+          <h3>Guides</h3>
+          {GUIDE_LINKS.map((link) => (
+            <a key={link.slug} href={`/${link.slug}`}>
+              {link.label}
+            </a>
+          ))}
+        </nav>
+      </div>
+      <p className="doormat-word" aria-hidden="true">
+        dot(<span className="logo-dot" />)music
+      </p>
       <p className="footer-note">
         Built by Ansh Bhatt · Not affiliated with YouTube or Google · Song titles and cover art belong to their artists and labels.
       </p>

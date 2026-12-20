@@ -29,8 +29,9 @@
   color-scheme: dark light;
 }
 
+/* Light mode: the visitor's system setting, unless they picked a theme with the toggle. */
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not([data-theme="dark"]) {
     --base: #0b0b0c;
     --sheet: #f0ede6;
     --card: #ffffff;
@@ -45,6 +46,30 @@
     --dot-grid: rgba(21, 20, 19, 0.09);
     --shadow: 0 30px 70px -44px rgba(40, 30, 20, 0.55);
   }
+}
+
+:root[data-theme="light"] {
+  --base: #0b0b0c;
+  --sheet: #f0ede6;
+  --card: #ffffff;
+  --card-high: #ece9e4;
+  --ink-card: #151413;
+  --ink: #151413;
+  --dim: #66625d;
+  --faint: #7a756f;
+  --line: #ddd8d0;
+  --accent: #d71921;
+  --red: #d71921;
+  --dot-grid: rgba(21, 20, 19, 0.09);
+  --shadow: 0 30px 70px -44px rgba(40, 30, 20, 0.55);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 /* Dark product surfaces keep their dark values in both modes. */
@@ -365,9 +390,13 @@ body::after {
 /* ---------- Snow over a light page ---------- */
 
 @media (prefers-color-scheme: light) {
-  .snow {
+  :root:not([data-theme="dark"]) .snow {
     filter: drop-shadow(0 0 1.5px rgba(21, 20, 19, 0.35));
   }
+}
+
+:root[data-theme="light"] .snow {
+  filter: drop-shadow(0 0 1.5px rgba(21, 20, 19, 0.35));
 }
 
 @media (max-width: 640px) {
@@ -573,4 +602,126 @@ body::after {
   border-top-left-radius: 0;
   border-top-right-radius: 0;
   padding-top: clamp(32px, 5vh, 56px);
+}
+
+/* ---------- Theme switch: the new theme grows as a circle from the button ---------- */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.theme-toggle {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.nav .theme-toggle {
+  width: 36px;
+  height: 36px;
+}
+
+/* ---------- Footer: a doormat of links over a big wordmark ---------- */
+
+.doormat {
+  display: block;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: clamp(48px, 8vh, 88px) var(--gutter) 28px;
+}
+
+.doormat-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+  gap: clamp(28px, 4vw, 56px);
+}
+
+.doormat-brand .logo {
+  font-size: 24px;
+}
+
+.doormat-brand p {
+  max-width: 300px;
+  margin: 14px 0 20px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--dim);
+}
+
+.doormat-brand .btn-red {
+  color: #151413;
+}
+
+.doormat-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 11px;
+  font-size: 15px;
+}
+
+.doormat-col h3 {
+  margin: 0 0 6px;
+  font-family: Doto, monospace;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.doormat-col a {
+  color: var(--dim);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.doormat-col a:hover {
+  color: var(--ink);
+}
+
+.doormat-col .beta-tag {
+  margin-left: 6px;
+}
+
+/* The wordmark fills the width, cut off by the bottom like a doormat. */
+.doormat-word {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: clamp(48px, 8vh, 96px) 0 0;
+  font-family: Doto, monospace;
+  font-weight: 800;
+  font-size: clamp(56px, 15.5vw, 230px);
+  line-height: 0.8;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: rgba(244, 243, 241, 0.09);
+  user-select: none;
+}
+
+.doormat-word .logo-dot {
+  width: 0.2em;
+  height: 0.2em;
+  margin: 0 0.08em;
+  background: var(--accent);
+  opacity: 0.85;
+}
+
+.doormat .footer-note {
+  margin: 28px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+@media (max-width: 900px) {
+  .doormat-top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .doormat-brand {
+    grid-column: 1 / -1;
+  }
 }

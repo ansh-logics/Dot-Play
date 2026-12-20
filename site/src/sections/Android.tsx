@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { Download, MessagesSquare } from "lucide-react";
 import { DISCORD_URL } from "../lib/community";
 import { downloadFor, type RepoInfo } from "../lib/github";
+import { THEME_EVENT, currentTheme } from "./ThemeToggle";
 
 /**
  * Real screenshots from the Android app (Home, Now Playing, Lyrics), light and dark, in
@@ -26,11 +27,14 @@ const POINTS = [
   "Scrobbles to Last.fm, and tells you when an update is out",
 ];
 
-/** The phones start in the visitor's own mode; the switch shows the other one. */
+/** The phones show the page's theme and follow the theme switch; their own switch shows the other one. */
 function useStartMode(): [Mode, (m: Mode) => void] {
   const [mode, setMode] = useState<Mode>("light");
   useEffect(() => {
-    if (window.matchMedia?.("(prefers-color-scheme: dark)").matches) setMode("dark");
+    setMode(currentTheme());
+    const follow = (e: Event) => setMode((e as CustomEvent<Mode>).detail);
+    window.addEventListener(THEME_EVENT, follow);
+    return () => window.removeEventListener(THEME_EVENT, follow);
   }, []);
   return [mode, setMode];
 }
