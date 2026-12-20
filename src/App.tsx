@@ -1585,6 +1585,7 @@ function App() {
             onToggleAutoplay={playback.toggleAutoplay}
             onToggleShuffle={playback.toggleShuffle}
             onSelectTrack={handleSelectUpcoming}
+            onRewindTo={playback.handleRewindTo}
             onReorderUpcoming={playback.handleUpcomingReorder}
             onRemoveUpcoming={playback.handleRemoveUpcoming}
             onClearUpcoming={playback.clearUpcomingWithUndo}

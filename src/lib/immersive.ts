@@ -6,6 +6,16 @@ import { isTauriEnvironment } from "./search"
 export interface ImmersiveState {
   skin: PlayerSkinId
   next: { title: string; artist: string } | null
+  /** The queue around the current song, for the Flow card fan. Only sent while Flow is chosen. */
+  flow?: { before: FlowCardInfo[]; after: FlowCardInfo[] }
+}
+
+/** One card of the Flow fan, as the immersive windows need it. */
+export interface FlowCardInfo {
+  videoId: string
+  title: string
+  artist: string
+  thumbnailUrl: string
 }
 
 /** What each display shows. */

@@ -323,6 +323,34 @@ export function playTrackImmediate(
 }
 
 /**
+ * Steps back to a song that was already played, like turning a carousel backwards:
+ * - That song becomes Now Playing.
+ * - Everything played after it, and the song that was playing, go back to the front of
+ *   Upcoming in the order they were played, so "next" returns to them.
+ * - History keeps only what came before it.
+ * The song is matched from the newest end of History. If it isn't there, nothing changes.
+ */
+export function rewindToHistory(session: QueueSession, track: SearchResult): QueueSession {
+  if (!isValidTrack(track)) return session
+  const index = session.history.map((t) => t.videoId).lastIndexOf(track.videoId)
+  if (index === -1) return session
+
+  const replay = session.history.slice(index + 1)
+  if (session.currentTrack && session.currentTrack.videoId) replay.push(session.currentTrack)
+  const replayIds = new Set(replay.map((t) => t.videoId))
+  replayIds.add(track.videoId)
+
+  return {
+    ...session,
+    history: session.history.slice(0, index),
+    currentTrack: session.history[index],
+    // A song can't be queued twice: what is going back in front replaces any later copy.
+    upcoming: [...replay, ...session.upcoming.filter((t) => !replayIds.has(t.videoId))],
+    currentTime: 0,
+  }
+}
+
+/**
  * Natural completion handler:
  * - Moves Now Playing to History (capped at 50 FIFO).
  * - If Upcoming has tracks: takes first track, sets as Now Playing, starts it.

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { emit, listen } from "@tauri-apps/api/event"
 import { cleanDisplayTitle } from "./displayText"
-import type { ImmersiveState } from "./immersive"
+import type { FlowCardInfo, ImmersiveState } from "./immersive"
 import type { PlayerSkinId } from "./playerSkins"
 import type { PlaybackClock } from "./playbackClock"
 import { isTauriEnvironment, type SearchResult } from "./search"
@@ -9,6 +9,8 @@ import { isTauriEnvironment, type SearchResult } from "./search"
 interface ImmersiveBridgeOptions {
   skin: PlayerSkinId
   upcoming: SearchResult[]
+  /** Songs already played, oldest first. */
+  history: SearchResult[]
   clock: PlaybackClock
   playing: boolean
   videoId: string | null
@@ -23,7 +25,7 @@ export interface ImmersivePosition { position: number; atMs: number; videoId: st
  * through `now-playing`. Nothing is sent while immersive mode is closed (Rust reports
  * open/closed with `immersive-visibility`).
  */
-export function useImmersiveBridge({ skin, upcoming, clock, playing, videoId }: ImmersiveBridgeOptions) {
+export function useImmersiveBridge({ skin, upcoming, history, clock, playing, videoId }: ImmersiveBridgeOptions) {
   const enabled = isTauriEnvironment()
   const [open, setOpen] = useState(false)
   // Bumped each time an immersive window has loaded and is listening.
@@ -51,14 +53,25 @@ export function useImmersiveBridge({ skin, upcoming, clock, playing, videoId }: 
   const nextTitle = next ? cleanDisplayTitle(next.title) : null
   const nextArtist = next?.artist ?? ""
 
+  // The Flow fan's neighbours: three played songs and four coming up. Kept as one string so
+  // the effect below only re-sends when a card really changes.
+  const flowKey =
+    skin === "flow"
+      ? JSON.stringify({
+          before: history.slice(-3).map(toFlowCard),
+          after: upcoming.slice(0, 4).map(toFlowCard),
+        })
+      : ""
+
   useEffect(() => {
     if (!enabled || !open) return
     const state: ImmersiveState = {
       skin,
       next: nextTitle ? { title: nextTitle, artist: nextArtist } : null,
+      ...(flowKey ? { flow: JSON.parse(flowKey) as ImmersiveState["flow"] } : {}),
     }
     void emit("immersive-state", state).catch(() => {})
-  }, [enabled, open, readyCount, skin, nextTitle, nextArtist])
+  }, [enabled, open, readyCount, skin, nextTitle, nextArtist, flowKey])
 
   // The clock changes right after each read of the player (10 a second), so a sample taken in
   // its listener is fresh. One a second is enough: the immersive lyric clock runs between them.
@@ -74,4 +87,8 @@ export function useImmersiveBridge({ skin, upcoming, clock, playing, videoId }: 
     }
     return clock.subscribe(send)
   }, [enabled, open, playing, videoId, clock])
+}
+
+function toFlowCard(track: SearchResult): FlowCardInfo {
+  return { videoId: track.videoId, title: track.title, artist: track.artist, thumbnailUrl: track.thumbnailUrl }
 }

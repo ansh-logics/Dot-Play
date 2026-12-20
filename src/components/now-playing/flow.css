@@ -1,0 +1,554 @@
+/* ==========================================================================
+   Flow: the Now Playing skin with the queue as a fan of tall cards, floating
+   liquid-glass bars and a fine grain over everything.
+   ========================================================================== */
+
+/* ---------- Stage: the fan ---------- */
+
+.np-root[data-skin="flow"] {
+  /* Card height drives everything; the width keeps the reference's tall 5:7 frame. */
+  --flow-h: clamp(280px, 56vh, 640px);
+  --flow-w: calc(var(--flow-h) * 0.715);
+  --flow-radius: calc(var(--flow-h) * 0.052);
+}
+
+/* The art slot becomes the stage for the fan. It always spans the whole row and never
+   changes size: with lyrics on, the fan is moved into its left half by a transform (see
+   .flow-fit) and the lyrics sit over the right half. A stage that changed size would be
+   animated by script, which stutters while a song is loading. */
+.np-root[data-skin="flow"] .np-stage-row {
+  position: relative;
+  min-height: calc(var(--flow-h) * 1.06);
+}
+.np-root[data-skin="flow"] .np-art-wrap {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  margin: auto 0;
+  width: 100%;
+  aspect-ratio: auto;
+  height: calc(var(--flow-h) * 1.06);
+  border-radius: 0;
+  overflow: visible;
+  box-shadow: none;
+  /* The empty parts of the stage let clicks through (to the lyrics); the cards take theirs. */
+  pointer-events: none;
+}
+.np-root[data-skin="flow"] .np-art-wrap .flow-card { pointer-events: auto; }
+.np-root[data-skin="flow"] .np-stage.has-lyrics .np-lyrics-col {
+  position: relative;
+  z-index: 1;
+  margin-left: 54%;
+}
+/* Narrow windows show lyrics alone. */
+.np-root[data-skin="flow"] .np-stage.lyrics-only .np-art-wrap { display: none; }
+.np-root[data-skin="flow"] .np-stage.lyrics-only .np-lyrics-col { margin-left: 0; }
+
+/* Each card carries its own title, so the big title under the stage is not needed. */
+.np-root[data-skin="flow"] .np-meta { display: none; }
+
+.flow-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  outline: none;
+  /* Nothing inside changes the layout outside, so the browser can skip it when cards move. */
+  contain: layout style;
+}
+
+/* The whole fan, scaled as one to fit its space (the scale is set by the component). One GPU
+   transform, so going between layouts or resizing the window never lays the cards out again. */
+.flow-fit {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+/* Eases to a new place or size, but not on the very first placement. */
+.flow-stage.is-settled .flow-fit { transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+.flow-stage.is-still .flow-fit { transition-duration: 0.01s; }
+
+.flow-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--flow-w);
+  height: var(--flow-h);
+  margin: calc(var(--flow-h) / -2) 0 0 calc(var(--flow-w) / -2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transform-origin: 50% 50%;
+  /* The glide when the queue moves on or you browse: quick start, long soft landing. Only
+     transform and opacity change, so the whole move runs on the compositor. */
+  transition:
+    transform 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.4s ease;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.flow-stage.is-still .flow-card { transition-duration: 0.01s; }
+
+/* A card past the edge fades out, then stops being drawn at all, so it holds no GPU layer.
+   Coming back, it is drawn again at once and fades in. */
+.flow-card.is-off {
+  visibility: hidden;
+  transition:
+    transform 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.4s ease,
+    visibility 0s linear 0.4s;
+}
+
+/* The frame: a thin dark bezel, like a slim tablet, with a light rim on the edge. */
+.flow-card-frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: calc(var(--flow-h) * 0.007);
+  border-radius: var(--flow-radius);
+  background: linear-gradient(160deg, #2a2b30 0%, #0c0c0f 38%, #08080a 62%, #1d1e22 100%);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.6),
+    /* Tight, so the card's layer is barely bigger than the card and the shadow always fades
+       out inside the stage. */
+    0 20px 32px -16px rgba(0, 0, 0, 0.6),
+    0 8px 16px -8px rgba(0, 0, 0, 0.42);
+  overflow: hidden;
+}
+
+/* The screen inside the bezel: one clip for the art, the fade and the text. */
+.flow-card-screen {
+  position: absolute;
+  inset: calc(var(--flow-h) * 0.007);
+  display: block;
+  border-radius: calc(var(--flow-radius) - var(--flow-h) * 0.007);
+  overflow: hidden;
+  background: #111114;
+  /* No layer of its own: the card is one picture on the GPU (frame, art and text together). */
+}
+
+/* Square album art fills the tall frame, cropped at the sides. */
+.flow-card-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  /* Nothing to select or drag on a card; the click belongs to the card. */
+  -webkit-user-drag: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+.flow-card-art .artwork-img-element,
+.flow-card-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Video thumbnails have black bars above and below the picture: zoom past them. */
+.flow-card-screen.is-video .flow-card-art { transform: scale(1.36); }
+
+/* A card that has just joined the row fades in where it stands. */
+.flow-card { animation: flow-card-in 0.45s ease; }
+@keyframes flow-card-in {
+  from { opacity: 0; }
+}
+
+/* One even dark fade over the lower part, so the title reads on any artwork. */
+.flow-card-shade {
+  position: absolute;
+  inset: 0;
+  /* Short and soft: just enough under the two lines of text, never a dark band. */
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 66%, rgba(0, 0, 0, 0.22) 82%, rgba(0, 0, 0, 0.5) 100%);
+  pointer-events: none;
+}
+
+/* Side cards sit a little darker. An overlay, so dimming costs one cheap fade, not a filter
+   that redraws the card. */
+.flow-card-dim {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: var(--flow-dim, 0);
+  transition: opacity 0.5s ease;
+  /* Its own GPU layer: fading it never repaints the picture and text under it. */
+  will-change: opacity;
+  pointer-events: none;
+}
+
+.flow-card-text {
+  position: absolute;
+  left: calc(var(--flow-h) * 0.04);
+  right: calc(var(--flow-h) * 0.04);
+  bottom: calc(var(--flow-h) * 0.045);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.flow-card-title,
+.flow-card-artist {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 2px 18px rgba(0, 0, 0, 0.55);
+}
+
+.flow-card-title {
+  font-size: calc(var(--flow-h) * 0.058);
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.96);
+}
+
+.flow-card-artist {
+  font-size: calc(var(--flow-h) * 0.046);
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* Three small bars on the current card: moving while it plays. */
+.flow-card-live {
+  position: absolute;
+  top: calc(var(--flow-h) * 0.04);
+  right: calc(var(--flow-h) * 0.04);
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 14px;
+  padding: 7px 9px;
+  box-sizing: content-box;
+  border-radius: 999px;
+  /* Solid, not blurred: a backdrop blur inside a card that is turning in 3D is costly. */
+  background: rgba(10, 10, 12, 0.62);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.flow-card-live i {
+  width: 3px;
+  height: 40%;
+  border-radius: 2px;
+  background: #fff;
+}
+
+.flow-card-live.is-playing i { animation: flow-eq 0.9s ease-in-out infinite; }
+.flow-card-live.is-playing i:nth-child(2) { animation-delay: -0.3s; }
+.flow-card-live.is-playing i:nth-child(3) { animation-delay: -0.6s; }
+
+@keyframes flow-eq {
+  0%, 100% { height: 30%; }
+  50% { height: 100%; }
+}
+
+.flow-card:focus-visible .flow-card-frame { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: 3px; }
+
+/* ---------- Backdrop: softer and deeper, so the glass has colour to catch ---------- */
+
+.np-root[data-skin="flow"] .np-vignette { opacity: 0.85; }
+/* The grain sits over the whole backdrop; a little stronger than the Apple look. */
+.np-root[data-skin="flow"] .np-grain { opacity: 0.14; }
+
+/* ---------- Liquid glass bars ---------- */
+
+.np-root[data-skin="flow"] {
+  --flow-glass-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.07) 48%, rgba(255, 255, 255, 0.1) 100%);
+  /* A 24px blur reads the same as a larger one behind a thin bar and costs much less. */
+  --flow-glass-blur: blur(24px) saturate(180%);
+  --flow-glass-edge:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+    inset 1px 0 0 rgba(255, 255, 255, 0.1),
+    inset -1px 0 0 rgba(255, 255, 255, 0.1),
+    inset 0 10px 18px -12px rgba(255, 255, 255, 0.35),
+    0 18px 44px -14px rgba(0, 0, 0, 0.5);
+}
+
+/* Top: the buttons sit in one floating pill. */
+.np-root[data-skin="flow"] .np-topbar {
+  width: auto;
+  padding: 5px 8px;
+  margin-top: clamp(12px, 3.4vh, 34px);
+  gap: 4px;
+  border-radius: 999px;
+  background: var(--flow-glass-fill);
+  -webkit-backdrop-filter: var(--flow-glass-blur);
+  backdrop-filter: var(--flow-glass-blur);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: var(--flow-glass-edge);
+}
+
+.np-root[data-skin="flow"] .np-icon-btn { width: 40px; height: 40px; }
+.np-root[data-skin="flow"] .np-icon-btn.is-active {
+  background: rgba(255, 255, 255, 0.22);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* The close button: the same look without a blur of its own (a small disc doesn't need a
+   third live blur on screen; a slightly stronger fill reads the same). */
+.np-root[data-skin="flow"] .np-minimize {
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.12) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: var(--flow-glass-edge);
+}
+
+/* A new song recolours the whole backdrop, which repaints the full screen for over a second.
+   In Flow that waits until the cards have finished gliding, so the two never compete. */
+.np-root[data-skin="flow"] .np-backdrop-colour {
+  transition:
+    opacity 0.8s ease,
+    --np-c0 1.2s ease 0.7s,
+    --np-c1 1.2s ease 0.7s,
+    --np-c2 1.2s ease 0.7s,
+    --np-c3 1.2s ease 0.7s,
+    --np-base 1.2s ease 0.7s;
+}
+
+/* Bottom: Flow has its own bar (FlowBar). The usual controls card holds the queue, like,
+   shuffle and repeat, and only shows when the queue is opened. */
+.np-root[data-skin="flow"] .np-card { transition: opacity 0.25s ease; }
+.np-root[data-skin="flow"] .np-card:not(.is-open) {
+  opacity: 0;
+  pointer-events: none;
+  /* Invisible, so it must not keep a full-width blur layer alive. */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.np-root[data-skin="flow"] .np-card {
+  border-radius: clamp(26px, 2.4vw, 36px) clamp(26px, 2.4vw, 36px) 0 0;
+  background: var(--flow-glass-fill);
+  -webkit-backdrop-filter: var(--flow-glass-blur);
+  backdrop-filter: var(--flow-glass-blur);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-bottom: 0;
+  box-shadow: var(--flow-glass-edge);
+}
+
+/* ---------- FlowBar: one floating glass row ---------- */
+
+.flow-bar {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(14px, 3vh, 30px);
+  z-index: 2;
+  width: min(760px, calc(100% - 2 * var(--np-gutter)));
+  height: 58px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--flow-glass-fill);
+  -webkit-backdrop-filter: var(--flow-glass-blur);
+  backdrop-filter: var(--flow-glass-blur);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: var(--flow-glass-edge);
+  transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Steps aside while the queue sheet is open. */
+.flow-bar.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(16px);
+}
+
+.flow-bar-group { display: flex; align-items: center; gap: 2px; flex: none; }
+
+.flow-bar-btn {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.94);
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
+}
+.flow-bar-btn:hover { background: rgba(255, 255, 255, 0.12); }
+.flow-bar-btn:active { transform: scale(0.92); }
+.flow-bar-btn:disabled { opacity: 0.35; cursor: default; background: transparent; }
+.flow-bar-btn.is-active { background: rgba(255, 255, 255, 0.2); }
+.flow-bar-btn.is-small { width: 30px; height: 30px; }
+.flow-bar-btn:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: 2px; }
+
+/* The song chip in the middle: a darker glass inset with the progress along its bottom. */
+.flow-bar-chip {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px 0 6px;
+  border-radius: 12px;
+  background: rgba(8, 8, 10, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+
+.flow-bar-art {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.flow-bar-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0; line-height: 1.2; }
+.flow-bar-title,
+.flow-bar-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flow-bar-title { font-size: 13px; font-weight: 600; letter-spacing: -0.01em; color: rgba(255, 255, 255, 0.96); }
+.flow-bar-artist { font-size: 12px; color: rgba(255, 255, 255, 0.66); }
+
+.flow-bar-time { flex: none; font-size: 11px; font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, 0.6); }
+
+/* Progress: a thin line on the chip's bottom edge; the whole strip above it takes the click. */
+.flow-bar-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.flow-bar-progress::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.flow-bar-progress-fill {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.92);
+  transform-origin: 0 50%;
+  transition: height 0.15s ease;
+  will-change: transform;
+}
+.flow-bar-progress:hover .flow-bar-progress-fill,
+.flow-bar-progress:hover::before { height: 5px; }
+
+/* Volume: the slider slides out on hover. */
+.flow-bar-volume { display: flex; align-items: center; }
+.flow-bar-volume input {
+  width: 0;
+  opacity: 0;
+  margin: 0;
+  accent-color: #fff;
+  transition: width 0.25s ease, opacity 0.2s ease, margin 0.25s ease;
+}
+.flow-bar-volume:hover input,
+.flow-bar-volume:focus-within input { width: 84px; opacity: 1; margin-right: 8px; }
+
+@media (max-width: 760px) {
+  .flow-bar { height: 54px; padding: 0 8px; gap: 6px; }
+  .flow-bar-btn { width: 34px; height: 34px; }
+  .flow-bar-time { display: none; }
+}
+
+/* The song in the top pill. */
+.np-topbar-song { display: none; }
+.np-root[data-skin="flow"] .np-topbar-song {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  max-width: min(46vw, 520px);
+  padding: 0 10px 0 14px;
+  white-space: nowrap;
+}
+.np-topbar-song-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: rgba(255, 255, 255, 0.96);
+}
+.np-topbar-song-artist {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.66);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-card { transition-duration: 0.01s; }
+  .flow-card-live.is-playing i { animation: none; }
+}
+
+/* ---------- With lyrics beside the fan ---------- */
+
+/* ---------- In the immersive window ---------- */
+
+.im-root[data-skin="flow"] {
+  --flow-h: clamp(320px, 64vh, 900px);
+  --flow-w: calc(var(--flow-h) * 0.715);
+  --flow-radius: calc(var(--flow-h) * 0.052);
+}
+
+.im-flow {
+  width: 100%;
+  height: calc(var(--flow-h) * 1.06);
+}
+
+.flow-card:disabled { cursor: default; }
+
+/* ---------- On the Home page (Top Picks) ---------- */
+
+.top-picks-flow {
+  /* Sized to the page, not the window: a wide, low row that leaves room for the shelves. */
+  --flow-h: clamp(250px, 36vh, 400px);
+  --flow-w: calc(var(--flow-h) * 0.715);
+  --flow-radius: calc(var(--flow-h) * 0.052);
+  width: 100%;
+  margin: 0 0 12px;
+}
+
+.top-picks-flow-stage {
+  position: relative;
+  width: 100%;
+  height: calc(var(--flow-h) * 1.12);
+  /* Cut only at the sides (cards past the edge are already faded out); top and bottom stay
+     open so the cards' shadows are never cut. A plain clip costs nothing; a mask would make
+     the browser redraw the whole row on every frame of a glide. */
+  overflow-x: clip;
+  overflow-y: visible;
+}
+

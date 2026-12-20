@@ -4,7 +4,9 @@ import { MiniVinyl } from "../components/vinyl/MiniVinyl";
 import { activeRowIndex, type LyricRow } from "../components/now-playing/lyricRows";
 import { AmLyricsPanel } from "../components/now-playing/AmLyricsPanel";
 import { useReducedMotion } from "motion/react";
-import { closeImmersive, leaveToPlayer, setDisplayOn, type ImmersiveView } from "../lib/immersive";
+import { closeImmersive, leaveToPlayer, setDisplayOn, type ImmersiveState, type ImmersiveView } from "../lib/immersive";
+import { FlowStage } from "../components/now-playing/FlowStage";
+import type { SearchResult } from "../lib/search";
 import type { PlayerSkinId } from "../lib/playerSkins";
 import { loadArtworkPalette, useArtworkPalette, type ArtworkPalette } from "../lib/useArtworkPalette";
 import { usePosition } from "../tray/usePosition";
@@ -204,7 +206,7 @@ export function Immersive() {
           (skin === "cassette" ? (
             <CassetteArt np={np} now={now} position={position} />
           ) : (
-            <ArtScreen np={np} now={now} position={position} skin={skin} art={art} zoom={zoom} />
+            <ArtScreen np={np} now={now} position={position} skin={skin} art={art} zoom={zoom} flow={state?.flow} />
           ))}
         {lyricsMissing && (
           <p className="im-no-lyrics" role="status">
@@ -524,12 +526,31 @@ function KineticScreen({
   );
 }
 
+const noop = () => {};
+
 /** The artwork as the centrepiece: a record for Vinyl, dot-matrix for Nothing. */
-function ArtScreen({ np, now, position, skin, art, zoom }: ScreenProps & { skin: PlayerSkinId }) {
+function ArtScreen({ np, now, position, skin, art, zoom, flow }: ScreenProps & { skin: PlayerSkinId; flow?: ImmersiveState["flow"] }) {
   return (
     <section className="im-art-screen">
       <CornerClock now={now} />
+      {skin === "flow" ? (
+        // Flow: the queue as the fan of tall cards, to look at (the controls stay in the bar).
+        <div className="im-flow">
+          <FlowStage
+            history={(flow?.before ?? []) as SearchResult[]}
+            track={{ videoId: np.videoId ?? "", title: np.title, artist: np.artist, thumbnailUrl: art ?? np.artworkUrl ?? "" }}
+            upcoming={(flow?.after ?? []) as SearchResult[]}
+            isPlaying={np.isPlaying}
+            reduceMotion={false}
+            onPlayTrack={noop}
+            onPlayPause={noop}
+            plain
+            passive
+          />
+        </div>
+      ) : (
       <Artwork art={art} zoom={zoom} skin={skin} playing={np.isPlaying} className="im-hero-art" />
+      )}
       <div className="im-art-meta">
         <p className="im-np-title">{np.title}</p>
         <p className="im-np-artist">{np.artist}</p>
