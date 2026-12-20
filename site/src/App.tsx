@@ -1,5 +1,6 @@
 import { Analytics } from "@vercel/analytics/react";
 import { useRepoInfo } from "./lib/github";
+import { Android } from "./sections/Android";
 import { Community } from "./sections/Community";
 import { Hero } from "./sections/Hero";
 import { Nav } from "./sections/Nav";
@@ -17,6 +18,7 @@ export function App() {
         <main id="main">
           <Hero info={info} />
           <Showcase />
+          <Android info={info} />
           <BuiltLight />
           <Install info={info} />
           <Community />

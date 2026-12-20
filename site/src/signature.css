@@ -397,3 +397,139 @@ body::after {
   margin: clamp(32px, 5vh, 56px) auto 0;
   text-align: left;
 }
+
+/* ---------- Android (Beta) ---------- */
+
+.android-card {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: clamp(28px, 4vw, 64px);
+  padding: clamp(28px, 4vw, 56px);
+  border-radius: var(--r-lg);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+/* Until the phone screenshots exist: one column of copy, still a finished card. */
+.android-card.is-text {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 820px;
+}
+
+.android-copy .section-title {
+  margin-bottom: 18px;
+}
+
+.android-copy .kicker .beta-tag {
+  letter-spacing: 0.06em;
+}
+
+.android-text {
+  margin: 0;
+  max-width: 560px;
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--dim);
+}
+
+.android-points {
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.android-points li {
+  position: relative;
+  padding-left: 22px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.android-points li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.55em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.android-ctas {
+  justify-content: flex-start;
+}
+
+.android-meta {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+.android-phones-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+
+.android-mode {
+  margin: 0;
+}
+
+.android-phones {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: clamp(10px, 1.6vw, 22px);
+  width: 100%;
+}
+
+.android-phone {
+  margin: 0;
+}
+
+.android-phone img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 600 / 1270;
+  object-fit: cover;
+  border-radius: clamp(18px, 2.4vw, 30px);
+  background: #151413;
+  box-shadow: 0 0 0 clamp(3px, 0.4vw, 5px) #151413, var(--shadow);
+}
+
+/* The middle phone stands a little forward. */
+.android-phone--1 {
+  transform: translateY(-18px);
+}
+
+.android-phone figcaption {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dim);
+}
+
+@media (max-width: 900px) {
+  .android-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .android-card {
+    border-radius: var(--r-md);
+  }
+  .android-ctas .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .android-phone--1 {
+    transform: none;
+  }
+}
