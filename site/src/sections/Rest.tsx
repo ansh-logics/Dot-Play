@@ -149,13 +149,11 @@ function windowsSteps(info: RepoInfo) {
   ];
 }
 
-/** The file name at the end of a download link, for the commands that use it. */
-const fileName = (url: string | null, fallback: string) => url?.split("/").pop() ?? fallback;
-
 function linuxSteps(info: RepoInfo) {
   const linux = downloadFor(info, "linux");
-  const appImage = fileName(info.appImageUrl, "dot-music_amd64.AppImage");
-  const deb = fileName(info.debUrl, "dot-music_amd64.deb");
+  // The commands need the real file names; without them (GitHub didn't answer) only the links show.
+  const appImage = info.appImageUrl?.split("/").pop();
+  const deb = info.debUrl?.split("/").pop();
   const debUrl = info.debUrl ?? ALL_RELEASES_URL;
   return [
     {
@@ -167,7 +165,7 @@ function linuxSteps(info: RepoInfo) {
           {linux.version ? ` (${linux.version})` : ""}, make it runnable and open it. This is the one that updates itself.
         </>
       ),
-      extra: <CopyCommand command={`chmod +x ${appImage} && ./${appImage}`} />,
+      extra: appImage ? <CopyCommand command={`chmod +x ${appImage} && ./${appImage}`} /> : undefined,
     },
     {
       icon: <Terminal size={22} />,
@@ -177,19 +175,25 @@ function linuxSteps(info: RepoInfo) {
           The <a href={debUrl}>.deb</a> installs it like any other app:
         </>
       ),
-      extra: <CopyCommand command={`sudo apt install ./${deb}`} />,
+      extra: deb ? <CopyCommand command={`sudo apt install ./${deb}`} /> : undefined,
     },
     {
       icon: <Terminal size={22} />,
       title: "Arch, CachyOS, EndeavourOS, Manjaro",
-      body: <>Use your system's own web engine instead of the AppImage:</>,
-      extra: (
+      body: deb ? (
+        <>Use your system's own web engine instead of the AppImage:</>
+      ) : (
+        <>
+          Use your system's own web engine instead of the AppImage: get the <a href={debUrl}>.deb</a> and unpack it.
+        </>
+      ),
+      extra: deb ? (
         <>
           <CopyCommand command="sudo pacman -S --needed webkit2gtk-4.1 gst-plugins-good gst-plugins-bad gst-libav" />
           <CopyCommand command={`curl -LO ${debUrl}`} />
           <CopyCommand command={`ar x ${deb} && tar xf data.tar.* && ./usr/bin/dot-music`} />
         </>
-      ),
+      ) : undefined,
     },
   ];
 }

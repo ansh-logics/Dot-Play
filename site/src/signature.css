@@ -80,6 +80,7 @@
 .features,
 .command,
 .snow-toggle {
+  --sheet: #0b0b0c;
   --ink: #f4f3f1;
   --dim: #a09d99;
   --faint: rgba(244, 243, 241, 0.56);
