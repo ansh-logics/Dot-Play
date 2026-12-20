@@ -33,9 +33,9 @@ export function Nav({ info }: { info: RepoInfo }) {
     <header className="nav">
       <Logo />
       <nav className="nav-links" aria-label="Sections">
-        <a href="#features">Features</a>
+        <a href="#styles">Styles</a>
+        <a href="#android">Android</a>
         <a href="#install">Install</a>
-        <a href="#community">Community</a>
         <a href="#faq">FAQ</a>
       </nav>
       <div className="nav-actions">
