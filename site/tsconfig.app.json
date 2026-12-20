@@ -24,5 +24,7 @@
       "*": ["./node_modules/@types/*", "./node_modules/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src"],
+  // Tests run from the repo root (vitest lives there, not in the site's own packages).
+  "exclude": ["src/**/*.test.ts"]
 }
