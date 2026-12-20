@@ -78,7 +78,6 @@
 .footer,
 .spotlight,
 .features,
-.final,
 .command,
 .snow-toggle {
   --ink: #f4f3f1;
@@ -151,7 +150,6 @@ body::after {
 }
 
 .nav .btn-red,
-.final .btn-red,
 .ink .btn-red,
 .features .btn-red,
 .spotlight .btn-red {
@@ -357,8 +355,7 @@ body::after {
 /* ---------- Big dark panels on the sheet ---------- */
 
 .spotlight,
-.features,
-.final {
+.features {
   margin-left: max(var(--gutter), calc((100% - 1320px) / 2));
   margin-right: max(var(--gutter), calc((100% - 1320px) / 2));
   border-radius: var(--r-lg);
@@ -374,11 +371,6 @@ body::after {
   max-width: none;
   padding-top: clamp(56px, 8vh, 96px);
   padding-bottom: clamp(56px, 8vh, 96px);
-}
-
-.final {
-  margin-top: clamp(40px, 6vh, 80px);
-  margin-bottom: clamp(40px, 6vh, 80px);
 }
 
 /* ---------- Footer, on the base below the sheet ---------- */
@@ -405,8 +397,7 @@ body::after {
     padding-left: 16px;
   }
   .spotlight,
-  .features,
-  .final {
+  .features {
     margin-left: 8px;
     margin-right: 8px;
     border-radius: var(--r-md);

@@ -4,7 +4,7 @@ import { animate, motion, useInView, useReducedMotion } from "motion/react";
 import { Check, Copy, Download, FolderInput, MessagesSquare, ShieldCheck, Terminal } from "lucide-react";
 import { GUIDE_LINKS } from "../lib/guideLinks";
 import { ALL_RELEASES_URL, ISSUES_URL, RELEASES_URL, REPO_URL, VISITOR_PLATFORM, downloadFor, visitorDownload, type Platform, type RepoInfo } from "../lib/github";
-import { Logo, StarButton } from "./Nav";
+import { Logo } from "./Nav";
 
 function Counter({ to, decimals = 0, suffix = "" }: { to: number; decimals?: number; suffix?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -375,25 +375,6 @@ export function Faq() {
             <p>{item.a}</p>
           </details>
         ))}
-      </div>
-    </section>
-  );
-}
-
-export function FinalCta({ info }: { info: RepoInfo }) {
-  const main = visitorDownload(info);
-  return (
-    <section className="final">
-      <div className="dotgrid" aria-hidden="true" />
-      <h2 className="final-title">
-        Put your music <span className="red">on</span>.
-      </h2>
-      <div className="hero-ctas">
-        <a className="btn btn-red btn-lg" href={main.url}>
-          <Download size={18} />
-          {main.label}
-        </a>
-        <StarButton stars={info.stars} className="btn-lg" />
       </div>
     </section>
   );

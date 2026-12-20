@@ -4,7 +4,7 @@ import { Android } from "./sections/Android";
 import { Community } from "./sections/Community";
 import { Hero } from "./sections/Hero";
 import { Nav } from "./sections/Nav";
-import { BuiltLight, Faq, FinalCta, Footer, Install } from "./sections/Rest";
+import { BuiltLight, Faq, Footer, Install } from "./sections/Rest";
 import { Showcase } from "./sections/Showcase";
 import { Snow } from "./sections/Snow";
 
@@ -23,7 +23,6 @@ export function App() {
           <Install info={info} />
           <Community />
           <Faq />
-          <FinalCta info={info} />
         </main>
       </div>
       <Footer info={info} />
