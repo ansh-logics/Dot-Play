@@ -100,7 +100,7 @@ function macSteps(info: RepoInfo) {
       body: (
         <>
           Get the <a href={info.dmgUrl ?? RELEASES_URL}>.dmg from the latest release</a>
-          {info.version ? ` (${info.version})` : ""}.
+          {info.macVersion ? ` (${info.macVersion})` : ""}.
         </>
       ),
     },
@@ -149,10 +149,10 @@ function windowsSteps(info: RepoInfo) {
   ];
 }
 
-const PLATFORM_LABEL: Record<Platform, string> = { mac: "Mac", windows: "Windows" };
+const PLATFORM_LABEL: Record<"mac" | "windows", string> = { mac: "Mac", windows: "Windows" };
 
 export function Install({ info }: { info: RepoInfo }) {
-  const [platform, setPlatform] = useState<Platform>(VISITOR_PLATFORM);
+  const [platform, setPlatform] = useState<Platform>(VISITOR_PLATFORM === "windows" ? "windows" : "mac");
   const steps: Array<{ icon: ReactNode; title: string; body: ReactNode; extra?: ReactNode }> =
     platform === "windows" ? windowsSteps(info) : macSteps(info);
   return (
