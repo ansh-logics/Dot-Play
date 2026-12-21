@@ -14,9 +14,12 @@ export type ThemeChoice = "system" | "light" | "dark";
 export type AppTheme = "light" | "dark";
 /** The whole app's look: Signature (the default from 2.0) or Glass (the look before it). */
 export type AppSkin = "signature" | "glass";
+/** Signature's colour family, as on Android: Classic (chalk / black), Coffee, Grey. */
+export type ThemeFamily = "classic" | "coffee" | "grey";
 
 const STORAGE_KEY = "dot_app_theme";
 const SKIN_KEY = "dot_app_skin";
+const FAMILY_KEY = "dot_app_family";
 const listeners = new Set<() => void>();
 const media = typeof window !== "undefined" ? window.matchMedia?.("(prefers-color-scheme: light)") : undefined;
 
@@ -37,6 +40,24 @@ export function loadAppSkin(): AppSkin {
   }
 }
 
+export function loadFamily(): ThemeFamily {
+  try {
+    const value = localStorage.getItem(FAMILY_KEY);
+    return value === "coffee" || value === "grey" ? value : "classic";
+  } catch {
+    return "classic";
+  }
+}
+
+export function saveFamily(family: ThemeFamily): void {
+  try {
+    localStorage.setItem(FAMILY_KEY, family);
+  } catch {
+    // storage unavailable: the choice lasts until the app closes
+  }
+  apply();
+}
+
 /** The theme the app shows for a choice, right now. */
 export function resolveTheme(choice: ThemeChoice, systemPrefersLight: boolean): AppTheme {
   if (choice === "system") return systemPrefersLight ? "light" : "dark";
@@ -46,6 +67,7 @@ export function resolveTheme(choice: ThemeChoice, systemPrefersLight: boolean): 
 function apply(): void {
   if (typeof document === "undefined") return;
   document.documentElement.dataset.appSkin = loadAppSkin();
+  document.documentElement.dataset.family = loadFamily();
   document.documentElement.dataset.theme = resolveTheme(loadThemeChoice(), media?.matches ?? false);
   listeners.forEach((fn) => fn());
 }
@@ -77,6 +99,11 @@ export function subscribeTheme(listener: () => void): () => void {
 /** The app's look (Signature or Glass), kept up to date. */
 export function useAppSkin(): AppSkin {
   return useSyncExternalStore(subscribeTheme, loadAppSkin, () => "signature");
+}
+
+/** Signature's colour family, kept up to date for Settings. */
+export function useFamily(): ThemeFamily {
+  return useSyncExternalStore(subscribeTheme, loadFamily, () => "classic");
 }
 
 /** The stored choice (system, light or dark), kept up to date for Settings. */

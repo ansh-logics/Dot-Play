@@ -51,7 +51,7 @@ import {
 } from "../../lib/discordPresence";
 import { setSongNotificationsEnabled, useSongNotificationsEnabled } from "../../lib/songNotifications";
 import { setMeshBackdrop, setThemeMode, useMeshBackdrop, useThemeMode } from "../../lib/artworkTheme";
-import { saveAppSkin, saveThemeChoice, useAppSkin, useThemeChoice, type AppSkin, type ThemeChoice } from "../../lib/appTheme";
+import { saveAppSkin, saveFamily, saveThemeChoice, useAppSkin, useFamily, useThemeChoice, type AppSkin, type ThemeChoice, type ThemeFamily } from "../../lib/appTheme";
 import { setRoundedCorners, useRoundedCorners } from "../../lib/cornerStyle";
 import { usePlayerSkin } from "../../lib/usePlayerSkin";
 import { setWallpaperDesktop, setWallpaperLockScreen, useWallpaperSettings } from "../../lib/wallpaperSettings";
@@ -1083,8 +1083,15 @@ const APP_SKINS: { id: AppSkin; label: string }[] = [
   { id: "glass", label: "Glass" },
 ];
 
+const FAMILIES: { id: ThemeFamily; label: string }[] = [
+  { id: "classic", label: "Classic" },
+  { id: "coffee", label: "Coffee" },
+  { id: "grey", label: "Grey" },
+];
+
 function AppearanceSettings() {
   const skin = useAppSkin();
+  const family = useFamily();
   const choice = useThemeChoice();
   const mode = useThemeMode();
   const mesh = useMeshBackdrop();
@@ -1131,6 +1138,28 @@ function AppearanceSettings() {
                 aria-checked={choice === option.id}
                 className={choice === option.id ? "is-on" : undefined}
                 onClick={() => saveThemeChoice(option.id)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {skin === "signature" && (
+        <div className="settings-row">
+          <div className="settings-row-text">
+            <span className="settings-label">Colours</span>
+            <span className="settings-desc">The same three families as the phone app: Classic chalk and black, Coffee, and Grey.</span>
+          </div>
+          <div className="settings-segmented" role="radiogroup" aria-label="Colours">
+            {FAMILIES.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                role="radio"
+                aria-checked={family === option.id}
+                className={family === option.id ? "is-on" : undefined}
+                onClick={() => saveFamily(option.id)}
               >
                 {option.label}
               </button>

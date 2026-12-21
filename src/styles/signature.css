@@ -7,12 +7,24 @@
    with it: the frame, the menu, the player pill, Now Playing, menus and dialogs stay dark.
    ========================================================================== */
 
+/* Colour families, the same values as the Android app (ui/Palette.kt): Classic (chalk / black),
+   Coffee (cappuccino / espresso) and Grey (stone / graphite). <html data-family> picks one,
+   <html data-theme> its light or dark side. Classic dark is the default. */
+
 :root[data-app-skin="signature"] {
   --sig-base: #000000;
-  --sig-sheet: #0b0b0c;
+  --sig-sheet: #151517;
+  --sig-surface: #1b1b1e;
+  --sig-surface-high: #212124;
+  --sig-text: #edeae2;
+  --sig-text2: #a09d99;
+  --sig-text3: #7a7773;
+  --sig-border: #2e2e32;
+  --sig-accent: #ff5a5f;
+  --sig-on-base: #edeae2;
+  /* The floating player: ink on the light side, a raised card on the dark side. */
   --sig-pill: #212124;
   --sig-pill-rim: rgba(255, 255, 255, 0.08);
-  --sig-accent: #ff5a5f;
   --sig-r-sheet: 30px;
   --sig-r-card: 20px;
   --sig-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -22,9 +34,72 @@
 html[data-app-skin="signature"][data-theme="light"] {
   --sig-base: #0b0b0c;
   --sig-sheet: #f0ede6;
+  --sig-surface: #f7f5ef;
+  --sig-surface-high: #e5e1d8;
+  --sig-text: #151413;
+  --sig-text2: #5f5b55;
+  --sig-text3: #85807a;
+  --sig-border: #d7d2c7;
+  --sig-accent: #d71921;
+  --sig-on-base: #edeae2;
   --sig-pill: #151413;
   --sig-pill-rim: rgba(255, 255, 255, 0.04);
-  --sig-accent: #d71921;
+}
+
+html[data-app-skin="signature"][data-family="coffee"] {
+  --sig-base: #080504;
+  --sig-sheet: #1c1511;
+  --sig-surface: #251c16;
+  --sig-surface-high: #2c211a;
+  --sig-text: #f3eae0;
+  --sig-text2: #b29f8e;
+  --sig-text3: #8a7867;
+  --sig-border: #3b2e24;
+  --sig-accent: #e3a86f;
+  --sig-on-base: #f3eae0;
+  --sig-pill: #2c211a;
+}
+
+html[data-app-skin="signature"][data-family="coffee"][data-theme="light"] {
+  --sig-base: #1a120d;
+  --sig-sheet: #d9c3a9;
+  --sig-surface: #e6d5bf;
+  --sig-surface-high: #c9b193;
+  --sig-text: #2a1d15;
+  --sig-text2: #54402f;
+  --sig-text3: #6f5946;
+  --sig-border: #b99f80;
+  --sig-accent: #7a3f18;
+  --sig-on-base: #f3eae0;
+  --sig-pill: #2a1d15;
+}
+
+html[data-app-skin="signature"][data-family="grey"] {
+  --sig-base: #050506;
+  --sig-sheet: #17181a;
+  --sig-surface: #1f2023;
+  --sig-surface-high: #27292b;
+  --sig-text: #f1f1ef;
+  --sig-text2: #a2a5a8;
+  --sig-text3: #7c7f82;
+  --sig-border: #34363a;
+  --sig-accent: #ff6b6b;
+  --sig-on-base: #f1f1ef;
+  --sig-pill: #27292b;
+}
+
+html[data-app-skin="signature"][data-family="grey"][data-theme="light"] {
+  --sig-base: #141516;
+  --sig-sheet: #ececea;
+  --sig-surface: #f7f7f5;
+  --sig-surface-high: #dfdfdc;
+  --sig-text: #1a1b1c;
+  --sig-text2: #5c5f62;
+  --sig-text3: #7f8285;
+  --sig-border: #cfcfcb;
+  --sig-accent: #c4262e;
+  --sig-on-base: #f1f1ef;
+  --sig-pill: #1a1b1c;
 }
 
 /* ---------- The frame: dark base, menu on it, one page sheet ---------- */
@@ -58,6 +133,24 @@ html[data-app-skin="signature"] .app-main-area {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
 
+/* The page uses its family's colours for text, cards and lines, light or dark. */
+
+html[data-app-skin="signature"] .app-main-area {
+  color: var(--sig-text);
+  --bg-oled: var(--sig-sheet);
+  --bg-surface: var(--sig-surface);
+  --bg-elevated: var(--sig-surface-high);
+  --text-primary: var(--sig-text);
+  --text-secondary: var(--sig-text2);
+  --text-tertiary: var(--sig-text3);
+}
+
+/* The menu reads in the family's light-on-base colour. */
+
+html[data-app-skin="signature"] .app-sidebar {
+  --text-primary: var(--sig-on-base);
+}
+
 /* Room under the page for the floating player. */
 
 html[data-app-skin="signature"] .app-main-content {
@@ -80,31 +173,25 @@ html[data-app-skin="signature"] .music-app-layout::after {
 
 html[data-app-skin="signature"][data-theme="light"] .app-main-area {
   color-scheme: light;
-  color: #151413;
   box-shadow: none;
-  --bg-oled: #f0ede6;
-  --bg-surface: #f7f5f1;
-  --bg-card: rgba(21, 20, 19, 0.05);
-  --bg-card-hover: rgba(21, 20, 19, 0.09);
-  --bg-elevated: #ffffff;
-  --text-primary: #151413;
-  --text-secondary: #66625d;
-  --text-tertiary: #7a756f;
-  --border-subtle: rgba(21, 20, 19, 0.07);
-  --border-glass: rgba(21, 20, 19, 0.12);
-  --border-active: rgba(21, 20, 19, 0.24);
-  --glass-fill: rgba(255, 255, 255, 0.72);
-  --glass-fill-hover: #ffffff;
-  --glass-fill-strong: #ffffff;
-  --glass-rim: rgba(21, 20, 19, 0.1);
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --bg-card: color-mix(in srgb, var(--sig-text) 5%, transparent);
+  --bg-card-hover: color-mix(in srgb, var(--sig-text) 9%, transparent);
+  --bg-elevated: var(--sig-surface);
+  --border-subtle: color-mix(in srgb, var(--sig-text) 8%, transparent);
+  --border-glass: color-mix(in srgb, var(--sig-text) 13%, transparent);
+  --border-active: color-mix(in srgb, var(--sig-text) 25%, transparent);
+  --glass-fill: color-mix(in srgb, var(--sig-surface) 75%, transparent);
+  --glass-fill-hover: var(--sig-surface);
+  --glass-fill-strong: var(--sig-surface);
+  --glass-rim: color-mix(in srgb, var(--sig-text) 10%, transparent);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.5);
   --glass-shadow: 0 10px 28px -14px rgba(40, 30, 20, 0.35);
-  --glass-panel-fill: rgba(255, 255, 255, 0.94);
-  --glass-panel-rim: rgba(21, 20, 19, 0.1);
+  --glass-panel-fill: color-mix(in srgb, var(--sig-surface) 95%, transparent);
+  --glass-panel-rim: color-mix(in srgb, var(--sig-text) 10%, transparent);
 }
 
 html[data-app-skin="signature"][data-theme="light"] .app-top-bar {
-  background: linear-gradient(180deg, #f0ede6 0%, rgba(240, 237, 230, 0.7) 60%, rgba(240, 237, 230, 0) 100%);
+  background: linear-gradient(180deg, var(--sig-sheet) 0%, color-mix(in srgb, var(--sig-sheet) 70%, transparent) 60%, transparent 100%);
 }
 
 html[data-app-skin="signature"][data-theme="light"] .top-search-input {
@@ -126,7 +213,7 @@ html[data-app-skin="signature"][data-theme="light"] .top-search-panel {
 
 html[data-app-skin="signature"][data-theme="light"] .top-search-row.is-active,
 html[data-app-skin="signature"][data-theme="light"] .top-search-row-remove:hover {
-  background: rgba(21, 20, 19, 0.07);
+  background: color-mix(in srgb, var(--sig-text) 7%, transparent);
 }
 
 html[data-app-skin="signature"][data-theme="light"] .app-main-area :is(.section-heading, .carousel-heading-label),
@@ -135,11 +222,11 @@ html[data-app-skin="signature"][data-theme="light"] .app-main-area :is(.search-c
 }
 
 html[data-app-skin="signature"][data-theme="light"] .app-main-content::-webkit-scrollbar-thumb {
-  background: rgba(21, 20, 19, 0.14);
+  background: color-mix(in srgb, var(--sig-text) 14%, transparent);
 }
 
 html[data-app-skin="signature"][data-theme="light"] .app-main-content::-webkit-scrollbar-thumb:hover {
-  background: rgba(21, 20, 19, 0.26);
+  background: color-mix(in srgb, var(--sig-text) 26%, transparent);
 }
 
 /* ---------- Home ---------- *//* Section titles: bigger and tighter, like the Android app. */
@@ -160,7 +247,7 @@ html[data-app-skin="signature"] .app-main-area :is(.card-thumb-wrap, .mood-tile)
 /* On chalk, covers lift with a soft warm shadow instead of a hairline. */
 
 html[data-app-skin="signature"][data-theme="light"] .app-main-area .card-thumb-wrap {
-  background: #e4e0d8;
+  background: var(--sig-surface-high);
   box-shadow: 0 10px 24px -14px rgba(40, 30, 20, 0.45);
 }
 
@@ -169,11 +256,11 @@ html[data-app-skin="signature"][data-theme="light"] .app-main-area .track-card:i
 }
 
 html[data-app-skin="signature"][data-theme="light"] .app-main-area .track-card:focus-visible .card-thumb-wrap {
-  box-shadow: 0 0 0 2px #151413, 0 18px 32px -16px rgba(40, 30, 20, 0.55);
+  box-shadow: 0 0 0 2px var(--sig-text), 0 18px 32px -16px rgba(40, 30, 20, 0.55);
 }
 
 html[data-app-skin="signature"][data-theme="light"] .app-main-area .artwork-image-container {
-  background: #e4e0d8;
+  background: var(--sig-surface-high);
 }
 
 /* ---------- The floating player ---------- */
