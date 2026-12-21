@@ -95,7 +95,9 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   position: relative;
   min-width: 0;
   min-height: 0;
-  border-radius: var(--sigp-r);
+  /* Square at the bottom: the player covers that edge in the page's black, so nothing is
+     clipped there and no artwork can show at the corners. */
+  border-radius: var(--sigp-r) var(--sigp-r) 0 0;
   overflow: hidden;
   background: var(--sigp-card);
 }
@@ -220,7 +222,8 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   flex-direction: column;
   padding: 16px clamp(26px, 2.8vw, 40px) 22px;
   border-radius: 24px 24px 0 0;
-  background: var(--sigp-card);
+  /* The page's own black, so the player reads as the background rising into the cover. */
+  background: var(--sigp-base);
   transition: padding var(--sigp-morph) var(--sigp-ease);
 }
 
