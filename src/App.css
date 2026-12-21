@@ -26,3 +26,5 @@
 @import "./styles/command-palette.css";
 /* The Signature look (2.0): loaded last so it wins over the styles above. */
 @import "./styles/signature.css";
+/* Signature's reusable parts (buttons, cards, headers): after it, so the parts win. */
+@import "./styles/signature-parts.css";

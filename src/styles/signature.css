@@ -604,12 +604,14 @@ html[data-app-skin="signature"] :is(.app-main-area, .app-sidebar) {
   --glass-highlight: 0 0 #0000;
   --glass-panel-fill: var(--sig-surface);
   --glass-panel-rim: var(--sig-border);
-  --glass-panel-sheen: none;
+  --glass-panel-sheen: var(--sig-surface);
 }
 
 html[data-app-skin="signature"] .app-sidebar {
-  --glass-fill: var(--sig-surface-high);
-  --glass-fill-hover: color-mix(in srgb, var(--sig-surface-high) 80%, #fff 8%);
+  /* The menu is dark in both themes, so its fills are tints of its own light text, not
+     the page's surface colours (which are light on the light side). */
+  --glass-fill: color-mix(in srgb, var(--sig-on-base) 10%, transparent);
+  --glass-fill-hover: color-mix(in srgb, var(--sig-on-base) 15%, transparent);
   --glass-rim: color-mix(in srgb, var(--sig-on-base) 10%, transparent);
 }
 

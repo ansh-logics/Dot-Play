@@ -1,0 +1,575 @@
+/* ==========================================================================
+   Signature parts: the reusable pieces every page is built from.
+
+   Each part reads a few role tokens, and the role tokens read the colour family
+   (signature.css). So one set of rules gives the right button, card or header in Classic,
+   Coffee and Grey, light and dark. To restyle a part, change its tokens here, not the pages.
+
+   Parts: quiet control · main action · switched-on control · accent action · danger action ·
+   card · floating card · page header · slim header bar · list rows · menu item · player heart.
+   ========================================================================== */
+
+/* ---------- Role tokens ---------- */
+
+:root[data-app-skin="signature"] {
+  /* Quiet control on the page: a faint tint of the text colour, no glass. */
+  --sig-ctl: color-mix(in srgb, var(--sig-text) 7%, transparent);
+  --sig-ctl-hover: color-mix(in srgb, var(--sig-text) 13%, transparent);
+  --sig-ctl-rim: color-mix(in srgb, var(--sig-text) 11%, transparent);
+  --sig-ctl-ink: var(--sig-text);
+  /* Main action (Play, Sign in): the text colour as fill, as in the Android app. */
+  --sig-primary: var(--sig-text);
+  --sig-primary-hover: color-mix(in srgb, var(--sig-text) 86%, var(--sig-sheet));
+  --sig-on-primary: var(--sig-sheet);
+  /* Text on the accent colour (Android: onAccent). */
+  --sig-on-accent: #1a0506;
+  /* Destructive actions (Sign out). */
+  --sig-danger: #ff6b61;
+  /* Controls on the dark base: the menu and the player. */
+  --sig-base-ctl: color-mix(in srgb, var(--sig-on-base) 10%, transparent);
+  --sig-base-ctl-hover: color-mix(in srgb, var(--sig-on-base) 6%, transparent);
+  /* Row states in lists. */
+  --sig-row-hover: color-mix(in srgb, var(--sig-text) 5%, transparent);
+  --sig-row-on: color-mix(in srgb, var(--sig-accent) 15%, transparent);
+  --sig-row-picked: color-mix(in srgb, var(--sig-text) 12%, transparent);
+  /* Shadows: a cover lifting off the page, and a card floating over it. */
+  --sig-shadow-lift: 0 24px 50px -22px rgba(0, 0, 0, 0.7);
+  --sig-shadow-float: 0 24px 60px -24px rgba(0, 0, 0, 0.6);
+}
+
+html[data-app-skin="signature"][data-theme="light"] {
+  --sig-on-accent: #ffffff;
+  --sig-danger: #b3261e;
+  --sig-shadow-lift: 0 22px 44px -22px rgba(40, 30, 20, 0.5);
+  --sig-shadow-float: 0 24px 60px -24px rgba(40, 30, 20, 0.45);
+}
+
+html[data-app-skin="signature"][data-family="coffee"] {
+  --sig-on-accent: #24140a;
+}
+
+html[data-app-skin="signature"][data-family="coffee"][data-theme="light"] {
+  --sig-on-accent: #fff8f0;
+}
+
+html[data-app-skin="signature"][data-family="grey"] {
+  --sig-on-accent: #1c0707;
+}
+
+html[data-app-skin="signature"][data-family="grey"][data-theme="light"] {
+  --sig-on-accent: #ffffff;
+}
+
+/* ---------- Quiet control: round icon buttons and soft pills on the page ---------- */
+
+html[data-app-skin="signature"] .app-main-content :is(.album-glass-btn, .artist-subscribe-btn) {
+  background: var(--sig-ctl);
+  border: 1px solid var(--sig-ctl-rim);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  color: var(--sig-ctl-ink);
+}
+
+html[data-app-skin="signature"] .app-main-content .album-glass-btn:hover:not(:disabled),
+html[data-app-skin="signature"] .app-main-content .artist-subscribe-btn:hover {
+  background: var(--sig-ctl-hover);
+}
+
+/* ---------- Main action: the text colour as fill ---------- */
+
+html[data-app-skin="signature"] .app-main-content :is(.album-play-btn, .search-empty-clear-btn, .history-signin-btn) {
+  background: var(--sig-primary);
+  color: var(--sig-on-primary);
+  box-shadow: none;
+}
+
+html[data-app-skin="signature"] .app-main-content :is(.album-play-btn, .search-empty-clear-btn, .history-signin-btn):hover:not(:disabled) {
+  background: var(--sig-primary-hover);
+  box-shadow: none;
+}
+
+/* ---------- Switched-on control: same fill as the main action ---------- */
+
+html[data-app-skin="signature"] .app-main-content :is(.album-glass-btn.is-on, .artist-subscribe-btn.is-on, .search-filter-pill.active) {
+  background: var(--sig-primary);
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--sig-on-primary);
+}
+
+html[data-app-skin="signature"] .app-main-content .album-glass-btn.is-on:hover:not(:disabled),
+html[data-app-skin="signature"] .app-main-content .artist-subscribe-btn.is-on:hover {
+  background: var(--sig-primary-hover);
+}
+
+/* ---------- Accent action: the family's accent with its own text colour ---------- */
+
+html[data-app-skin="signature"] .app-main-content .album-glass-btn.is-armed,
+html[data-app-skin="signature"] .app-main-content .album-glass-btn.is-armed:hover:not(:disabled) {
+  background: var(--sig-accent);
+  border-color: var(--sig-accent);
+  color: var(--sig-on-accent);
+}
+
+html[data-app-skin="signature"] :is(.import-go, .update-prompt-install) {
+  color: var(--sig-on-accent);
+}
+
+/* ---------- Danger action ---------- */
+
+html[data-app-skin="signature"] .popover-signout-btn {
+  background: color-mix(in srgb, var(--sig-danger) 10%, transparent);
+  border-color: color-mix(in srgb, var(--sig-danger) 24%, transparent);
+  color: var(--sig-danger);
+}
+
+html[data-app-skin="signature"] .popover-signout-btn:hover {
+  background: color-mix(in srgb, var(--sig-danger) 18%, transparent);
+  border-color: color-mix(in srgb, var(--sig-danger) 40%, transparent);
+}
+
+/* ---------- Card: a plain raised surface ---------- */
+
+html[data-app-skin="signature"] .app-main-content :is(.top-match-card, .search-landing-card, .search-skeleton-card) {
+  background: var(--sig-surface);
+  border: 1px solid var(--sig-border);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+html[data-app-skin="signature"] .app-main-content .top-match-card:hover {
+  background: var(--sig-surface-high);
+  border-color: var(--sig-border);
+  box-shadow: none;
+}
+
+/* ---------- Floating card: the account card and the update card ---------- */
+
+html[data-app-skin="signature"] .apple-profile-popover,
+html[data-app-skin="signature"] .liquid-glass-surface.update-prompt-card {
+  background: var(--sig-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid var(--sig-border);
+  box-shadow: var(--sig-shadow-float);
+  color: var(--sig-text);
+  --text-primary: var(--sig-text);
+  --text-secondary: var(--sig-text2);
+  --text-tertiary: var(--sig-text3);
+}
+
+/* The frosted layers of the glass surface stay off for every floating card. (Three classes
+   are needed to beat the rules that draw them.) */
+
+html[data-app-skin="signature"] .liquid-glass-surface:is(.music-context-menu, .nothing-toast-card, .update-prompt-card)::before,
+html[data-app-skin="signature"] .liquid-glass-surface:is(.music-context-menu, .nothing-toast-card, .update-prompt-card)::after,
+html[data-app-skin="signature"] .liquid-glass-surface:is(.music-context-menu, .nothing-toast-card, .update-prompt-card) > .liquid-glass-lens-layer {
+  display: none;
+}
+
+html[data-app-skin="signature"] .liquid-glass-surface.nothing-toast-card {
+  box-shadow: var(--sig-shadow-float);
+}
+
+/* ---------- Page header (playlist, album, artist): plain, no blurred cover behind ---------- */
+
+html[data-app-skin="signature"] .album-hero {
+  min-height: 0;
+}
+
+html[data-app-skin="signature"] .album-hero-backdrop {
+  display: none;
+}
+
+html[data-app-skin="signature"] .album-cover {
+  border-radius: var(--sig-r-card);
+  background: var(--sig-surface-high);
+  box-shadow: var(--sig-shadow-lift);
+}
+
+html[data-app-skin="signature"] .artist-avatar {
+  background: var(--sig-surface-high);
+  box-shadow: var(--sig-shadow-lift);
+}
+
+html[data-app-skin="signature"] .album-title {
+  color: var(--sig-text);
+  text-shadow: none;
+}
+
+html[data-app-skin="signature"] :is(.album-meta-lead, .album-more-btn) {
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"] :is(.album-kind, .album-meta, .album-description, .artist-subscribers, .artist-description) {
+  color: var(--sig-text2);
+}
+
+html[data-app-skin="signature"] .album-meta span + span::before {
+  color: var(--sig-text3);
+}
+
+/* ---------- Slim header bar (after the header scrolls away): solid page colour ---------- */
+
+html[data-app-skin="signature"] .album-sticky-bar {
+  background: var(--sig-sheet);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom: 1px solid var(--sig-border);
+  color: var(--sig-text);
+}
+
+/* ---------- List rows ---------- */
+
+html[data-app-skin="signature"] .app-main-content .tracklist-row:hover {
+  background: var(--sig-row-hover);
+}
+
+html[data-app-skin="signature"] .app-main-content .tracklist-row.active {
+  background: var(--sig-row-on);
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"] .app-main-content .tracklist-row.is-selected,
+html[data-app-skin="signature"] .app-main-content .tracklist-row.is-selected:hover {
+  background: var(--sig-row-picked);
+}
+
+/* The bar that appears when rows are picked: a dark pill like the player, in both themes. */
+
+html[data-app-skin="signature"] .app-main-content .tracklist-selection-bar {
+  background: var(--sig-pill);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid var(--sig-pill-rim);
+  box-shadow: var(--sig-shadow-float);
+  color: #f4f3f1;
+  --text-primary: #f4f3f1;
+  --text-secondary: #a09d99;
+}
+
+/* ---------- Menu item (the dark base stays dark in both themes) ---------- */
+
+html[data-app-skin="signature"] .sidebar-nav-item:hover {
+  background: var(--sig-base-ctl-hover);
+  color: var(--sig-on-base);
+}
+
+html[data-app-skin="signature"] .sidebar-nav-item.active {
+  background: var(--sig-base-ctl);
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--sig-on-base);
+}
+
+/* ---------- Player heart: the same round button as the other player controls ---------- */
+
+html[data-app-skin="signature"] .player-pill-like {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+html[data-app-skin="signature"] .player-pill-like:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+}
+
+html[data-app-skin="signature"] .player-pill-like:active {
+  transform: scale(0.92);
+}
+
+html[data-app-skin="signature"] .player-pill-like.is-liked {
+  color: var(--text-primary);
+}
+
+/* ---------- Light side: the remaining white tints become the family's ink ---------- */
+
+/* Made from the page stylesheets: every white written for the dark app turns into the same
+   strength of the family's text colour. White that sits on a cover (badges, play overlays,
+   mood tiles) is left alone. Keep in step when those stylesheets change. */
+
+/* from styles/playlist.css */
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .back-nav-btn:hover {
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .tracklist-row.active .col-title-wrap {
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .tracklist-rows.is-dragging .tracklist-row.is-dragged {
+  background: color-mix(in srgb, var(--sig-text) 10%, transparent);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35), inset 0 0 0 1px color-mix(in srgb, var(--sig-text) 16%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .track-row-action-btn {
+  background: color-mix(in srgb, var(--sig-text) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sig-text) 8%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .track-row-action-btn:hover {
+  background: color-mix(in srgb, var(--sig-text) 14%, transparent);
+  color: var(--sig-text);
+  border-color: color-mix(in srgb, var(--sig-text) 20%, transparent);
+}
+
+/* from styles/artist.css */
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .artist-shelf {
+  scrollbar-color: color-mix(in srgb, var(--sig-text) 16%, transparent) transparent;
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .artist-shelf::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--sig-text) 16%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .artist-link:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--sig-text) 70%, transparent);
+}
+
+/* from styles/search.css */
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .search-header-title {
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .search-count-badge {
+  background: color-mix(in srgb, var(--sig-text) 4%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .search-filter-pills {
+  background: color-mix(in srgb, var(--sig-text) 3%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .search-filter-pill:hover {
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .search-clear-action-btn {
+  background: color-mix(in srgb, var(--sig-text) 5%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .search-clear-action-btn:hover {
+  color: var(--sig-text);
+  background: color-mix(in srgb, var(--sig-text) 10%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .search-show-all-btn:hover,
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .search-show-all-btn:focus-visible {
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .search-load-more-btn {
+  border: 1px solid color-mix(in srgb, var(--sig-text) 14%, transparent);
+  background: color-mix(in srgb, var(--sig-text) 7%, transparent);
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .search-load-more-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sig-text) 14%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .top-match-title {
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .skeleton-line {
+  background: color-mix(in srgb, var(--sig-text) 5%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .search-empty-icon-wrap {
+  background: color-mix(in srgb, var(--sig-text) 3%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .search-empty-title {
+  color: var(--sig-text);
+}
+
+/* from styles/history.css */
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .history-refresh-btn {
+  background: color-mix(in srgb, var(--sig-text) 5%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .history-refresh-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sig-text) 10%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .history-auth-icon-wrap {
+  background: color-mix(in srgb, var(--sig-text) 4%, transparent);
+}
+
+/* from styles/library.css */
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .library-find {
+  background: color-mix(in srgb, var(--sig-text) 4%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .library-find:focus-within {
+  border-color: color-mix(in srgb, var(--sig-text) 30%, transparent);
+}
+
+/* from styles/top-picks.css */
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .carousel-play-btn {
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .carousel-play-btn:hover {
+  border-color: color-mix(in srgb, var(--sig-text) 30%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .carousel-dot-btn {
+  background: color-mix(in srgb, var(--sig-text) 16%, transparent);
+}
+
+/* from styles/import.css */
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .import-source-chip {
+  background: color-mix(in srgb, var(--sig-text) 5%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .import-field {
+  background: color-mix(in srgb, var(--sig-text) 6%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .import-field:focus-within {
+  border-color: color-mix(in srgb, var(--sig-text) 28%, transparent);
+  background: color-mix(in srgb, var(--sig-text) 8%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .import-file {
+  background: color-mix(in srgb, var(--sig-text) 4%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .import-file:hover,
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .import-file:focus-within {
+  background: color-mix(in srgb, var(--sig-text) 9%, transparent);
+  border-color: color-mix(in srgb, var(--sig-text) 28%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .import-source-cover.is-empty {
+  background: color-mix(in srgb, var(--sig-text) 6%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .orbit-rings ellipse {
+  stroke: color-mix(in srgb, var(--sig-text) 7%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .orbit-song {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 0 1px color-mix(in srgb, var(--sig-text) 10%, transparent);
+}
+
+/* from styles/loaders.css */
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-content .loading-spinner {
+  border: 2px solid color-mix(in srgb, var(--sig-text) 10%, transparent);
+}
+
+/* from styles/main-area.css */
+
+html[data-app-skin="signature"][data-theme="light"] .top-search-wrap.is-open .top-search-input,
+html[data-app-skin="signature"][data-theme="light"] .top-search-wrap.is-open .top-search-input:focus {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sig-text) 30%, transparent);
+}
+
+/* from styles/account-card.css */
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-area .sidebar-account-card:hover {
+  border-color: color-mix(in srgb, var(--sig-text) 16%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-area .account-avatar-img {
+  border: 1px solid color-mix(in srgb, var(--sig-text) 10%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-area .account-avatar-fallback {
+  border: 1px solid color-mix(in srgb, var(--sig-text) 10%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-area .account-dots-btn:hover {
+  color: var(--sig-text);
+  background: color-mix(in srgb, var(--sig-text) 8%, transparent);
+}
+
+/* from styles/sidebar.css */
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-area .popover-avatar {
+  border: 1.5px solid color-mix(in srgb, var(--sig-text) 20%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-area .popover-user-name {
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-area .popover-status-badge {
+  background: color-mix(in srgb, var(--sig-text) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sig-text) 8%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-area .popover-divider {
+  background: color-mix(in srgb, var(--sig-text) 8%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-area .popover-switch-btn {
+  background: color-mix(in srgb, var(--sig-text) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sig-text) 16%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-area .popover-switch-btn:hover {
+  background: color-mix(in srgb, var(--sig-text) 16%, transparent);
+  border-color: color-mix(in srgb, var(--sig-text) 32%, transparent);
+}
+
+/* from styles/update-prompt.css */
+
+html[data-app-skin="signature"][data-theme="light"] .update-prompt-title {
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .update-prompt-sub {
+  color: color-mix(in srgb, var(--sig-text) 55%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .update-prompt-later {
+  border: 1px solid color-mix(in srgb, var(--sig-text) 14%, transparent);
+  color: color-mix(in srgb, var(--sig-text) 70%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .update-prompt-later:hover {
+  color: var(--sig-text);
+  background: color-mix(in srgb, var(--sig-text) 6%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .update-prompt-bar {
+  background: color-mix(in srgb, var(--sig-text) 10%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .update-prompt-notes {
+  border-top: 1px solid color-mix(in srgb, var(--sig-text) 8%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .update-prompt-notes-title {
+  color: color-mix(in srgb, var(--sig-text) 45%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .update-prompt-summary {
+  color: color-mix(in srgb, var(--sig-text) 78%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .update-prompt-points li {
+  color: color-mix(in srgb, var(--sig-text) 62%, transparent);
+}
+
