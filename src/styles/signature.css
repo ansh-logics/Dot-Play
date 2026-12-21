@@ -979,6 +979,16 @@ html[data-app-skin="signature"][data-theme="light"] .music-context-title {
   color: var(--sig-text);
 }
 
+/* The items' own colours are fixed near-whites from Glass; Signature gives them its ink so
+   they read in light mode too. :where keeps the red Remove item and the hover colours winning. */
+html[data-app-skin="signature"] :where(.music-context-item) {
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"] :where(.music-context-icon) {
+  color: var(--sig-text2);
+}
+
 html[data-app-skin="signature"][data-theme="light"] .music-context-divider {
   background: color-mix(in srgb, var(--sig-text) 10%, transparent);
 }
