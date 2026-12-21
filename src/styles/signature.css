@@ -7,7 +7,7 @@
    with it: the frame, the menu, the player pill, Now Playing, menus and dialogs stay dark.
    ========================================================================== */
 
-:root {
+:root[data-app-skin="signature"] {
   --sig-base: #000000;
   --sig-sheet: #0b0b0c;
   --sig-pill: #212124;
@@ -19,7 +19,7 @@
   --sidebar-width: 232px;
 }
 
-html[data-theme="light"] {
+html[data-app-skin="signature"][data-theme="light"] {
   --sig-base: #0b0b0c;
   --sig-sheet: #f0ede6;
   --sig-pill: #151413;
@@ -29,17 +29,18 @@ html[data-theme="light"] {
 
 /* ---------- The frame: dark base, menu on it, one page sheet ---------- */
 
-.music-app-layout {
+html[data-app-skin="signature"] .music-app-layout {
   background: var(--sig-base);
 }
 
 /* The old two-panel frame is gone. */
-.app-body-container::before,
-.app-body-container::after {
+
+html[data-app-skin="signature"] .app-body-container::before,
+html[data-app-skin="signature"] .app-body-container::after {
   display: none;
 }
 
-.app-sidebar {
+html[data-app-skin="signature"] .app-sidebar {
   margin: 0;
   height: 100%;
   border: 0;
@@ -48,7 +49,7 @@ html[data-theme="light"] {
   padding: 22px 12px 16px 14px;
 }
 
-.app-main-area {
+html[data-app-skin="signature"] .app-main-area {
   margin: 8px 8px 8px 0;
   height: calc(100% - 16px);
   border: 0;
@@ -58,12 +59,14 @@ html[data-theme="light"] {
 }
 
 /* Room under the page for the floating player. */
-.app-main-content {
+
+html[data-app-skin="signature"] .app-main-content {
   padding-bottom: 120px;
 }
 
 /* Grain over everything, like film: one fixed layer, painted once. */
-.music-app-layout::after {
+
+html[data-app-skin="signature"] .music-app-layout::after {
   content: "";
   position: fixed;
   inset: 0;
@@ -75,7 +78,7 @@ html[data-theme="light"] {
 
 /* ---------- Light sheet: chalk page, ink text ---------- */
 
-html[data-theme="light"] .app-main-area {
+html[data-app-skin="signature"][data-theme="light"] .app-main-area {
   color-scheme: light;
   color: #151413;
   box-shadow: none;
@@ -100,81 +103,82 @@ html[data-theme="light"] .app-main-area {
   --glass-panel-rim: rgba(21, 20, 19, 0.1);
 }
 
-html[data-theme="light"] .app-top-bar {
+html[data-app-skin="signature"][data-theme="light"] .app-top-bar {
   background: linear-gradient(180deg, #f0ede6 0%, rgba(240, 237, 230, 0.7) 60%, rgba(240, 237, 230, 0) 100%);
 }
 
-html[data-theme="light"] .top-search-input {
+html[data-app-skin="signature"][data-theme="light"] .top-search-input {
   box-shadow: var(--glass-highlight), 0 8px 22px -12px rgba(40, 30, 20, 0.35);
 }
 
-html[data-theme="light"] .top-search-input::placeholder {
+html[data-app-skin="signature"][data-theme="light"] .top-search-input::placeholder {
   color: var(--text-tertiary);
 }
 
-html[data-theme="light"] .top-search-input:focus {
+html[data-app-skin="signature"][data-theme="light"] .top-search-input:focus {
   border-color: var(--border-active);
 }
 
-html[data-theme="light"] .top-search-panel {
+html[data-app-skin="signature"][data-theme="light"] .top-search-panel {
   border-top-color: var(--border-subtle);
   box-shadow: 0 26px 50px -20px rgba(40, 30, 20, 0.35);
 }
 
-html[data-theme="light"] .top-search-row.is-active,
-html[data-theme="light"] .top-search-row-remove:hover {
+html[data-app-skin="signature"][data-theme="light"] .top-search-row.is-active,
+html[data-app-skin="signature"][data-theme="light"] .top-search-row-remove:hover {
   background: rgba(21, 20, 19, 0.07);
 }
 
-html[data-theme="light"] .app-main-area :is(.section-heading, .carousel-heading-label),
-html[data-theme="light"] .app-main-area :is(.search-clear-btn, .top-search-row-remove, .carousel-arrow-btn):hover {
+html[data-app-skin="signature"][data-theme="light"] .app-main-area :is(.section-heading, .carousel-heading-label),
+html[data-app-skin="signature"][data-theme="light"] .app-main-area :is(.search-clear-btn, .top-search-row-remove, .carousel-arrow-btn):hover {
   color: var(--text-primary);
 }
 
-html[data-theme="light"] .app-main-content::-webkit-scrollbar-thumb {
+html[data-app-skin="signature"][data-theme="light"] .app-main-content::-webkit-scrollbar-thumb {
   background: rgba(21, 20, 19, 0.14);
 }
 
-html[data-theme="light"] .app-main-content::-webkit-scrollbar-thumb:hover {
+html[data-app-skin="signature"][data-theme="light"] .app-main-content::-webkit-scrollbar-thumb:hover {
   background: rgba(21, 20, 19, 0.26);
 }
 
-/* ---------- Home ---------- */
+/* ---------- Home ---------- *//* Section titles: bigger and tighter, like the Android app. */
 
-/* Section titles: bigger and tighter, like the Android app. */
-.app-main-area .section-heading,
-.app-main-area .carousel-heading-label {
+html[data-app-skin="signature"] .app-main-area .section-heading,
+html[data-app-skin="signature"] .app-main-area .carousel-heading-label {
   font-size: 24px;
   font-weight: 800;
   letter-spacing: -0.03em;
 }
 
 /* Covers get the deeper Signature curve. */
-.app-main-area :is(.card-thumb-wrap, .mood-tile) {
+
+html[data-app-skin="signature"] .app-main-area :is(.card-thumb-wrap, .mood-tile) {
   border-radius: var(--sig-r-card);
 }
 
 /* On chalk, covers lift with a soft warm shadow instead of a hairline. */
-html[data-theme="light"] .app-main-area .card-thumb-wrap {
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-area .card-thumb-wrap {
   background: #e4e0d8;
   box-shadow: 0 10px 24px -14px rgba(40, 30, 20, 0.45);
 }
 
-html[data-theme="light"] .app-main-area .track-card:is(:hover, :focus-visible) .card-thumb-wrap {
+html[data-app-skin="signature"][data-theme="light"] .app-main-area .track-card:is(:hover, :focus-visible) .card-thumb-wrap {
   box-shadow: 0 18px 32px -16px rgba(40, 30, 20, 0.55);
 }
 
-html[data-theme="light"] .app-main-area .track-card:focus-visible .card-thumb-wrap {
+html[data-app-skin="signature"][data-theme="light"] .app-main-area .track-card:focus-visible .card-thumb-wrap {
   box-shadow: 0 0 0 2px #151413, 0 18px 32px -16px rgba(40, 30, 20, 0.55);
 }
 
-html[data-theme="light"] .app-main-area .artwork-image-container {
+html[data-app-skin="signature"][data-theme="light"] .app-main-area .artwork-image-container {
   background: #e4e0d8;
 }
 
 /* ---------- The floating player ---------- */
 
-.player-pill-dock {
+html[data-app-skin="signature"] .player-pill-dock {
   /* Dark in both themes: the pill keeps the app's dark colours whatever the page is. */
   color-scheme: dark;
   --text-primary: #f4f3f1;
@@ -197,7 +201,7 @@ html[data-theme="light"] .app-main-area .artwork-image-container {
   pointer-events: none;
 }
 
-.player-pill {
+html[data-app-skin="signature"] .player-pill {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -219,14 +223,14 @@ html[data-theme="light"] .app-main-area .artwork-image-container {
   }
 }
 
-.player-pill-song {
+html[data-app-skin="signature"] .player-pill-song {
   display: flex;
   align-items: center;
   gap: 11px;
   min-width: 0;
 }
 
-.player-pill-art {
+html[data-app-skin="signature"] .player-pill-art {
   flex: none;
   width: 48px;
   height: 48px;
@@ -239,25 +243,25 @@ html[data-theme="light"] .app-main-area .artwork-image-container {
   transition: transform 0.25s var(--sig-ease);
 }
 
-.player-pill-art:hover {
+html[data-app-skin="signature"] .player-pill-art:hover {
   transform: scale(1.05);
 }
 
-.player-pill-art img {
+html[data-app-skin="signature"] .player-pill-art img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
 
-.player-pill-text {
+html[data-app-skin="signature"] .player-pill-text {
   display: flex;
   flex-direction: column;
   min-width: 0;
   gap: 1px;
 }
 
-.player-pill-title {
+html[data-app-skin="signature"] .player-pill-title {
   padding: 0;
   border: 0;
   background: none;
@@ -272,7 +276,7 @@ html[data-theme="light"] .app-main-area .artwork-image-container {
   cursor: pointer;
 }
 
-.player-pill-artist {
+html[data-app-skin="signature"] .player-pill-artist {
   font-size: var(--fs-sm);
   color: var(--text-secondary);
   white-space: nowrap;
@@ -280,21 +284,21 @@ html[data-theme="light"] .app-main-area .artwork-image-container {
   text-overflow: ellipsis;
 }
 
-.player-pill-artist.is-error {
+html[data-app-skin="signature"] .player-pill-artist.is-error {
   color: var(--sig-accent);
 }
 
-.player-pill-like {
+html[data-app-skin="signature"] .player-pill-like {
   flex: none;
 }
 
-.player-pill-transport {
+html[data-app-skin="signature"] .player-pill-transport {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.player-pill-btn {
+html[data-app-skin="signature"] .player-pill-btn {
   display: grid;
   place-items: center;
   width: 36px;
@@ -308,22 +312,23 @@ html[data-theme="light"] .app-main-area .artwork-image-container {
   transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
 }
 
-.player-pill-btn:hover {
+html[data-app-skin="signature"] .player-pill-btn:hover {
   background: rgba(255, 255, 255, 0.08);
   color: var(--text-primary);
 }
 
-.player-pill-btn:active {
+html[data-app-skin="signature"] .player-pill-btn:active {
   transform: scale(0.92);
 }
 
-.player-pill-btn.is-active {
+html[data-app-skin="signature"] .player-pill-btn.is-active {
   background: rgba(255, 255, 255, 0.12);
   color: var(--text-primary);
 }
 
 /* Play / pause: a chalk circle, the one bright thing on the pill. */
-.player-pill-play {
+
+html[data-app-skin="signature"] .player-pill-play {
   display: grid;
   place-items: center;
   width: 46px;
@@ -337,15 +342,15 @@ html[data-theme="light"] .app-main-area .artwork-image-container {
   transition: transform 0.2s var(--sig-ease);
 }
 
-.player-pill-play:hover {
+html[data-app-skin="signature"] .player-pill-play:hover {
   transform: scale(1.06);
 }
 
-.player-pill-play:active {
+html[data-app-skin="signature"] .player-pill-play:active {
   transform: scale(0.94);
 }
 
-.player-pill-spin {
+html[data-app-skin="signature"] .player-pill-spin {
   animation: player-pill-spin 0.9s linear infinite;
 }
 
@@ -355,7 +360,7 @@ html[data-theme="light"] .app-main-area .artwork-image-container {
   }
 }
 
-.player-pill-tools {
+html[data-app-skin="signature"] .player-pill-tools {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -363,7 +368,7 @@ html[data-theme="light"] .app-main-area .artwork-image-container {
   min-width: 0;
 }
 
-.player-pill-time {
+html[data-app-skin="signature"] .player-pill-time {
   margin-right: 8px;
   font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
@@ -371,12 +376,12 @@ html[data-theme="light"] .app-main-area .artwork-image-container {
   white-space: nowrap;
 }
 
-.player-pill-volume {
+html[data-app-skin="signature"] .player-pill-volume {
   display: flex;
   align-items: center;
 }
 
-.player-pill-volume input {
+html[data-app-skin="signature"] .player-pill-volume input {
   width: 0;
   opacity: 0;
   margin: 0;
@@ -384,14 +389,15 @@ html[data-theme="light"] .app-main-area .artwork-image-container {
   transition: width 0.25s var(--sig-ease), opacity 0.2s ease;
 }
 
-.player-pill-volume:hover input,
-.player-pill-volume:focus-within input {
+html[data-app-skin="signature"] .player-pill-volume:hover input,
+html[data-app-skin="signature"] .player-pill-volume:focus-within input {
   width: 76px;
   opacity: 1;
 }
 
 /* The song's progress: a hairline along the bottom of the pill that thickens under the mouse. */
-.player-pill-scrubber {
+
+html[data-app-skin="signature"] .player-pill-scrubber {
   position: absolute;
   left: 34px;
   right: 34px;
@@ -404,18 +410,18 @@ html[data-theme="light"] .app-main-area .artwork-image-container {
   cursor: pointer;
 }
 
-.player-pill-scrubber::-webkit-slider-runnable-track {
+html[data-app-skin="signature"] .player-pill-scrubber::-webkit-slider-runnable-track {
   height: 2px;
   border-radius: 2px;
   background: linear-gradient(90deg, var(--sig-accent) calc(var(--played) * 100%), rgba(255, 255, 255, 0.14) calc(var(--played) * 100%));
   transition: height 0.15s ease;
 }
 
-.player-pill-scrubber:hover::-webkit-slider-runnable-track {
+html[data-app-skin="signature"] .player-pill-scrubber:hover::-webkit-slider-runnable-track {
   height: 4px;
 }
 
-.player-pill-scrubber::-webkit-slider-thumb {
+html[data-app-skin="signature"] .player-pill-scrubber::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 10px;
   height: 10px;
@@ -426,18 +432,18 @@ html[data-theme="light"] .app-main-area .artwork-image-container {
   transition: opacity 0.15s ease;
 }
 
-.player-pill-scrubber:hover::-webkit-slider-thumb {
+html[data-app-skin="signature"] .player-pill-scrubber:hover::-webkit-slider-thumb {
   opacity: 1;
   margin-top: -3px;
 }
 
-.player-pill-scrubber:disabled {
+html[data-app-skin="signature"] .player-pill-scrubber:disabled {
   cursor: default;
 }
 
 /* ---------- The queue: a dark card above the pill ---------- */
 
-.player-pill-queue {
+html[data-app-skin="signature"] .player-pill-queue {
   position: absolute;
   right: 0;
   bottom: calc(100% + 12px);
@@ -453,68 +459,69 @@ html[data-theme="light"] .app-main-area .artwork-image-container {
   transition: opacity 0.22s ease, transform 0.32s var(--sig-ease);
 }
 
-.player-pill-queue.is-open {
+html[data-app-skin="signature"] .player-pill-queue.is-open {
   opacity: 1;
   transform: none;
   pointer-events: auto;
 }
 
-.player-pill-queue .sidebar-player-queue.open {
+html[data-app-skin="signature"] .player-pill-queue .sidebar-player-queue.open {
   margin-top: 0;
   padding-top: 0;
   border-top-color: transparent;
 }
 
-.player-pill-queue .sidebar-queue-list {
+html[data-app-skin="signature"] .player-pill-queue .sidebar-queue-list {
   max-height: min(52vh, 460px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .player-pill,
-  .player-pill-queue {
+  html[data-app-skin="signature"] .player-pill,
+  html[data-app-skin="signature"] .player-pill-queue {
     animation: none;
     transition: none;
   }
 }
 
 /* Narrow windows: drop the times and the volume slider first. */
+
 @media (max-width: 1100px) {
-  .player-pill-time,
-  .player-pill-volume input {
+  html[data-app-skin="signature"] .player-pill-time,
+  html[data-app-skin="signature"] .player-pill-volume input {
     display: none;
   }
 }
 
-/* ---------- Album colours (the artwork theme) ---------- */
-
-/* The album's colours fill the page sheet only: the menu and the frame stay on the dark base,
+/* ---------- Album colours (the artwork theme) ---------- *//* The album's colours fill the page sheet only: the menu and the frame stay on the dark base,
    so the sheet's curve still reads. The backdrop sits behind everything, so it is cut to the
    sheet's shape. */
-.music-app-layout.is-artwork-theme .artwork-backdrop {
+
+html[data-app-skin="signature"] .music-app-layout.is-artwork-theme .artwork-backdrop {
   clip-path: inset(8px 8px 8px var(--sidebar-width) round var(--sig-r-sheet));
 }
 
-.music-app-layout.is-artwork-theme .app-sidebar {
+html[data-app-skin="signature"] .music-app-layout.is-artwork-theme .app-sidebar {
   background: transparent;
 }
 
 /* Light mode keeps the chalk page (dark text can't sit on a dark wash); the album still
    colours the accents. */
-html[data-theme="light"] .music-app-layout.is-artwork-theme .app-main-area {
+
+html[data-app-skin="signature"][data-theme="light"] .music-app-layout.is-artwork-theme .app-main-area {
   background: var(--sig-sheet);
 }
 
 /* ---------- Square corners (Settings → Appearance) ---------- */
 
-:root.square-corners {
+:root[data-app-skin="signature"].square-corners {
   --sig-r-sheet: 0px;
 }
 
-:root.square-corners .app-main-area {
+:root[data-app-skin="signature"].square-corners .app-main-area {
   margin: 0;
   height: 100%;
 }
 
-:root.square-corners .music-app-layout.is-artwork-theme .artwork-backdrop {
+:root[data-app-skin="signature"].square-corners .music-app-layout.is-artwork-theme .artwork-backdrop {
   clip-path: inset(0 0 0 var(--sidebar-width));
 }

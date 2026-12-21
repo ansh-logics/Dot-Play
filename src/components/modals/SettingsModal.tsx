@@ -51,7 +51,7 @@ import {
 } from "../../lib/discordPresence";
 import { setSongNotificationsEnabled, useSongNotificationsEnabled } from "../../lib/songNotifications";
 import { setMeshBackdrop, setThemeMode, useMeshBackdrop, useThemeMode } from "../../lib/artworkTheme";
-import { saveThemeChoice, useThemeChoice, type ThemeChoice } from "../../lib/appTheme";
+import { saveAppSkin, saveThemeChoice, useAppSkin, useThemeChoice, type AppSkin, type ThemeChoice } from "../../lib/appTheme";
 import { setRoundedCorners, useRoundedCorners } from "../../lib/cornerStyle";
 import { usePlayerSkin } from "../../lib/usePlayerSkin";
 import { setWallpaperDesktop, setWallpaperLockScreen, useWallpaperSettings } from "../../lib/wallpaperSettings";
@@ -1078,7 +1078,13 @@ const THEME_CHOICES: { id: ThemeChoice; label: string }[] = [
   { id: "dark", label: "Dark" },
 ];
 
+const APP_SKINS: { id: AppSkin; label: string }[] = [
+  { id: "signature", label: "Signature" },
+  { id: "glass", label: "Glass" },
+];
+
 function AppearanceSettings() {
+  const skin = useAppSkin();
   const choice = useThemeChoice();
   const mode = useThemeMode();
   const mesh = useMeshBackdrop();
@@ -1088,26 +1094,50 @@ function AppearanceSettings() {
       <span className="settings-section-title">Theme</span>
       <div className="settings-row">
         <div className="settings-row-text">
-          <span className="settings-label">Light or dark</span>
+          <span className="settings-label">App look</span>
           <span className="settings-desc">
-            The page is chalk in light and near-black in dark. The menu, the player and Now Playing stay dark. System follows your computer.
+            Signature: the menu on a dark base, the page as one sheet and the player floating at the bottom, in light or dark. Glass: the look before 2.0, with the player in the sidebar.
           </span>
         </div>
-        <div className="settings-segmented" role="radiogroup" aria-label="Light or dark">
-          {THEME_CHOICES.map((option) => (
+        <div className="settings-segmented" role="radiogroup" aria-label="App look">
+          {APP_SKINS.map((option) => (
             <button
               key={option.id}
               type="button"
               role="radio"
-              aria-checked={choice === option.id}
-              className={choice === option.id ? "is-on" : undefined}
-              onClick={() => saveThemeChoice(option.id)}
+              aria-checked={skin === option.id}
+              className={skin === option.id ? "is-on" : undefined}
+              onClick={() => saveAppSkin(option.id)}
             >
               {option.label}
             </button>
           ))}
         </div>
       </div>
+      {skin === "signature" && (
+        <div className="settings-row">
+          <div className="settings-row-text">
+            <span className="settings-label">Light or dark</span>
+            <span className="settings-desc">
+              The page is chalk in light and near-black in dark. The menu, the player and Now Playing stay dark. System follows your computer.
+            </span>
+          </div>
+          <div className="settings-segmented" role="radiogroup" aria-label="Light or dark">
+            {THEME_CHOICES.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                role="radio"
+                aria-checked={choice === option.id}
+                className={choice === option.id ? "is-on" : undefined}
+                onClick={() => saveThemeChoice(option.id)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="settings-row">
         <div className="settings-row-text">
           <span className="settings-label">App colours</span>

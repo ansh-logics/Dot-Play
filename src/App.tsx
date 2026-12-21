@@ -8,6 +8,8 @@ import { UpdatePrompt } from "./components/UpdatePrompt";
 import { SearchBar } from "./components/SearchBar";
 import { SidebarNav } from "./components/sidebar/SidebarNav";
 import { PlayerPill } from "./components/PlayerPill";
+import { SidebarPlayer } from "./components/sidebar/SidebarPlayer";
+import { useAppSkin } from "./lib/appTheme";
 import { SidebarQueue } from "./components/sidebar/SidebarQueue";
 import { AccountCard } from "./components/sidebar/AccountCard";
 import { SettingsModal } from "./components/modals/SettingsModal";
@@ -325,6 +327,8 @@ function App() {
   });
   const getRoomSeed = useCallback(() => roomSeedRef.current(), []);
   const artworkTheme = useArtworkTheme(currentTrack);
+  // Signature (the default) or Glass: which player and frame the app uses.
+  const appSkin = useAppSkin();
   const { playbackRate, changePlaybackRate, sleepTimer, startSleepTimer, sleepAtEndOfTrack, cancelSleepTimer } = playback;
   const extrasContext = useMemo(
     () => ({
@@ -1419,6 +1423,23 @@ function App() {
     );
   };
 
+  // The queue list, shown inside whichever player the app's look uses.
+  const queueList = (
+    <SidebarQueue
+      isOpen={showQueue}
+      upcoming={playback.session.upcoming}
+      history={recentHistory}
+      onReorder={playback.handleUpcomingReorder}
+      onSelect={handleSelectUpcoming}
+      onRemove={playback.handleRemoveUpcoming}
+      onClear={playback.clearUpcomingWithUndo}
+      onSaveAsPlaylist={isLoggedIn ? saveQueueAsPlaylist : undefined}
+      onPlayNext={playback.handlePlayNext}
+      onAddToQueue={playback.handleAddToQueue}
+      onContextMenu={handleContextMenu}
+    />
+  );
+
   return (
     <div className={`music-app-layout${artworkTheme ? " is-artwork-theme" : ""}`}>
       <ArtworkBackdrop active={artworkTheme} />
@@ -1449,6 +1470,38 @@ function App() {
             onPinnedContextMenu={handleContextMenu}
           />
           <ListenTogetherStatus room={listenTogether} onOpen={() => handleNavigate("together")} />
+
+          {/* Glass: the player card at the bottom of the sidebar, with the queue inside it. */}
+          {appSkin === "glass" && currentTrack && (
+            <WithCurrentTime clock={playback.clock}>
+              {(seconds) => (
+                <SidebarPlayer
+                  track={currentTrack}
+                  isQueueOpen={showQueue}
+                  isPlayerReady={playback.isPlayerReady}
+                  playerState={playback.playerState}
+                  currentTime={seconds}
+                  duration={playback.duration}
+                  playbackError={playback.playbackError}
+                  isMuted={playback.isMuted}
+                  onToggleQueue={toggleQueue}
+                  onOpenNowPlaying={openNowPlaying}
+                  onBeginScrub={playback.beginScrub}
+                  onScrub={playback.scrubTo}
+                  onEndScrub={playback.endScrub}
+                  onToggleMute={playback.toggleMute}
+                  onPrevious={playback.handlePreviousTrack}
+                  onPlayPause={playback.togglePlayPause}
+                  onNext={playback.handleNextTrack}
+                  canLike={isLoggedIn}
+                  onToggleLike={() => void toggleLike(currentTrack)}
+                  onContextMenu={(e) => handleContextMenu(e, currentTrack, "card")}
+                >
+                  {queueList}
+                </SidebarPlayer>
+              )}
+            </WithCurrentTime>
+          )}
 
         </aside>
 
@@ -1482,7 +1535,7 @@ function App() {
             {renderMainView()}
           </main>
           {/* The player floats at the bottom of the page; the queue opens in a card above it. */}
-          {currentTrack && (
+          {appSkin === "signature" && currentTrack && (
             <WithCurrentTime clock={playback.clock}>
               {(seconds) => (
                 <PlayerPill
@@ -1509,19 +1562,7 @@ function App() {
                   onToggleLike={() => void toggleLike(currentTrack)}
                   onContextMenu={(e) => handleContextMenu(e, currentTrack, "card")}
                 >
-                  <SidebarQueue
-                    isOpen={showQueue}
-                    upcoming={playback.session.upcoming}
-                    history={recentHistory}
-                    onReorder={playback.handleUpcomingReorder}
-                    onSelect={handleSelectUpcoming}
-                    onRemove={playback.handleRemoveUpcoming}
-                    onClear={playback.clearUpcomingWithUndo}
-                    onSaveAsPlaylist={isLoggedIn ? saveQueueAsPlaylist : undefined}
-                    onPlayNext={playback.handlePlayNext}
-                    onAddToQueue={playback.handleAddToQueue}
-                    onContextMenu={handleContextMenu}
-                  />
+                  {queueList}
                 </PlayerPill>
               )}
             </WithCurrentTime>
