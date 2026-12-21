@@ -503,3 +503,18 @@ html[data-theme="light"] .app-main-area .artwork-image-container {
 html[data-theme="light"] .music-app-layout.is-artwork-theme .app-main-area {
   background: var(--sig-sheet);
 }
+
+/* ---------- Square corners (Settings → Appearance) ---------- */
+
+:root.square-corners {
+  --sig-r-sheet: 0px;
+}
+
+:root.square-corners .app-main-area {
+  margin: 0;
+  height: 100%;
+}
+
+:root.square-corners .music-app-layout.is-artwork-theme .artwork-backdrop {
+  clip-path: inset(0 0 0 var(--sidebar-width));
+}

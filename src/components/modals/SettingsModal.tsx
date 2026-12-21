@@ -51,6 +51,7 @@ import {
 } from "../../lib/discordPresence";
 import { setSongNotificationsEnabled, useSongNotificationsEnabled } from "../../lib/songNotifications";
 import { setMeshBackdrop, setThemeMode, useMeshBackdrop, useThemeMode } from "../../lib/artworkTheme";
+import { saveThemeChoice, useThemeChoice, type ThemeChoice } from "../../lib/appTheme";
 import { setRoundedCorners, useRoundedCorners } from "../../lib/cornerStyle";
 import { usePlayerSkin } from "../../lib/usePlayerSkin";
 import { setWallpaperDesktop, setWallpaperLockScreen, useWallpaperSettings } from "../../lib/wallpaperSettings";
@@ -1071,7 +1072,14 @@ function WallpaperSettings() {
   );
 }
 
+const THEME_CHOICES: { id: ThemeChoice; label: string }[] = [
+  { id: "system", label: "System" },
+  { id: "light", label: "Light" },
+  { id: "dark", label: "Dark" },
+];
+
 function AppearanceSettings() {
+  const choice = useThemeChoice();
   const mode = useThemeMode();
   const mesh = useMeshBackdrop();
   const rounded = useRoundedCorners();
@@ -1080,9 +1088,31 @@ function AppearanceSettings() {
       <span className="settings-section-title">Theme</span>
       <div className="settings-row">
         <div className="settings-row-text">
+          <span className="settings-label">Light or dark</span>
+          <span className="settings-desc">
+            The page is chalk in light and near-black in dark. The menu, the player and Now Playing stay dark. System follows your computer.
+          </span>
+        </div>
+        <div className="settings-segmented" role="radiogroup" aria-label="Light or dark">
+          {THEME_CHOICES.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              role="radio"
+              aria-checked={choice === option.id}
+              className={choice === option.id ? "is-on" : undefined}
+              onClick={() => saveThemeChoice(option.id)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="settings-row">
+        <div className="settings-row-text">
           <span className="settings-label">App colours</span>
           <span className="settings-desc">
-            Artwork tints the whole app with the colours of the song that's playing. Fixed keeps black and Nothing red.
+            Artwork tints the page with the colours of the song that's playing (in dark; light keeps the chalk page and takes the accent). Fixed keeps it plain with Nothing red.
           </span>
         </div>
         <div className="settings-segmented" role="radiogroup" aria-label="App colours">
@@ -1114,7 +1144,7 @@ function AppearanceSettings() {
       />
       <SwitchRow
         label="Rounded corners"
-        description="The sidebar and the page sit in rounded panels. Off, they meet the window edge square."
+        description="The page sits in a rounded sheet. Off, it meets the window edge square."
         checked={rounded}
         onToggle={() => setRoundedCorners(!rounded)}
       />

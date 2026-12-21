@@ -6,6 +6,8 @@
  * result is written to <html data-theme="light|dark"> for the CSS (styles/signature.css).
  */
 
+import { useSyncExternalStore } from "react";
+
 export type ThemeChoice = "system" | "light" | "dark";
 export type AppTheme = "light" | "dark";
 
@@ -47,6 +49,11 @@ export function saveThemeChoice(choice: ThemeChoice): void {
 export function subscribeTheme(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+/** The stored choice (system, light or dark), kept up to date for Settings. */
+export function useThemeChoice(): ThemeChoice {
+  return useSyncExternalStore(subscribeTheme, loadThemeChoice, () => "system");
 }
 
 apply();
