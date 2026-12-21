@@ -1002,8 +1002,9 @@ html[data-app-skin="signature"] .top-picks-flow::before {
   z-index: -1;
   white-space: nowrap;
   font-family: var(--font-heading);
-  /* Never wider than the page beside the sidebar: about 4.4em wide, so 20cqw fills ~88%. */
-  font-size: min(clamp(96px, 12vw, 220px), 20cqw);
+  /* Never wider than this section (which clips what spills over): the word is about 5.1em
+     wide, so 17cqw fills ~87% of it. */
+  font-size: min(clamp(96px, 12vw, 220px), 17cqw);
   font-weight: 900;
   line-height: 0.9;
   letter-spacing: -0.055em;
