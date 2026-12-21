@@ -995,3 +995,74 @@ html[data-app-skin="signature"] .top-picks-flow::before {
   mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%);
   pointer-events: none;
 }
+
+/* ---------- Player bar: volume in narrow windows ---------- */
+
+/* Below 1100px there is no room for the inline slider, so it used to vanish and the speaker
+   could only mute. Now pointing at the speaker (or tabbing into it) opens the slider in a
+   small floating pill just above it; clicking the speaker still mutes. An invisible bridge
+   covers the gap between the button and the pill, so moving up onto the slider keeps it
+   open. */
+@media (max-width: 1100px) {
+  html[data-app-skin="signature"] .player-pill-volume {
+    position: relative;
+  }
+
+  html[data-app-skin="signature"] .player-pill-volume::before,
+  html[data-app-skin="signature"] .player-pill-volume::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  /* The pill. */
+  html[data-app-skin="signature"] .player-pill-volume::before {
+    bottom: calc(100% + 10px);
+    width: 144px;
+    height: 40px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--sig-on-base) 12%, var(--sig-base));
+    box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.7);
+    opacity: 0;
+    transform: translateX(-50%) translateY(6px) scale(0.92);
+    transition: opacity 0.18s ease, transform 0.25s var(--sig-ease);
+  }
+
+  /* The bridge over the gap. */
+  html[data-app-skin="signature"] .player-pill-volume::after {
+    bottom: 100%;
+    width: 144px;
+    height: 12px;
+  }
+
+  html[data-app-skin="signature"] .player-pill-volume input {
+    display: block;
+    position: absolute;
+    bottom: calc(100% + 10px + 13px);
+    left: 50%;
+    z-index: 1;
+    width: 112px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%);
+    transition: opacity 0.18s ease;
+  }
+
+  html[data-app-skin="signature"] .player-pill-volume:is(:hover, :focus-within)::before {
+    pointer-events: auto;
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+
+  html[data-app-skin="signature"] .player-pill-volume:is(:hover, :focus-within)::after {
+    pointer-events: auto;
+  }
+
+  html[data-app-skin="signature"] .player-pill-volume:is(:hover, :focus-within) input {
+    width: 112px;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
