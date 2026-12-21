@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ChevronDown,
@@ -81,23 +81,28 @@ export function SCurvePlayer(props: SignaturePlayerProps) {
   // Seeking along the spine: the nearest point on the curve to the pointer, by length.
   const spineRef = useRef<SVGSVGElement>(null);
 
-  // The cover's clip follows its size: the S-curve edge bent round the play button.
+  // The cover's clip: the S-curve edge bent round the play button. Only the cover's size is
+  // measured; the clip itself is worked out while drawing, from the same button position the
+  // button uses, so the two always agree.
   const wingRef = useRef<HTMLDivElement>(null);
-  const [clip, setClip] = useState<string | undefined>(undefined);
+  const [box, setBox] = useState<{ w: number; h: number; vw: number } | null>(null);
   useLayoutEffect(() => {
     const wing = wingRef.current;
     if (!wing) return;
     const update = () => {
       const { width: w, height: h } = wing.getBoundingClientRect();
-      if (w <= 0 || h <= 0) return;
-      const r = orbSize(window.innerWidth) / 2 + ORB_GAP;
-      setClip(`path("${coverClipPath(w, h, ORB_AT.x * w, ORB_AT.y * h, r, ORB_FILLET)}")`);
+      if (w > 0 && h > 0) setBox({ w, h, vw: window.innerWidth });
     };
     update();
     const ro = new ResizeObserver(update);
     ro.observe(wing);
     return () => ro.disconnect();
   }, []);
+  const clip = useMemo(() => {
+    if (!box) return undefined;
+    const r = orbSize(box.vw) / 2 + ORB_GAP;
+    return `path("${coverClipPath(box.w, box.h, ORB_AT.x * box.w, ORB_AT.y * box.h, r, ORB_FILLET)}")`;
+  }, [box]);
   const timeAt = (e: PointerEvent) => {
     const rect = spineRef.current!.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * 1000;
