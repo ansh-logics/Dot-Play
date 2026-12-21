@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { FLOW_SIDE, flowArtUrl, useWarmFlowArt } from "./flowArt";
 import type { SearchResult } from "../../lib/search";
 import { cleanDisplayTitle } from "../../lib/displayText";
@@ -6,6 +6,13 @@ import "./flow.css";
 
 const WHEEL_STEP = 60;
 const WHEEL_REST_MS = 220;
+/** Movement before a press becomes a drag (below it, it is a click). */
+const DRAG_THRESHOLD_PX = 6;
+/** A released drag keeps going for about this long at its release speed. */
+const FLING_SECONDS = 0.18;
+const VELOCITY_WINDOW_MS = 90;
+/** The most cards one drag can travel. */
+const DRAG_MAX_STEPS = 6;
 
 /** One card of the fan. */
 export interface FlowFanCard {
@@ -35,7 +42,9 @@ function poseFor(p: number, visible: number): CSSProperties {
   return {
     transform: `perspective(1500px) translateX(calc(var(--flow-w) * ${x.toFixed(3)})) translateZ(${depth}px) rotateY(${rotate}deg) scale(${scale.toFixed(3)})`,
     zIndex: 20 - Math.round(a),
-    opacity: a > visible ? 0 : 1,
+    // Whole places are fully shown or hidden; while a drag holds a card between the last
+    // place and the edge, it fades in step with the pointer.
+    opacity: Math.min(1, Math.max(0, visible + 1 - a)),
     // Side cards are dimmed by a dark overlay whose opacity this sets. (A CSS filter here
     // would make every card redraw on each frame of the glide.)
     ["--flow-dim" as string]: (Math.min(a, FLOW_SIDE) * 0.1).toFixed(2),
@@ -63,6 +72,8 @@ interface FlowFanProps {
   plain?: boolean;
   /** Display only: no clicks or keys (the immersive window). */
   passive?: boolean;
+  /** Press and drag sideways to browse; the cards follow the pointer (Home's Top Picks). */
+  draggable?: boolean;
   /** How many cards show on each side (fewer when the fan shares the stage with lyrics). */
   visible?: number;
   /** The fan sits in the left half of its stage (lyrics take the right half). */
@@ -85,6 +96,7 @@ export const FlowFan = memo(function FlowFan({
   onCardContextMenu,
   wheel = "all",
   passive = false,
+  draggable = false,
   visible = FLOW_SIDE,
   half = false,
 }: FlowFanProps) {
@@ -146,14 +158,19 @@ export const FlowFan = memo(function FlowFan({
     const el = stageRef.current;
     if (!el || passive || !onMove) return;
     const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) return; // pinch to zoom
       const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
       // On a page that scrolls, only a sideways swipe browses; up and down stays the page's.
       if (wheel === "horizontal" && !sideways) return;
-      const delta = sideways ? e.deltaX : e.deltaY;
+      const raw = sideways ? e.deltaX : e.deltaY;
+      // A mouse wheel on Windows and Linux can report lines: count each as 40px.
+      const delta = e.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? raw : raw * 40;
       if (!delta) return;
       e.preventDefault();
       const now = performance.now();
       if (now < wheelState.current.restUntil) return;
+      // Turning the other way starts over, so a change of mind answers at once.
+      if (Math.sign(delta) !== Math.sign(wheelState.current.sum)) wheelState.current.sum = 0;
       wheelState.current.sum += delta;
       if (Math.abs(wheelState.current.sum) >= WHEEL_STEP) {
         onMove(wheelState.current.sum > 0 ? 1 : -1);
@@ -165,19 +182,95 @@ export const FlowFan = memo(function FlowFan({
     return () => el.removeEventListener("wheel", onWheel);
   }, [onMove, passive, wheel]);
 
+  // Drag: the cards follow the pointer, a fraction of a place at a time (`drag`, in places).
+  // Letting go settles on the nearest card, carried on by the release speed, so a flick
+  // travels several cards and a slow drag settles nearby.
+  const canDrag = draggable && !passive && Boolean(onMove);
+  const [drag, setDrag] = useState(0);
+  const dragRef = useRef<{ id: number; x: number; step: number; dragging: boolean; samples: { t: number; x: number }[] } | null>(null);
+  /** Set when a drag ends, so the click that follows the release doesn't also open a card. */
+  const draggedRef = useRef(false);
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    draggedRef.current = false;
+    if (!canDrag || e.button !== 0) return;
+    const card = stageRef.current?.querySelector<HTMLElement>(".flow-card");
+    // One place on screen: the gap between two turned cards, at the fan's current scale.
+    const step = Math.max(40, (card?.offsetWidth ?? 200) * 0.55 * place.fit);
+    dragRef.current = { id: e.pointerId, x: e.clientX, step, dragging: false, samples: [{ t: e.timeStamp, x: e.clientX }] };
+  };
+
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = dragRef.current;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.x;
+    if (!d.dragging) {
+      if (Math.abs(dx) < DRAG_THRESHOLD_PX) return;
+      // Captured only once it is a drag, so a plain click still reaches the card.
+      d.dragging = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    d.samples.push({ t: e.timeStamp, x: e.clientX });
+    while (d.samples.length > 2 && e.timeStamp - d.samples[0].t > VELOCITY_WINDOW_MS) d.samples.shift();
+    // Dragging left brings the cards on the right to the front.
+    setDrag(-dx / d.step);
+  };
+
+  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = dragRef.current;
+    if (!d || d.id !== e.pointerId) return;
+    dragRef.current = null;
+    if (!d.dragging) return;
+    draggedRef.current = true;
+    const first = d.samples[0];
+    const last = d.samples[d.samples.length - 1];
+    const dt = (last.t - first.t) / 1000;
+    // Held still before letting go: no fling.
+    const stale = e.timeStamp - last.t > VELOCITY_WINDOW_MS;
+    const velocity = dt > 0 && !stale ? (last.x - first.x) / dt : 0;
+    const travelled = e.clientX - d.x + velocity * FLING_SECONDS;
+    const steps = Math.max(-DRAG_MAX_STEPS, Math.min(DRAG_MAX_STEPS, Math.round(-travelled / d.step)));
+    // In one render: the offset goes back to 0 as the row moves on by `steps`, so each card
+    // glides on from where the pointer left it to its new place.
+    setDrag(0);
+    for (let i = 0; i < Math.abs(steps); i++) onMove?.(Math.sign(steps));
+  };
+
+  const onPointerCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (dragRef.current?.id !== e.pointerId) return;
+    dragRef.current = null;
+    setDrag(0);
+  };
+
   return (
     <div
       ref={stageRef}
-      className={`flow-stage ${reduceMotion ? "is-still" : ""} ${settled ? "is-settled" : ""}`}
+      className={`flow-stage ${reduceMotion ? "is-still" : ""} ${settled ? "is-settled" : ""} ${canDrag ? "is-draggable" : ""} ${drag !== 0 ? "is-dragging" : ""}`}
       role="listbox"
       aria-label={label}
       aria-orientation="horizontal"
       tabIndex={passive ? -1 : 0}
       onKeyDown={onKeyDown}
+      onPointerDown={canDrag ? onPointerDown : undefined}
+      onPointerMove={canDrag ? onPointerMove : undefined}
+      onPointerUp={canDrag ? onPointerUp : undefined}
+      onPointerCancel={canDrag ? onPointerCancel : undefined}
+      onClickCapture={
+        canDrag
+          ? (e) => {
+              if (!draggedRef.current) return;
+              draggedRef.current = false;
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          : undefined
+      }
     >
       <div className="flow-fit" style={{ transform: `translate3d(${place.shift}px, 0, 0) scale(${place.fit.toFixed(4)})` }}>
       {cards.map((card) => {
         const front = card.position === 0;
+        // Where the card is drawn: its place, moved by the drag in progress.
+        const at = card.position - drag;
         const title = cleanDisplayTitle(card.track.title);
         const video = isVideoThumb(card.track.thumbnailUrl);
         return (
@@ -188,8 +281,8 @@ export const FlowFan = memo(function FlowFan({
             aria-selected={front}
             aria-label={`${title} by ${card.track.artist}${card.live ? ", now playing" : ""}`}
             // A card past the last visible place is dropped from drawing once it has faded.
-            className={`flow-card ${front ? "is-front" : ""} ${Math.abs(card.position) > visible ? "is-off" : ""}`}
-            style={poseFor(card.position, visible)}
+            className={`flow-card ${front ? "is-front" : ""} ${Math.abs(at) >= visible + 1 ? "is-off" : ""}`}
+            style={poseFor(at, visible)}
             tabIndex={-1}
             disabled={passive}
             onClick={() => onCardClick(card)}

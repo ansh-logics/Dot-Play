@@ -20,7 +20,9 @@ const mod = (n: number, m: number) => ((n % m) + m) % m;
  * back to the first. Each card is keyed by its place on an endless row, so stepping never
  * makes a card fly across; it glides one place and new ones slide in from the edge.
  * Click the front card to play it (or open it, for a playlist); click a side card or use the
- * arrows to bring another to the front.
+ * arrows to bring another to the front. Over the cards the mouse wheel or a trackpad swipe
+ * (either direction) turns the row and the page stays put; press and drag sideways to pull
+ * the cards along, and a flick carries on for a few.
  */
 export const TopPicksFlow = memo(function TopPicksFlow({ items, onPlay, onOpenPlaylist, onContextMenu, currentTrackId, isPlaying = false }: TopPicksFlowProps) {
   // The front card's place on the endless row; the item is `front mod items.length`.
@@ -83,7 +85,8 @@ export const TopPicksFlow = memo(function TopPicksFlow({ items, onPlay, onOpenPl
             if (card) open(card.track);
           }}
           onCardContextMenu={onContextMenu ? (e, card) => onContextMenu(e, card.track) : undefined}
-          wheel="horizontal"
+          wheel="all"
+          draggable
         />
       </div>
     </section>

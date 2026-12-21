@@ -98,6 +98,19 @@
 
 .flow-stage.is-still .flow-card { transition-duration: 0.01s; }
 
+/* Drag to browse (Home): on touch the page still scrolls up and down. While a drag is on,
+   the cards follow the pointer with no glide, and no text gets selected. */
+.flow-stage.is-draggable { touch-action: pan-y; }
+.flow-stage.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.flow-stage.is-dragging .flow-card {
+  transition: none;
+  cursor: grabbing;
+}
+
 /* A card past the edge fades out, then stops being drawn at all, so it holds no GPU layer.
    Coming back, it is drawn again at once and fades in. */
 .flow-card.is-off {
