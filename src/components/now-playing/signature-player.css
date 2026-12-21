@@ -44,38 +44,40 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   --sigp-accent: #ff6b6b;
 }
 
-/* Light mode: the player follows the app's theme, on each family's light side (the same
-   colours as the Signature page sheet). The "black" the controls band and notches are drawn
+/* Light mode: the player follows the app's theme, on each family's light side. The steps
+   mirror the dark player's: the base is the darkest layer, the cards are the brightest
+   (near-white paper), and pills sit clearly between the two, so every layer reads apart in
+   plain monochrome. The "black" the controls band and notches are drawn
    in is then the light base, so the player still reads as the background rising into the
    cover. */
 html[data-theme="light"] .np-root[data-skin="signature"] {
-  --sigp-base: #f0ede6;
-  --sigp-card: #f7f5ef;
-  --sigp-raised: #e5e1d8;
-  --sigp-line: #d7d2c7;
-  --sigp-text: #151413;
-  --sigp-text2: #5f5b55;
+  --sigp-base: #e2ded5;
+  --sigp-card: #fbfaf7;
+  --sigp-raised: #e9e5dc;
+  --sigp-line: #cfc9bd;
+  --sigp-text: #121110;
+  --sigp-text2: #4f4b45;
   --sigp-accent: #d71921;
   color-scheme: light;
 }
 
 html[data-family="coffee"][data-theme="light"] .np-root[data-skin="signature"] {
-  --sigp-base: #d9c3a9;
-  --sigp-card: #e6d5bf;
-  --sigp-raised: #c9b193;
+  --sigp-base: #cfb699;
+  --sigp-card: #f3e9dc;
+  --sigp-raised: #e0cdb5;
   --sigp-line: #b99f80;
-  --sigp-text: #2a1d15;
-  --sigp-text2: #54402f;
+  --sigp-text: #24180f;
+  --sigp-text2: #4d3a2b;
   --sigp-accent: #7a3f18;
 }
 
 html[data-family="grey"][data-theme="light"] .np-root[data-skin="signature"] {
-  --sigp-base: #ececea;
-  --sigp-card: #f7f7f5;
-  --sigp-raised: #dfdfdc;
-  --sigp-line: #cfcfcb;
-  --sigp-text: #1a1b1c;
-  --sigp-text2: #5c5f62;
+  --sigp-base: #dcdcd9;
+  --sigp-card: #fbfbfa;
+  --sigp-raised: #e8e8e5;
+  --sigp-line: #c9c9c5;
+  --sigp-text: #131415;
+  --sigp-text2: #4c4f52;
   --sigp-accent: #c4262e;
 }
 
