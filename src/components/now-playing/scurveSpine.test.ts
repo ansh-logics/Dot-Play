@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EDGE_DIP, ORB_AT, SPINE_PATH, SPINE_SAMPLES, coverClipPath, spineFractionNear, spinePointAt } from "./scurveSpine";
+import { EDGE_DIP, ORB_AT, SPINE_PATH, SPINE_SAMPLES, coverClipPath, spineFractionNear, spinePathUpTo, spinePointAt } from "./scurveSpine";
 
 describe("S-curve spine", () => {
   it("is the path the SVG draws", () => {
@@ -65,5 +65,20 @@ describe("play button placement", () => {
     expect(EDGE_DIP.y).toBeLessThan(0.7);
     expect(ORB_AT.y).toBe(EDGE_DIP.y);
     expect(ORB_AT.x).toBeCloseTo(EDGE_DIP.x + 0.03);
+  });
+});
+
+describe("filled spine", () => {
+  it("ends exactly at the knob", () => {
+    for (const f of [0, 0.1, 0.37, 0.8, 1]) {
+      const end = spinePathUpTo(f).split(" L ").pop()!.split(",").map(Number);
+      const knob = spinePointAt(f);
+      expect(end[0]).toBeCloseTo(knob.x, 0);
+      expect(end[1]).toBeCloseTo(knob.y, 0);
+    }
+  });
+
+  it("starts at the top of the spine", () => {
+    expect(spinePathUpTo(0.5).startsWith("M 950,20 L")).toBe(true);
   });
 });

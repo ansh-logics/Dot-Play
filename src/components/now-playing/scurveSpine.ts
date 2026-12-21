@@ -126,3 +126,16 @@ export function coverClipPath(w: number, h: number, cx: number, cy: number, radi
   const r = (n: number) => Math.round(n * 10) / 10;
   return `M 0 0 ${pts.map((p) => `L ${r(p.x)} ${r(p.y)}`).join(" ")} L 0 ${r(h)} Z`;
 }
+
+/**
+ * The spine from its start up to `fraction` of its length, as an SVG path. The filled part is
+ * drawn from this rather than with a dash, so it ends exactly where the knob (spinePointAt)
+ * sits however the box is stretched.
+ */
+export function spinePathUpTo(fraction: number): string {
+  const f = Math.min(1, Math.max(0, fraction));
+  const end = spinePointAt(f);
+  const r = (n: number) => Math.round(n * 10) / 10;
+  const pts = SPINE_SAMPLES.filter((p) => p.at < f).map((p) => `${r(p.x)},${r(p.y)}`);
+  return `M ${pts.length ? pts.join(" L ") + " L " : `${r(end.x)},${r(end.y)} L `}${r(end.x)},${r(end.y)}`;
+}

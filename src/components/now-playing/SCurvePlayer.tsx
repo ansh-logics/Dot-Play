@@ -34,7 +34,7 @@ import { Slider } from "./ControlDeck";
 import { QueuePanel } from "./QueuePanel";
 import { SettledArt } from "./SettledArt";
 import type { SignaturePlayerProps } from "./SignaturePlayer";
-import { ORB_AT, SPINE_PATH, coverClipPath, spineFractionNear, spinePointAt } from "./scurveSpine";
+import { ORB_AT, SPINE_PATH, coverClipPath, spineFractionNear, spinePathUpTo, spinePointAt } from "./scurveSpine";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -228,14 +228,8 @@ export function SCurvePlayer(props: SignaturePlayerProps) {
 
           {/* The spine along the curve: its filled part is the song's progress; drag it to seek. */}
           <svg ref={spineRef} className="scp-spine" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-            <path className="scp-spine-rail" d={SPINE_PATH} pathLength={1} vectorEffect="non-scaling-stroke" />
-            <path
-              className="scp-spine-fill"
-              d={SPINE_PATH}
-              pathLength={1}
-              vectorEffect="non-scaling-stroke"
-              style={{ strokeDashoffset: 1 - progress }}
-            />
+            <path className="scp-spine-rail" d={SPINE_PATH} vectorEffect="non-scaling-stroke" />
+            <path className="scp-spine-fill" d={spinePathUpTo(progress)} vectorEffect="non-scaling-stroke" />
             <path
               className={`scp-spine-hit ${canSeek ? "" : "is-disabled"}`}
               d={SPINE_PATH}
