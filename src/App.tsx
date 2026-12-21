@@ -24,6 +24,8 @@ import { NowPlaying } from "./components/now-playing/NowPlaying";
 import { ArtworkBackdrop, useArtworkTheme } from "./components/ArtworkTheme";
 import { HomeView } from "./views/HomeView";
 import { HistoryView } from "./views/HistoryView";
+import { StatsView } from "./views/StatsView";
+import { useListeningTracker } from "./lib/useListeningTracker";
 import { LibraryView } from "./views/LibraryView";
 import { PlaylistView } from "./views/PlaylistView";
 import { ArtistView } from "./views/ArtistView";
@@ -313,6 +315,8 @@ function App() {
   });
   useRoomSync(listenTogether, playback);
   const { currentTrack, selectTrack } = playback;
+  // Real listening time for the Stats page (counted only while a song is playing).
+  useListeningTracker(playback.clock, currentTrack ?? null, playback.playerState === "playing");
   // What a new room starts with: the song on now, at its position at that moment.
   const roomSeedRef = useRef<() => RoomSeed | null>(() => null);
   useEffect(() => {
@@ -1182,6 +1186,7 @@ function App() {
       { id: "go-search", title: "Search", group: "Go to", keywords: "find", keys: keys("search"), run: () => handleNavigate("search") },
       { id: "go-library", title: "Playlists & Library", group: "Go to", keywords: "albums artists songs liked saved", run: () => handleNavigate("library") },
       { id: "go-history", title: "History", group: "Go to", keywords: "recently played", run: () => handleNavigate("history") },
+      { id: "go-stats", title: "Stats", group: "Go to", keywords: "minutes listened top songs artists streak", run: () => handleNavigate("stats") },
       { id: "go-together", title: "Listen Together", group: "Go to", keywords: "friends party room", run: () => handleNavigate("together") },
       { id: "go-import", title: "Import Playlist", group: "Go to", keywords: "spotify apple transfer", run: openImport },
       { id: "play-pause", title: "Play / pause", group: "Playback", keywords: "stop resume", keys: keys("playPause"), run: playback.togglePlayPause },
@@ -1351,6 +1356,9 @@ function App() {
           {...browse}
         />
       );
+    }
+    if (activeNav === "stats") {
+      return <StatsView historyCount={historySections.reduce((n, s) => n + s.items.length, 0)} />;
     }
     if (activeNav === "together") {
       return (

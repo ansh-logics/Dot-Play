@@ -1,0 +1,282 @@
+/* ---------- Stats page ----------
+
+   Signature-styled (plain surface cards, heavy tight numbers), with fallbacks so it also
+   reads in Glass. The one accent is the brand red (--sig-accent): today's bar and the
+   streak flame. */
+
+.stats-view {
+  --st-text: var(--sig-text, var(--text-primary, #f2f2f2));
+  --st-text2: var(--sig-text2, var(--text-secondary, #a3a3a3));
+  --st-text3: var(--sig-text3, var(--text-tertiary, #6d6d6d));
+  --st-surface: var(--sig-surface, rgba(255, 255, 255, 0.05));
+  --st-border: var(--sig-border, rgba(255, 255, 255, 0.08));
+  --st-accent: var(--sig-accent, #ff5a5f);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 28px clamp(20px, 3vw, 40px) 120px;
+  color: var(--st-text);
+}
+
+.stats-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 0 6px;
+}
+
+.stats-kicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--st-text2);
+}
+
+.stats-total {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.stats-total-number {
+  font-family: var(--font-heading);
+  font-size: clamp(72px, 10vw, 148px);
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-total-unit {
+  font-family: var(--font-heading);
+  font-size: clamp(22px, 2.4vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--st-text2);
+}
+
+.stats-since {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--st-text2);
+}
+
+.stats-estimate {
+  margin: 0;
+  font-size: 13px;
+  color: var(--st-text3);
+}
+
+.stats-empty {
+  margin: 0;
+  font-size: 15px;
+  color: var(--st-text2);
+}
+
+/* Today / week / month / streak */
+.stats-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stats-card,
+.stats-panel {
+  border-radius: 22px;
+  background: var(--st-surface);
+  box-shadow: inset 0 0 0 1px var(--st-border);
+}
+
+.stats-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px;
+}
+
+.stats-card-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--st-text2);
+}
+
+.stats-card-value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--font-heading);
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-card-value small {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--st-text2);
+}
+
+.stats-flame {
+  align-self: center;
+  color: var(--st-accent);
+}
+
+/* Panels */
+.stats-panel {
+  padding: 20px 22px;
+}
+
+.stats-panel-title {
+  margin: 0 0 16px;
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* Two weeks as bars; today's in the accent. */
+.stats-bars {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 10px;
+  height: 180px;
+}
+
+.stats-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.stats-bar-track {
+  flex: 1;
+  width: 100%;
+  max-width: 34px;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--st-text) 6%, transparent);
+  overflow: hidden;
+}
+
+.stats-bar-fill {
+  width: 100%;
+  min-height: 3px;
+  border-radius: 10px;
+  background: var(--st-text);
+  transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stats-bar.is-today .stats-bar-fill {
+  background: var(--st-accent);
+}
+
+.stats-bar-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--st-text3);
+}
+
+.stats-bar.is-today .stats-bar-label {
+  color: var(--st-text);
+}
+
+/* Top lists */
+.stats-lists {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.stats-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+}
+
+.stats-rank {
+  width: 22px;
+  flex-shrink: 0;
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  color: var(--st-text3);
+  text-align: right;
+}
+
+.stats-thumb {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--st-text) 8%, transparent);
+}
+
+.stats-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stats-row-title {
+  font-size: 15px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stats-row-sub {
+  font-size: 13px;
+  color: var(--st-text2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stats-row-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-row-value small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--st-text3);
+}
+
+@media (max-width: 900px) {
+  .stats-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stats-lists {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

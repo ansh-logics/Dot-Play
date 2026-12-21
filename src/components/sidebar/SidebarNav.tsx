@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { HelpCircle, History, Home, Library, Search, Settings, Users } from "lucide-react";
+import { BarChart3, HelpCircle, History, Home, Library, Search, Settings, Users } from "lucide-react";
 import type { CardContextMenuHandler, NavTab } from "../../views/types";
 import { ArtworkImage } from "../ArtworkImage";
 import { pinAsCard, usePinnedPlaylists } from "../../lib/pinnedPlaylists";
@@ -83,6 +83,12 @@ export const SidebarNav = memo(function SidebarNav({
         icon={History}
         active={activeNav === "history" && !hasOpenPlaylist}
         onClick={() => onNavigate("history")}
+      />
+      <NavItem
+        label="Stats"
+        icon={BarChart3}
+        active={activeNav === "stats" && !hasSearchQuery && !hasOpenPlaylist}
+        onClick={() => onNavigate("stats")}
       />
       <NavItem
         label="Listen Together"
