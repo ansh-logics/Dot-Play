@@ -997,6 +997,9 @@ html[data-app-skin="signature"] .top-picks-flow::before {
   /* The box must be as wide as the word: the fade (mask) below only covers the box, and an
      absolute box at left 50% would otherwise shrink to half the section and cut the "s". */
   width: max-content;
+  /* The tight letter spacing ends the box ~0.055em before the "s" is drawn out; the fade
+     only paints inside the box, so give the box room on both sides (even, so it stays centred). */
+  padding: 0 0.14em;
   top: -4px;
   left: 50%;
   z-index: -1;
