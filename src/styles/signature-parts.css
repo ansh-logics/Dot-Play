@@ -963,6 +963,8 @@ html[data-app-skin="signature"] .album-hero:not(.artist-hero) .album-description
    readers; the arrows keep their place on the right. */
 html[data-app-skin="signature"] .top-picks-flow {
   overflow-x: clip;
+  /* The word behind the fan is sized to this section's width (cqw), not the window's. */
+  container-type: inline-size;
 }
 
 html[data-app-skin="signature"] .top-picks-flow .carousel-heading-label {
@@ -997,7 +999,8 @@ html[data-app-skin="signature"] .top-picks-flow::before {
   z-index: -1;
   white-space: nowrap;
   font-family: var(--font-heading);
-  font-size: clamp(96px, 12vw, 220px);
+  /* Never wider than the page beside the sidebar: about 4.4em wide, so 20cqw fills ~88%. */
+  font-size: min(clamp(96px, 12vw, 220px), 20cqw);
   font-weight: 900;
   line-height: 0.9;
   letter-spacing: -0.055em;
