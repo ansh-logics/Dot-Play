@@ -326,7 +326,12 @@ async function runWorker() {
   }
 }
 
-async function processArtworkUpgrade(videoId: string) {
+/**
+ * Finds the sharpest frame for a video. `fast` (the cover on screen right now) checks every
+ * size at once and takes the best that exists, so it costs one round trip instead of up to
+ * four; background upgrades check one size at a time to keep downloads low.
+ */
+async function processArtworkUpgrade(videoId: string, fast = false) {
   if (cached.has(videoId)) {
     notifySubscribers(videoId, cached.get(videoId)!);
     return;
@@ -351,11 +356,21 @@ async function processArtworkUpgrade(videoId: string) {
   ];
 
   let verifiedUrl: string | null = null;
-  for (const candidate of candidates) {
-    const isValid = await verifyImageUrl(candidate, 2500);
-    if (isValid) {
-      verifiedUrl = candidate;
-      break;
+  if (fast) {
+    const checks = candidates.map((candidate) => verifyImageUrl(candidate, 4000));
+    for (let i = 0; i < candidates.length; i++) {
+      if (await checks[i]) {
+        verifiedUrl = candidates[i];
+        break;
+      }
+    }
+  } else {
+    for (const candidate of candidates) {
+      const isValid = await verifyImageUrl(candidate, 2500);
+      if (isValid) {
+        verifiedUrl = candidate;
+        break;
+      }
     }
   }
 
@@ -409,28 +424,28 @@ export function queueArtworkUpgrade(
 
   // 3. If already queued or currently processing:
   if (queued.has(videoId)) {
-    if (options?.priority) {
-      // Prioritize by moving to front of queue
-      queued.delete(videoId);
-      const reordered = new Set([videoId, ...queued]);
-      queued.clear();
-      reordered.forEach((id) => queued.add(id));
-    }
-    return null;
+    if (!options?.priority) return null;
+    // Waiting in the queue but needed on screen now: taken out and started below.
+    queued.delete(videoId);
   }
 
   if (processing.has(videoId)) {
     return null;
   }
 
-  // 4. Otherwise add to queued and schedule worker
-  if (options?.priority && queued.size > 0) {
-    const reordered = new Set([videoId, ...queued]);
-    queued.clear();
-    reordered.forEach((id) => queued.add(id));
-  } else {
-    queued.add(videoId);
+  // 4. The cover on screen now (the player) does not wait behind the cards' upgrades: it
+  // starts at once, beside the worker, checking every size together.
+  if (options?.priority) {
+    queued.delete(videoId);
+    processing.add(videoId);
+    void processArtworkUpgrade(videoId, true)
+      .catch((err) => console.warn(`[ImagePipeline] Priority upgrade error for ${videoId}:`, err))
+      .finally(() => processing.delete(videoId));
+    return null;
   }
+
+  // 5. Otherwise add to queued and schedule worker
+  queued.add(videoId);
 
   scheduleWorker();
   return null;
