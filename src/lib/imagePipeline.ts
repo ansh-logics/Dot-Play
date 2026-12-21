@@ -172,11 +172,14 @@ export function optimizeThumbnailUrl(
       upscaled = rawUrl.replace(/=w\d+-h\d+[^"]*/, sizeParam);
     } else if (rawUrl.includes("=s")) {
       upscaled = rawUrl.replace(/=s\d+[^"]*/, sizeParamS);
+    } else if (!/=[^/]*$/.test(rawUrl)) {
+      // No size at all: Google then sends a small default, so ask for the size we draw.
+      upscaled = rawUrl + sizeParam;
     }
 
     if (videoId && variant !== "thumbnail") {
       const existing = cached.get(videoId);
-      const isExistingHero = existing && (existing.includes("=w800") || existing.includes("=s800") || existing.includes("maxresdefault"));
+      const isExistingHero = existing && (existing.includes("=w800") || existing.includes("=s800") || existing.includes("maxresdefault") || existing.includes("hq720"));
       if (!isExistingHero || variant === "hero") {
         setCachedEntry(videoId, upscaled);
       }
@@ -186,7 +189,8 @@ export function optimizeThumbnailUrl(
 
   // 2. YouTube video thumbnail immediate elevation from low-res (default/mqdefault) to crisp hqdefault
   if (videoId && rawUrl && (rawUrl.includes("i.ytimg.com") || rawUrl.includes("ytimg.com"))) {
-    if (rawUrl.includes("default.jpg") || rawUrl.includes("mqdefault.jpg")) {
+    // Only the tiny frames: "sddefault.jpg" and "maxresdefault.jpg" also end in "default.jpg".
+    if (/\/(default|mqdefault)\.jpg/.test(rawUrl)) {
       return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
     }
   }
@@ -340,6 +344,8 @@ async function processArtworkUpgrade(videoId: string) {
   // Candidates in priority order
   const candidates = [
     `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`,
+    // 1280x720 like maxres, and present on more videos.
+    `https://i.ytimg.com/vi/${videoId}/hq720.jpg`,
     `https://i.ytimg.com/vi/${videoId}/sddefault.jpg`,
     `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
   ];
