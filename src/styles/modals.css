@@ -94,13 +94,40 @@
   background: rgba(255, 255, 255, 0.08);
 }
 
+/* The scroll bar's room is always kept (overflow-y: scroll), so a sheet never changes width
+   when its content grows past the bottom and the bar appears: text used to rewrap a few
+   pixels narrower after the sheet opened. The bar is slim and only its thumb is drawn, so
+   the kept room is invisible on sheets that do not scroll. */
 .nothing-modal-body {
-  padding: 20px;
+  padding: 20px 8px 20px 20px;
   display: flex;
   flex-direction: column;
   gap: 20px;
   max-height: 70vh;
-  overflow-y: auto;
+  overflow-y: scroll;
+}
+
+.nothing-modal-body::-webkit-scrollbar,
+.settings-pane::-webkit-scrollbar {
+  width: 12px;
+}
+
+.nothing-modal-body::-webkit-scrollbar-track,
+.settings-pane::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.nothing-modal-body::-webkit-scrollbar-thumb,
+.settings-pane::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: rgba(128, 128, 128, 0.35);
+  background-clip: padding-box;
+}
+
+.nothing-modal-body::-webkit-scrollbar-thumb:hover,
+.settings-pane::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(128, 128, 128, 0.55);
 }
 
 .settings-section {
@@ -914,11 +941,11 @@
 .settings-pane {
   flex: 1;
   min-width: 0;
-  padding: 18px 22px 24px;
+  padding: 18px 10px 24px 22px;
   display: flex;
   flex-direction: column;
   gap: 22px;
-  overflow-y: auto;
+  overflow-y: scroll;
   animation: settings-pane-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 @keyframes settings-pane-in {

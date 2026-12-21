@@ -66,7 +66,8 @@ html[data-app-skin="signature"]:not(#sig) .settings-nav-item.is-on .settings-nav
 /* ---- Page ---- */
 
 html[data-app-skin="signature"]:not(#sig) .settings-pane {
-  padding: 14px 24px 28px 14px;
+  /* The right side is short by the scroll bar's kept room (12px, see modals.css). */
+  padding: 14px 12px 28px 14px;
   gap: 26px;
 }
 
