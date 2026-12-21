@@ -83,7 +83,6 @@ export const SearchResultsView = memo(function SearchResultsView({
     <div className="search-view-container" aria-label="Search results">
       <div className="search-header-panel">
         <div className="search-header-meta">
-          <span className="dot-red-accent" />
           <h2 className="search-header-title">
             {isSearching ? "Searching..." : `Results for "${query}"`}
           </h2>

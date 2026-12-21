@@ -21,18 +21,7 @@
   gap: 10px;
 }
 
-.dot-red-accent {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent-red);
-  box-shadow: 0 0 8px var(--accent-red-glow);
-}
 
-.dot-red-accent.small {
-  width: 6px;
-  height: 6px;
-}
 
 .carousel-heading-label {
   font-family: var(--font-heading);

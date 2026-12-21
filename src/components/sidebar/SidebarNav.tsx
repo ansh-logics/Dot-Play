@@ -35,7 +35,6 @@ interface NavItemProps {
 function NavItem({ label, icon: Icon, active, onClick }: NavItemProps) {
   return (
     <button type="button" className={`sidebar-nav-item ${active ? "active" : ""}`} onClick={onClick}>
-      <span className="nav-item-indicator" />
       <Icon size={17} strokeWidth={2} className="nav-svg-icon" />
       <span className="nav-item-label">{label}</span>
     </button>
@@ -102,7 +101,6 @@ export const SidebarNav = memo(function SidebarNav({
           onClick={() => onOpenPinned(pin.playlistId)}
           onContextMenu={(e) => onPinnedContextMenu(e, pinAsCard(pin), "card")}
         >
-          <span className="nav-item-indicator" />
           <ArtworkImage
             src={coverOrFirstSong(pin.playlistId, pin.thumbnailUrl)}
             alt=""

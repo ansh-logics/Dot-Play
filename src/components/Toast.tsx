@@ -35,7 +35,6 @@ export function Toast({ message, action, onDismiss }: ToastProps) {
         radius={12}
         className="nothing-toast-card"
       >
-        <span className="dot-red-accent small" aria-hidden="true" />
         <span className="nothing-toast-text">{message}</span>
         {action && (
           <button

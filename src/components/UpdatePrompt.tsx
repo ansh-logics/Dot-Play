@@ -64,7 +64,6 @@ export function UpdatePrompt() {
     <div className="update-prompt" role="status" aria-live="polite">
       <LiquidGlassSurface as="div" variant="toast" radius={14} className="update-prompt-card">
         <div className="update-prompt-row">
-          <span className="dot-red-accent small" />
           <div className="update-prompt-copy">
             <span className="update-prompt-title">dot(.)music {update.version} is available</span>
             <span className="update-prompt-sub">

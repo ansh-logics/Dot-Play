@@ -269,7 +269,6 @@ export const TopPicksCarousel: React.FC<TopPicksCarouselProps> = ({
     >
       <div className="carousel-header">
         <div className="carousel-header-title">
-          <span className="dot-red-accent" />
           <span className="carousel-heading-label">Top Picks</span>
         </div>
         <div className="carousel-nav-arrows">

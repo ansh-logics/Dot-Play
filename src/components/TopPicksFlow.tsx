@@ -58,7 +58,6 @@ export const TopPicksFlow = memo(function TopPicksFlow({ items, onPlay, onOpenPl
     <section className="top-picks-flow" aria-label="Top Picks">
       <div className="carousel-header">
         <div className="carousel-header-title">
-          <span className="dot-red-accent" />
           <span className="carousel-heading-label">Top Picks</span>
         </div>
         <div className="carousel-nav-arrows">

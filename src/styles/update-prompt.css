@@ -51,10 +51,6 @@
   gap: 10px;
 }
 
-.update-prompt-row .dot-red-accent {
-  margin-top: 5px;
-  flex-shrink: 0;
-}
 
 .update-prompt-copy {
   display: flex;

@@ -29,7 +29,6 @@ export const HistoryView = memo(function HistoryView({
     <div className="history-view-container" aria-label="Listening history">
       <div className="history-header-panel">
         <div className="history-header-meta">
-          <span className="dot-red-accent" />
           <div>
             <h2 className="history-header-title">Listening History</h2>
             <p className="history-header-subtitle">

@@ -72,7 +72,6 @@ export const LibraryView = memo(function LibraryView({
     <div className="library-view-container" aria-label="Playlists and library">
       <div className="history-header-panel">
         <div className="history-header-meta">
-          <span className="dot-red-accent" />
           <div>
             <h2 className="history-header-title">Playlists & Library</h2>
             <p className="history-header-subtitle">
