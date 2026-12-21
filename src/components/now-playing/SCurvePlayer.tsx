@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ChevronDown,
@@ -34,16 +34,16 @@ import { Slider } from "./ControlDeck";
 import { QueuePanel } from "./QueuePanel";
 import { SettledArt } from "./SettledArt";
 import type { SignaturePlayerProps } from "./SignaturePlayer";
-import { SPINE_PATH, spineFractionNear, spinePointAt } from "./scurveSpine";
+import { ORB_AT, SPINE_PATH, coverClipPath, spineFractionNear, spinePointAt } from "./scurveSpine";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-/**
- * The S-curve: the cover's right edge in the cover's own box (0..1 on both axes). A convex
- * lobe at the top, a bay below it, back out at the foot. The cover is clipped to it and the
- * progress spine is drawn along it, a little outside.
- */
-export const SCURVE_CLIP = "M 0,0 L 0.92,0 C 1.03,0.28 0.78,0.48 0.88,0.74 C 0.94,0.88 0.98,0.96 0.92,1 L 0,1 Z";
+/** The gap between the play button and the cover, and how round the cover's bend is. */
+const ORB_GAP = 10;
+const ORB_FILLET = 26;
+
+/** The play button's size for a window width, as in the CSS: clamp(56px, 5vw, 72px). */
+const orbSize = (vw: number) => Math.min(72, Math.max(56, vw * 0.05));
 
 const CARD_LYRICS_CSS = `
 .lyrics-container {
@@ -56,7 +56,8 @@ const CARD_LYRICS_CSS = `
 /**
  * The S-curve player, a second Signature style. One card fills the window: the cover on the
  * left is cut by an S-shaped edge and a spine along that edge is the progress line (drag it to
- * seek). Tapping the cover plays or pauses. The right holds the queue or the lyrics and the
+ * seek), and the play button rides the curve with the cover bending round it. Tapping the
+ * cover also plays or pauses. The right holds the queue or the lyrics and the
  * transport. The corner buttons sit in notches cut into the card, as in the Signature player.
  * Same colours as Signature, in light and dark.
  */
@@ -79,6 +80,24 @@ export function SCurvePlayer(props: SignaturePlayerProps) {
 
   // Seeking along the spine: the nearest point on the curve to the pointer, by length.
   const spineRef = useRef<SVGSVGElement>(null);
+
+  // The cover's clip follows its size: the S-curve edge bent round the play button.
+  const wingRef = useRef<HTMLDivElement>(null);
+  const [clip, setClip] = useState<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    const wing = wingRef.current;
+    if (!wing) return;
+    const update = () => {
+      const { width: w, height: h } = wing.getBoundingClientRect();
+      if (w <= 0 || h <= 0) return;
+      const r = orbSize(window.innerWidth) / 2 + ORB_GAP;
+      setClip(`path("${coverClipPath(w, h, ORB_AT.x * w, ORB_AT.y * h, r, ORB_FILLET)}")`);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(wing);
+    return () => ro.disconnect();
+  }, []);
   const timeAt = (e: PointerEvent) => {
     const rect = spineRef.current!.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * 1000;
@@ -134,16 +153,7 @@ export function SCurvePlayer(props: SignaturePlayerProps) {
 
   return (
     <div className="scp">
-      <svg className="scp-defs" aria-hidden="true" width="0" height="0">
-        <defs>
-          <clipPath id="scp-clip" clipPathUnits="objectBoundingBox">
-            <path d={SCURVE_CLIP} />
-          </clipPath>
-        </defs>
-      </svg>
-
-
-      <section className="scp-stage">
+      <div className="scp-frame">
         {/* Notches cut into the card's top corners, in the base colour: close on the left;
             style, immersive and full screen on the right, growing out when the card is hovered. */}
         <div className="sigp-notch is-left">
@@ -172,9 +182,11 @@ export function SCurvePlayer(props: SignaturePlayerProps) {
           </button>
         </div>
 
-        {/* Left wing: the cover cut by the S-curve, the song over its foot. */}
-        <div className="scp-wing" onClick={onCoverClick} title={isPlaying ? "Pause" : "Play"}>
-          <div className="scp-art" style={{ clipPath: "url(#scp-clip)" }}>
+      {/* The card. The notches above sit outside its clip so they cover its round corners. */}
+      <section className="scp-stage">
+        {/* Left wing: the cover cut by the S-curve and bent round the play button. */}
+        <div className="scp-wing" ref={wingRef} onClick={onCoverClick} title={isPlaying ? "Pause" : "Play"}>
+          <div className="scp-art" style={{ clipPath: clip }}>
             <SettledArt art={props.art} alt={`${track.title} artwork`} />
             <div className="scp-art-shade" />
           </div>
@@ -242,9 +254,21 @@ export function SCurvePlayer(props: SignaturePlayerProps) {
             aria-disabled={!canSeek}
             onKeyDown={onKnobKey}
           />
+
+          {/* Play and pause, on the curve's turn; the cover bends round it. */}
+          <button
+            type="button"
+            className="scp-orb"
+            style={{ left: `${ORB_AT.x * 100}%`, top: `${ORB_AT.y * 100}%` }}
+            onClick={props.onPlayPause}
+            disabled={!isReady}
+            aria-label={isPlaying ? "Pause" : "Play"}
+          >
+            {playIcon(24)}
+          </button>
         </div>
 
-        {/* Right wing: queue or lyrics, then the seek line and the transport. */}
+        {/* Right wing: queue or lyrics, then the transport. */}
         <div className="scp-side">
           <div className="scp-side-head">
             <div className="scp-tabs" role="tablist" aria-label="Queue or lyrics">
@@ -332,15 +356,6 @@ export function SCurvePlayer(props: SignaturePlayerProps) {
                 <button type="button" className="scp-icon is-bare is-strong" onClick={props.onPrevious} disabled={!isReady} aria-label="Previous">
                   <SkipBack size={19} fill="currentColor" strokeWidth={1.5} />
                 </button>
-                <button
-                  type="button"
-                  className="scp-play"
-                  onClick={props.onPlayPause}
-                  disabled={!isReady}
-                  aria-label={isPlaying ? "Pause" : "Play"}
-                >
-                  {playIcon(20)}
-                </button>
                 <button type="button" className="scp-icon is-bare is-strong" onClick={props.onNext} disabled={!isReady} aria-label="Next">
                   <SkipForward size={19} fill="currentColor" strokeWidth={1.5} />
                 </button>
@@ -395,6 +410,7 @@ export function SCurvePlayer(props: SignaturePlayerProps) {
           </div>
         </div>
       </section>
+      </div>
     </div>
   );
 }

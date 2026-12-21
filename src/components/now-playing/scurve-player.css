@@ -98,13 +98,26 @@
   position: relative;
 }
 
-/* The notches sit above the cover and the spine. */
-.scp-stage .sigp-notch {
+/* The frame holds the card and its corner notches. The notches sit outside the card's clip,
+   a pixel past its edges, so they cover its round corners with no seam of the corner showing. */
+.scp-frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.scp-frame > .scp-stage {
+  flex: 1;
+  min-width: 0;
+}
+
+.scp-frame > .sigp-notch {
   z-index: 3;
 }
 
-.scp-stage:hover .sigp-notch.is-right,
-.scp-stage .sigp-notch.is-right:focus-within {
+.scp-frame:hover > .sigp-notch.is-right,
+.scp-frame > .sigp-notch.is-right:focus-within {
   transform: none;
 }
 
@@ -234,6 +247,36 @@
   cursor: grabbing;
 }
 
+/* Play and pause on the curve's turn. No ring: the cover itself bends round it (its clip,
+   built in SCurvePlayer from coverClipPath). */
+.scp-orb {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: clamp(56px, 5vw, 72px);
+  height: clamp(56px, 5vw, 72px);
+  border: none;
+  border-radius: 50%;
+  background: var(--sigp-text);
+  color: var(--sigp-card);
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  transition: transform 0.2s var(--sigp-ease);
+}
+
+.scp-orb:hover:not(:disabled) {
+  transform: translate(-50%, -50%) scale(1.05);
+}
+
+.scp-orb:active:not(:disabled) {
+  transform: translate(-50%, -50%) scale(0.95);
+}
+
+.scp-orb:disabled {
+  cursor: default;
+}
+
 /* Where the song is on the spine; focus it and use the arrow keys to seek. */
 .scp-knob {
   position: absolute;
@@ -352,35 +395,6 @@ html[data-theme="light"] .scp-tabs {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-}
-
-/* Play and pause, filled, between previous and next. */
-.scp-play {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  margin: 0 4px;
-  border: none;
-  border-radius: 50%;
-  background: var(--sigp-text);
-  color: var(--sigp-card);
-  cursor: pointer;
-  transition: transform 0.15s var(--sigp-ease);
-}
-
-.scp-play:hover:not(:disabled) {
-  transform: scale(1.05);
-}
-
-.scp-play:active:not(:disabled) {
-  transform: scale(0.94);
-}
-
-.scp-play:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 .scp-play-icon {

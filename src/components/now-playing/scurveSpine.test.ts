@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SPINE_PATH, SPINE_SAMPLES, spineFractionNear, spinePointAt } from "./scurveSpine";
+import { SPINE_PATH, SPINE_SAMPLES, coverClipPath, spineFractionNear, spinePointAt } from "./scurveSpine";
 
 describe("S-curve spine", () => {
   it("is the path the SVG draws", () => {
@@ -28,5 +28,33 @@ describe("S-curve spine", () => {
   it("clamps outside 0..1", () => {
     expect(spinePointAt(-1)).toEqual(spinePointAt(0));
     expect(spinePointAt(2)).toEqual(spinePointAt(1));
+  });
+});
+
+describe("cover clip around the play button", () => {
+  const w = 1000;
+  const h = 800;
+  const cx = 934;
+  const cy = 302;
+  const pointsOf = (path: string) =>
+    [...path.matchAll(/L ([\d.]+) ([\d.]+)/g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]) }));
+
+  it("is a closed path from the top-left corner", () => {
+    const path = coverClipPath(w, h, cx, cy, 46, 20);
+    expect(path.startsWith("M 0 0 L 920 0")).toBe(true);
+    expect(path.endsWith(`L 0 ${h} Z`)).toBe(true);
+  });
+
+  it("keeps every edge point clear of the button", () => {
+    for (const p of pointsOf(coverClipPath(w, h, cx, cy, 46, 20))) {
+      expect(Math.hypot(p.x - cx, p.y - cy)).toBeGreaterThanOrEqual(45.9);
+    }
+  });
+
+  it("leaves the edge alone far from the button", () => {
+    const plain = pointsOf(coverClipPath(w, h, cx, cy, 0.001, 0.001));
+    const bent = pointsOf(coverClipPath(w, h, cx, cy, 46, 20));
+    expect(bent[0]).toEqual(plain[0]);
+    expect(bent[bent.length - 2]).toEqual(plain[plain.length - 2]);
   });
 });

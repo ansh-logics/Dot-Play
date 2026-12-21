@@ -69,3 +69,45 @@ export function spineFractionNear(x: number, y: number, sx = 1, sy = 1): number 
   }
   return best;
 }
+
+/** The cover's cut edge, in the cover's own box (0..1): the S-curve's two cubic pieces. */
+const EDGE: [Pt, Pt, Pt, Pt][] = [
+  [{ x: 0.92, y: 0 }, { x: 1.03, y: 0.28 }, { x: 0.78, y: 0.48 }, { x: 0.88, y: 0.74 }],
+  [{ x: 0.88, y: 0.74 }, { x: 0.94, y: 0.88 }, { x: 0.98, y: 0.96 }, { x: 0.92, y: 1 }],
+];
+
+/** Where the play button sits on the spine: the curve's turn, as a share of the cover box. */
+export const ORB_AT = { x: 0.934, y: 0.378 };
+
+/** Smooth maximum: max(a, b) with the corner rounded over `k`. */
+function smoothMax(a: number, b: number, k: number): number {
+  const h = Math.min(1, Math.max(0, 0.5 + (0.5 * (b - a)) / k));
+  return a + (b - a) * h + k * h * (1 - h);
+}
+
+/**
+ * The cover's clip in pixels for a `w` x `h` cover: the S-curve edge, bent smoothly around a
+ * circle of `radius` at the play button (`cx`, `cy`), with the bends rounded over `fillet`, so
+ * the cover flows round the button instead of the button sitting on top of it.
+ */
+export function coverClipPath(w: number, h: number, cx: number, cy: number, radius: number, fillet: number): string {
+  const pts: Pt[] = [];
+  EDGE.forEach((seg, i) => {
+    for (let k = i === 0 ? 0 : 1; k <= 200; k++) {
+      const p = bezier(seg, k / 200);
+      let x = p.x * w;
+      let y = p.y * h;
+      const dx = x - cx;
+      const dy = y - cy;
+      const d = Math.hypot(dx, dy);
+      if (d > 0 && d < radius + fillet) {
+        const pushed = smoothMax(d, radius, fillet);
+        x = cx + (dx / d) * pushed;
+        y = cy + (dy / d) * pushed;
+      }
+      pts.push({ x, y });
+    }
+  });
+  const r = (n: number) => Math.round(n * 10) / 10;
+  return `M 0 0 ${pts.map((p) => `L ${r(p.x)} ${r(p.y)}`).join(" ")} L 0 ${r(h)} Z`;
+}
