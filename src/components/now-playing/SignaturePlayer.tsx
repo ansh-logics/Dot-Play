@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ChevronDown,
@@ -7,8 +7,6 @@ import {
   Infinity as InfinityIcon,
   ListPlus,
   Loader2,
-  Maximize2,
-  Minimize2,
   MonitorPlay,
   Pause,
   Play,
@@ -54,14 +52,12 @@ export interface SignaturePlayerProps extends NowPlayingProps {
   onOpenStyle: () => void;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
-  /** Lyrics (or the queue) fill the right side; the controls fold into the progress line. */
+  /** Keeps the full controls open even when the pointer is away from the cover. */
   expanded: boolean;
   onToggleExpanded: () => void;
 }
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-/** How long the pointer rests before the controls fold away. */
-const IDLE_MS = 2800;
 
 /** Lyrics sized for the card, not for the full-screen stage. */
 const CARD_LYRICS_CSS = `
@@ -93,28 +89,16 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
   const quick = reduceMotion ? { duration: 0 } : { duration: 0.22, ease: EASE };
   const slide = reduceMotion ? { duration: 0 } : { duration: 0.32, ease: EASE };
 
-  // The island folds when the pointer has rested for a moment while music plays, unless the
-  // pointer or keyboard focus is in it. "Focus on lyrics" (expanded) keeps it folded.
-  const [idle, setIdle] = useState(false);
-  const [overIsland, setOverIsland] = useState(false);
+  // The player is a thin strip with the progress line, fixed to the cover's bottom edge. It
+  // grows into the full controls while the pointer is over the cover or keyboard focus is in
+  // it, or while they are pinned open (the lyrics shortcut).
+  const [overCover, setOverCover] = useState(false);
   const [focusInIsland, setFocusInIsland] = useState(false);
-  const idleTimer = useRef<number | null>(null);
-  const wake = () => {
-    setIdle(false);
-    if (idleTimer.current) window.clearTimeout(idleTimer.current);
-    idleTimer.current = window.setTimeout(() => setIdle(true), IDLE_MS);
-  };
-  useEffect(() => {
-    idleTimer.current = window.setTimeout(() => setIdle(true), IDLE_MS);
-    return () => {
-      if (idleTimer.current) window.clearTimeout(idleTimer.current);
-    };
-  }, []);
-  const compact = expanded || (idle && isPlaying && !overIsland && !focusInIsland);
+  const compact = !(overCover || focusInIsland || expanded);
 
   return (
-    <div className={`sigp ${expanded ? "is-expanded" : ""}`} onPointerMove={wake} onPointerDown={wake} onKeyDown={wake}>
-      <section className="sigp-cover" aria-label="Cover">
+    <div className="sigp">
+      <section className="sigp-cover" aria-label="Cover" onPointerEnter={() => setOverCover(true)} onPointerLeave={() => setOverCover(false)}>
         <SettledArt art={props.art} alt={`${track.title} artwork`} />
         {/* Notches cut into the cover's corners, in the base colour, with inward-curving
             edges. Close sits in the left one; the right one opens over the cover on hover. */}
@@ -143,13 +127,10 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
             {props.isFullscreen ? <Shrink size={18} /> : <Expand size={18} />}
           </button>
         </div>
-        {/* The controls sit in an island cut up into the cover's bottom edge. It folds down to
-            the progress line when the pointer rests, and grows back when it moves. */}
+        {/* The player, fixed to the cover's bottom edge across its full width. */}
         <section
           className={`sigp-controls sigp-island ${compact ? "is-compact" : ""}`}
           aria-label="Player controls"
-          onPointerEnter={() => setOverIsland(true)}
-          onPointerLeave={() => setOverIsland(false)}
           onFocus={() => setFocusInIsland(true)}
           onBlur={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusInIsland(false);
@@ -344,27 +325,6 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
               <span className="sigp-tab-label">Up next</span>
             </button>
           </div>
-          <button
-            type="button"
-            className="sigp-quiet sigp-expand"
-            onClick={props.onToggleExpanded}
-            aria-pressed={expanded}
-            aria-label={expanded ? "Show the controls" : "Focus on lyrics"}
-            title={expanded ? "Show the controls (Esc)" : "Focus on lyrics: fold the controls away"}
-          >
-            <AnimatePresence initial={false} mode="popLayout">
-              <motion.span
-                key={expanded ? "min" : "max"}
-                className="sigp-play-icon"
-                initial={{ opacity: 0, scale: 0.6 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.6 }}
-                transition={quick}
-              >
-                {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-              </motion.span>
-            </AnimatePresence>
-          </button>
           </div>
           <AnimatePresence mode="wait" initial={false}>
           <motion.div
