@@ -208,22 +208,24 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
    are rounded. At rest it is a thin strip with the progress line; hovering the cover grows
    it upward into the full controls. */
 .sigp-island {
-  --sigp-row: 8px;
+  --sigp-row: 14px;
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  /* One pixel past the cover's edges: the cover's rounded clip lets a hairline of artwork
+     bleed beside a card that stops exactly at the edge. */
+  left: -1px;
+  right: -1px;
+  bottom: -1px;
   z-index: 1;
   display: flex;
   flex-direction: column;
-  padding: 10px clamp(18px, 2vw, 28px) 14px;
-  border-radius: 22px 22px 0 0;
+  padding: 16px clamp(26px, 2.8vw, 40px) 22px;
+  border-radius: 24px 24px 0 0;
   background: var(--sigp-card);
   transition: padding var(--sigp-morph) var(--sigp-ease);
 }
 
 .sigp-island.is-compact {
-  padding: 8px clamp(18px, 2vw, 28px) 8px;
+  padding: 10px clamp(26px, 2.8vw, 40px) 10px;
 }
 
 /* ---------- The fold: rows that collapse to nothing when the island folds ---------- */
@@ -269,7 +271,7 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
 
 /* The song, left of the transport: heart, then title over artist. */
 .sigp-song {
-  gap: 6px;
+  gap: 10px;
 }
 
 .sigp-song-text {
@@ -279,7 +281,7 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
 .sigp-title {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: clamp(14px, 1.15vw, 17px);
+  font-size: clamp(15px, 1.25vw, 18px);
   font-weight: 720;
   letter-spacing: -0.015em;
   line-height: 1.2;
@@ -289,8 +291,8 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
 }
 
 .sigp-artist {
-  margin: 1px 0 0;
-  font-size: 12px;
+  margin: 2px 0 0;
+  font-size: 13px;
   color: var(--sigp-text2);
   white-space: nowrap;
   overflow: hidden;
@@ -397,6 +399,7 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
 
 .sigp-group.is-end {
   justify-content: flex-end;
+  gap: 8px;
 }
 
 /* Quiet icon button: no fill until hovered or switched on. */
@@ -502,8 +505,9 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
 .sigp-volume {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 6px;
   width: min(150px, 100%);
+  margin-left: 6px;
 }
 
 .sigp-volume .np-slider {
