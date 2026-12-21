@@ -8,6 +8,7 @@ import { useLyricOffset, usePlainPreference, useRomanizePreference, useTranslate
 import { ALTERNATES_SUPPORTED, translationNote } from "../../lib/lyricAlternates";
 import { useLyricAlternates } from "./useLyricAlternates";
 import { lyricsToTtml } from "./lyricsTtml";
+import { keepIndicWordsWhole } from "./amLyricsScripts";
 
 /**
  * Now Playing's lyrics column, drawn by am-lyrics (github.com/uimaxbai/am-lyrics, MPL-2.0),
@@ -78,7 +79,10 @@ const SHADOW_CSS = `
 let loadElement: Promise<unknown> | null = null;
 /** Loads (and registers) am-lyrics the first time lyrics are shown: about 170 KB. */
 function ensureElement(): Promise<unknown> {
-  loadElement ??= import("@uimaxbai/am-lyrics/am-lyrics.js").then(() => customElements.whenDefined("am-lyrics"));
+  loadElement ??= import("@uimaxbai/am-lyrics/am-lyrics.js")
+    .then(() => customElements.whenDefined("am-lyrics"))
+    // Before any lyrics are drawn: Hindi and other Indic words stay whole (amLyricsScripts.ts).
+    .then(() => keepIndicWordsWhole(customElements.get("am-lyrics")));
   return loadElement;
 }
 
