@@ -99,7 +99,11 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
   return (
     <div className="sigp">
       <section className="sigp-cover" aria-label="Cover" onPointerEnter={() => setOverCover(true)} onPointerLeave={() => setOverCover(false)}>
-        <SettledArt art={props.art} alt={`${track.title} artwork`} />
+        {/* Only the artwork is clipped to the rounded shape; the notches and the player sit
+            above it, unclipped, reaching a pixel past its edge so no artwork shows there. */}
+        <div className="sigp-cover-clip">
+          <SettledArt art={props.art} alt={`${track.title} artwork`} />
+        </div>
         {/* Notches cut into the cover's corners, in the base colour, with inward-curving
             edges. Close sits in the left one; the right one opens over the cover on hover. */}
         <div className="sigp-notch is-left">

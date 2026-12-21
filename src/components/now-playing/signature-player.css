@@ -95,8 +95,12 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   position: relative;
   min-width: 0;
   min-height: 0;
-  /* Square at the bottom: the player covers that edge in the page's black, so nothing is
-     clipped there and no artwork can show at the corners. */
+}
+
+/* Square at the bottom: the player covers that edge in the page's black. */
+.sigp-cover-clip {
+  position: absolute;
+  inset: 0;
   border-radius: var(--sigp-r) var(--sigp-r) 0 0;
   overflow: hidden;
   background: var(--sigp-card);
@@ -115,7 +119,7 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
 .sigp-notch {
   --sigp-fillet: 18px;
   position: absolute;
-  top: 0;
+  top: -1px;
   z-index: 1;
   display: flex;
   align-items: center;
@@ -134,7 +138,7 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
 }
 
 .sigp-notch.is-left {
-  left: 0;
+  left: -1px;
   padding-right: 8px;
   border-bottom-right-radius: var(--sigp-fillet);
 }
@@ -152,7 +156,7 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
 }
 
 .sigp-notch.is-right {
-  right: 0;
+  right: -1px;
   padding-left: 8px;
   border-bottom-left-radius: var(--sigp-fillet);
   /* Closed it shrinks into the corner and the cover's own round corner shows. Hovering the
