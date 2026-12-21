@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ChevronDown,
@@ -60,6 +60,8 @@ export interface SignaturePlayerProps extends NowPlayingProps {
 }
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+/** How long the pointer rests before the controls fold away. */
+const IDLE_MS = 2800;
 
 /** Lyrics sized for the card, not for the full-screen stage. */
 const CARD_LYRICS_CSS = `
@@ -71,9 +73,9 @@ const CARD_LYRICS_CSS = `
 `;
 
 /**
- * The Signature player: the same three stacked cards as the Android app, laid out wide.
- * A cover card on the left; on the right a controls card and, under it, a card that shows
- * the lyrics or the queue. Plain colours on the dark base: no glass and no album wash.
+ * The Signature player. The cover fills the left, with the controls in an island cut into
+ * its bottom edge; the right is one card with the lyrics or the queue. Plain colours on the
+ * dark base: no glass and no album wash.
  */
 export function SignaturePlayer(props: SignaturePlayerProps) {
   const { session, modes, isPlaying, isBuffering, isReady, currentTime, duration, volume, isMuted } = props;
@@ -91,8 +93,27 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
   const quick = reduceMotion ? { duration: 0 } : { duration: 0.22, ease: EASE };
   const slide = reduceMotion ? { duration: 0 } : { duration: 0.32, ease: EASE };
 
+  // The island folds when the pointer has rested for a moment while music plays, unless the
+  // pointer or keyboard focus is in it. "Focus on lyrics" (expanded) keeps it folded.
+  const [idle, setIdle] = useState(false);
+  const [overIsland, setOverIsland] = useState(false);
+  const [focusInIsland, setFocusInIsland] = useState(false);
+  const idleTimer = useRef<number | null>(null);
+  const wake = () => {
+    setIdle(false);
+    if (idleTimer.current) window.clearTimeout(idleTimer.current);
+    idleTimer.current = window.setTimeout(() => setIdle(true), IDLE_MS);
+  };
+  useEffect(() => {
+    idleTimer.current = window.setTimeout(() => setIdle(true), IDLE_MS);
+    return () => {
+      if (idleTimer.current) window.clearTimeout(idleTimer.current);
+    };
+  }, []);
+  const compact = expanded || (idle && isPlaying && !overIsland && !focusInIsland);
+
   return (
-    <div className={`sigp ${expanded ? "is-expanded" : ""}`}>
+    <div className={`sigp ${expanded ? "is-expanded" : ""}`} onPointerMove={wake} onPointerDown={wake} onKeyDown={wake}>
       <section className="sigp-cover" aria-label="Cover">
         <SettledArt art={props.art} alt={`${track.title} artwork`} />
         {/* Notches cut into the cover's corners, in the base colour, with inward-curving
@@ -122,12 +143,20 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
             {props.isFullscreen ? <Shrink size={18} /> : <Expand size={18} />}
           </button>
         </div>
-      </section>
-
-      <div className="sigp-side">
-        <section className="sigp-card sigp-controls" aria-label="Player controls">
+        {/* The controls sit in an island cut up into the cover's bottom edge. It folds down to
+            the progress line when the pointer rests, and grows back when it moves. */}
+        <section
+          className={`sigp-controls sigp-island ${compact ? "is-compact" : ""}`}
+          aria-label="Player controls"
+          onPointerEnter={() => setOverIsland(true)}
+          onPointerLeave={() => setOverIsland(false)}
+          onFocus={() => setFocusInIsland(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusInIsland(false);
+          }}
+        >
           <div className="sigp-fold">
-          <div className="sigp-fold-in is-top" inert={expanded}>
+          <div className="sigp-fold-in is-top" inert={compact}>
           <div className="sigp-song">
             <div className="sigp-song-side">
               {props.onToggleLike && (
@@ -175,10 +204,10 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
           </div>
           </div>
 
-          {/* Stays when the lyrics expand: the whole card folds into this line. */}
+          {/* Stays when the island folds: everything else folds into this line. */}
           <div className="sigp-progress">
             <div className="sigp-fold">
-            <div className="sigp-fold-in" inert={expanded}>
+            <div className="sigp-fold-in" inert={compact}>
             <div className="sigp-times">
               <span aria-hidden="true">{formatTime(shownTime)}</span>
               <button type="button" className="time-toggle" onClick={toggleTimeDisplay} aria-label={timeDisplayLabel} title={timeDisplayLabel}>
@@ -203,7 +232,7 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
           </div>
 
           <div className="sigp-fold">
-          <div className="sigp-fold-in is-bottom" inert={expanded}>
+          <div className="sigp-fold-in is-bottom" inert={compact}>
           {/* One row: playback modes on the left, the transport centred, volume on the right. */}
           <div className="sigp-transport">
             <div className="sigp-group is-start" role="group" aria-label="Playback modes">
@@ -294,6 +323,9 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
           </div>
           </div>
         </section>
+      </section>
+
+      <div className="sigp-side">
 
         <section className="sigp-card sigp-lower" aria-label={showQueue ? "Queue" : "Lyrics"}>
           <div className="sigp-lower-head">
@@ -326,8 +358,8 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
             className="sigp-quiet sigp-expand"
             onClick={props.onToggleExpanded}
             aria-pressed={expanded}
-            aria-label={expanded ? "Show the controls" : "Expand"}
-            title={expanded ? "Show the controls (Esc)" : "Expand"}
+            aria-label={expanded ? "Show the controls" : "Focus on lyrics"}
+            title={expanded ? "Show the controls (Esc)" : "Focus on lyrics: fold the controls away"}
           >
             <AnimatePresence initial={false} mode="popLayout">
               <motion.span

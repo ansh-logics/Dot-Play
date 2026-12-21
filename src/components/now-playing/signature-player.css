@@ -55,7 +55,7 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* ---------- Layout: cover | controls over lyrics ---------- */
+/* ---------- Layout: cover with its controls island | lyrics or queue ---------- */
 
 .sigp {
   position: absolute;
@@ -201,20 +201,58 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   transform: scale(0.92);
 }
 
-/* ---------- Controls card ---------- */
+/* ---------- The island: controls cut up into the cover's bottom edge ---------- */
 
-.sigp-controls {
-  --sigp-row: clamp(12px, 1.8vh, 20px);
-  flex: none;
+/* A block of the base colour rising from the bottom of the cover, its top corners rounded
+   and its feet curved back into the cover's edge by two fillet squares, so the artwork
+   seems to flow around the player. Folding it narrows and lowers it; the fillets ride on
+   its edges, so the whole outline morphs together. */
+.sigp-island {
+  --sigp-fillet: 22px;
+  --sigp-row: clamp(10px, 1.6vh, 16px);
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  z-index: 1;
+  width: min(calc(100% - 56px), 660px);
+  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
-  padding: clamp(18px, 2.6vh, 28px) clamp(20px, 2.4vw, 34px);
+  padding: clamp(16px, 2.2vh, 22px) clamp(18px, 2vw, 28px) clamp(14px, 2vh, 20px);
+  border-radius: var(--sigp-r) var(--sigp-r) 0 0;
+  background: var(--sigp-base);
   transition:
-    padding var(--sigp-morph) var(--sigp-ease),
-    background-color var(--sigp-morph) var(--sigp-ease);
+    width var(--sigp-morph) var(--sigp-ease),
+    padding var(--sigp-morph) var(--sigp-ease);
 }
 
-/* ---------- The fold: rows that collapse to nothing when the lyrics expand ---------- */
+.sigp-island::before,
+.sigp-island::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: var(--sigp-fillet);
+  height: var(--sigp-fillet);
+  pointer-events: none;
+}
+
+.sigp-island::before {
+  right: 100%;
+  background: radial-gradient(circle at 0 0, transparent calc(var(--sigp-fillet) - 0.5px), var(--sigp-base) var(--sigp-fillet));
+}
+
+.sigp-island::after {
+  left: 100%;
+  background: radial-gradient(circle at 100% 0, transparent calc(var(--sigp-fillet) - 0.5px), var(--sigp-base) var(--sigp-fillet));
+}
+
+/* Folded: only the progress line is left, in a short low island. */
+.sigp-island.is-compact {
+  width: min(calc(100% - 56px), 280px);
+  padding: 12px 20px 10px;
+}
+
+/* ---------- The fold: rows that collapse to nothing when the island folds ---------- */
 
 /* A one-row grid going from 1fr to 0fr animates to the row's real height and back, with
    no measuring in script. */
@@ -243,7 +281,7 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   padding-top: var(--sigp-row);
 }
 
-.sigp.is-expanded .sigp-fold {
+.sigp-island.is-compact .sigp-fold {
   grid-template-rows: 0fr;
   opacity: 0;
   transition:
@@ -251,17 +289,11 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
     opacity 0.2s var(--sigp-ease);
 }
 
-/* Expanded, the card is only its progress line: no fill, slim padding. */
-.sigp.is-expanded .sigp-controls {
-  padding: 6px clamp(20px, 2.4vw, 34px);
-  background-color: transparent;
-}
-
-.sigp.is-expanded .sigp-progress .np-slider {
+.sigp-island.is-compact .sigp-progress .np-slider {
   --np-track-h: 3px;
 }
 
-.sigp.is-expanded .sigp-progress .np-slider:not(:hover):not(.is-dragging):not(:focus-visible) .np-slider-knob {
+.sigp-island.is-compact .sigp-progress .np-slider:not(:hover):not(.is-dragging):not(:focus-visible) .np-slider-knob {
   transform: scale(0);
 }
 
@@ -634,7 +666,7 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
 @media (max-width: 819px), (max-height: 599px) {
   .sigp {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(120px, 30vh) minmax(0, 1fr);
+    grid-template-rows: minmax(300px, 58vh) minmax(0, 1fr);
   }
 }
 
@@ -654,9 +686,9 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
     animation: none;
   }
 
-  .sigp-controls,
+  .sigp-island,
   .sigp-fold,
-  .sigp.is-expanded .sigp-fold,
+  .sigp-island.is-compact .sigp-fold,
   .sigp-notch.is-right {
     transition: none;
   }
