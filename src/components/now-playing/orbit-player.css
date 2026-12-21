@@ -1,7 +1,8 @@
 /* ---------- The Orbit player (a Signature player style) ----------
 
-   A round cover inside a progress ring; play/pause at the ring's foot and previous/next at its
-   sides, each in a socket of the card colour that stops the ring around it. Shares the frame,
+   A round cover inside a gauge: a ring open at the bottom that fills clockwise from its left
+   end, the elapsed time at its start and the length at its end; previous, play/pause and next
+   together in the opening. Shares the frame,
    notches, panel and dock with S-Curve (scurve-player.css). */
 
 .orb-stage {
@@ -88,14 +89,12 @@
   pointer-events: none;
 }
 
-/* A socket: a circle of the card colour on the ring, so the ring stops round its button. */
+/* The controls in the gauge's opening, placed on the ring's line (see OrbitPlayer). */
 .orb-socket {
   position: absolute;
   z-index: 3;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  background: var(--sigp-grain, none), var(--sigp-card);
   transform: translate(-50%, -50%);
 }
 
@@ -106,19 +105,32 @@
   height: 104px;
 }
 
+/* At 0.585 and 0.415 of a turn: either side of play/pause, inside the opening. */
 .orb-socket.is-prev,
 .orb-socket.is-next {
-  top: 50%;
+  top: 91.3%;
   width: 70px;
   height: 70px;
 }
 
 .orb-socket.is-prev {
-  left: 2%;
+  left: 25.6%;
 }
 
 .orb-socket.is-next {
-  left: 98%;
+  left: 74.4%;
+}
+
+/* The times at the gauge's two ends: where it starts and where it finishes. */
+.orb-end {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, 14px);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--sigp-text2);
+  pointer-events: none;
 }
 
 .orb-play,

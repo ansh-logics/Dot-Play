@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { gaugeAt, ringPoint } from "./OrbitPlayer";
 import { bendAround, curvePathUpTo, fractionNear, pointAt, pointAtX, sampleCurve, type Cubic } from "./curveGeometry";
 
 const WAVE: Cubic[] = [
@@ -41,5 +42,25 @@ describe("curve geometry", () => {
     expect(Math.hypot(bent[1].x - 100, bent[1].y - 20)).toBeGreaterThanOrEqual(39.9);
     expect(bent[0]).toEqual(pts[0]);
     expect(bent[2]).toEqual(pts[2]);
+  });
+});
+
+
+describe("orbit gauge", () => {
+  it("runs from the bottom left, over the top, to the bottom right", () => {
+    expect(gaugeAt(0.64)).toBeCloseTo(0);
+    expect(gaugeAt(0)).toBeCloseTo(0.5);
+    expect(gaugeAt(0.36)).toBeCloseTo(1);
+  });
+
+  it("sends a turn in the opening to the nearer end", () => {
+    expect(gaugeAt(0.6)).toBe(0);
+    expect(gaugeAt(0.4)).toBe(1);
+  });
+
+  it("places the start at the lower left", () => {
+    const p = ringPoint(0.64);
+    expect(p.x).toBeLessThan(50);
+    expect(p.y).toBeGreaterThan(50);
   });
 });

@@ -12,8 +12,26 @@ import { PlayGlyph, SigCornerNotches, SigDock, SigQueueLyricsPanel, slideTransit
 
 /** The ring's radius in its 100 x 100 box. */
 const R = 48;
-/** The ring as a path starting at 12 o'clock and going clockwise, so its dash fills that way. */
-const RING = `M 50,${50 - R} A ${R},${R} 0 1 1 49.999,${50 - R}`;
+/**
+ * The ring is a gauge, open at the bottom: it starts at the bottom left, runs up over the top
+ * and ends at the bottom right. GAP is half the opening, as a share of a full turn; the
+ * controls sit in the opening, off the line.
+ */
+const GAP = 0.14;
+const START = 0.5 + GAP;
+const SPAN = 1 - 2 * GAP;
+
+/** A point on the ring at `turn` (share of a full turn, clockwise from 12 o'clock), in %. */
+export function ringPoint(turn: number): { x: number; y: number } {
+  const a = turn * 2 * Math.PI;
+  return { x: 50 + R * Math.sin(a), y: 50 - R * Math.cos(a) };
+}
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+const A = ringPoint(START);
+const B = ringPoint(START + SPAN);
+/** The gauge as one arc, clockwise, so its dash fills from the start. */
+const RING = `M ${r2(A.x)},${r2(A.y)} A ${R},${R} 0 1 1 ${r2(B.x)},${r2(B.y)}`;
 
 /** The share of a full turn from 12 o'clock, clockwise, for a point relative to the centre. */
 export function turnAt(dx: number, dy: number): number {
@@ -21,10 +39,18 @@ export function turnAt(dx: number, dy: number): number {
   return (a < 0 ? a + 2 * Math.PI : a) / (2 * Math.PI);
 }
 
+/** Progress (0..1) along the gauge for a turn; a turn in the opening goes to the nearer end. */
+export function gaugeAt(turn: number): number {
+  const along = (((turn - START) % 1) + 1) % 1;
+  if (along <= SPAN) return along / SPAN;
+  return along - SPAN < (1 - SPAN) / 2 ? 1 : 0;
+}
+
 /**
- * The Orbit player, a Signature style. A round cover with a ring around it that is the
- * progress line (drag round it to seek). Play/pause sits at the bottom of the ring and
- * previous/next at its sides, each in a socket that stops the ring on both sides. Tapping the
+ * The Orbit player, a Signature style. A round cover inside a gauge: a ring open at the
+ * bottom that fills clockwise from its left end as the song plays (drag along it to seek),
+ * with the elapsed time at its start and the length at its end. Previous, play/pause and next
+ * sit together in the opening at the bottom. Tapping the
  * cover plays or pauses. The queue or lyrics on the right; corner and transport notches as in
  * the other Signature styles.
  */
@@ -35,24 +61,24 @@ export function OrbitPlayer(props: SignaturePlayerProps) {
   const shownTime = scrubTime ?? currentTime;
   const progress = duration > 0 ? Math.min(1, Math.max(0, shownTime / duration)) : 0;
   const canSeek = isReady && duration > 0;
-  const angle = progress * 2 * Math.PI;
-  const knob = { left: `${50 + R * Math.sin(angle)}%`, top: `${50 - R * Math.cos(angle)}%` };
+  const head = ringPoint(START + progress * SPAN);
+  const knob = { left: `${head.x}%`, top: `${head.y}%` };
 
   const ringRef = useRef<HTMLDivElement>(null);
   const timeAt = (e: PointerEvent) => {
     const rect = ringRef.current!.getBoundingClientRect();
-    return turnAt(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2)) * duration;
+    return gaugeAt(turnAt(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2))) * duration;
   };
-  const onRingDown = (e: PointerEvent<SVGCircleElement>) => {
+  const onRingDown = (e: PointerEvent<SVGPathElement>) => {
     if (!canSeek || e.button !== 0) return;
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
     setScrubTime(timeAt(e));
   };
-  const onRingMove = (e: PointerEvent<SVGCircleElement>) => {
+  const onRingMove = (e: PointerEvent<SVGPathElement>) => {
     if (scrubTime !== null) setScrubTime(timeAt(e));
   };
-  const onRingUp = (e: PointerEvent<SVGCircleElement>) => {
+  const onRingUp = (e: PointerEvent<SVGPathElement>) => {
     if (scrubTime === null) return;
     const t = timeAt(e);
     setScrubTime(null);
@@ -81,7 +107,7 @@ export function OrbitPlayer(props: SignaturePlayerProps) {
                 <SettledArt art={props.art} alt={`${track.title} artwork`} />
               </div>
               <svg className="orb-svg" viewBox="0 0 100 100" aria-hidden="true">
-                <circle className="orb-rail" cx="50" cy="50" r={R} vectorEffect="non-scaling-stroke" />
+                <path className="orb-rail" d={RING} vectorEffect="non-scaling-stroke" />
                 <path
                   className="orb-fill"
                   d={RING}
@@ -89,11 +115,9 @@ export function OrbitPlayer(props: SignaturePlayerProps) {
                   vectorEffect="non-scaling-stroke"
                   style={{ strokeDasharray: `${progress * 100} 100` }}
                 />
-                <circle
+                <path
                   className={`orb-hit ${canSeek ? "" : "is-disabled"}`}
-                  cx="50"
-                  cy="50"
-                  r={R}
+                  d={RING}
                   onPointerDown={onRingDown}
                   onPointerMove={onRingMove}
                   onPointerUp={onRingUp}
@@ -113,6 +137,12 @@ export function OrbitPlayer(props: SignaturePlayerProps) {
                 aria-disabled={!canSeek}
                 onKeyDown={onKnobKey}
               />
+              <span className="orb-end is-start" style={{ left: `${A.x}%`, top: `${A.y}%` }}>
+                {formatTime(shownTime)}
+              </span>
+              <span className="orb-end is-end" style={{ left: `${B.x}%`, top: `${B.y}%` }}>
+                {formatTime(duration)}
+              </span>
               <div className="orb-socket is-play">
                 <button type="button" className="orb-play" onClick={props.onPlayPause} disabled={!isReady} aria-label={isPlaying ? "Pause" : "Play"}>
                   <PlayGlyph props={props} size={26} />
