@@ -1167,40 +1167,45 @@ function AppearanceSettings() {
           </div>
         </div>
       )}
-      <div className="settings-row">
-        <div className="settings-row-text">
-          <span className="settings-label">App colours</span>
-          <span className="settings-desc">
-            Artwork tints the page with the colours of the song that's playing (in dark; light keeps the chalk page and takes the accent). Fixed keeps it plain with Nothing red.
-          </span>
-        </div>
-        <div className="settings-segmented" role="radiogroup" aria-label="App colours">
-          <button
-            type="button"
-            role="radio"
-            aria-checked={mode === "artwork"}
-            className={mode === "artwork" ? "is-on" : undefined}
-            onClick={() => setThemeMode("artwork")}
-          >
-            Artwork
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={mode === "fixed"}
-            className={mode === "fixed" ? "is-on" : undefined}
-            onClick={() => setThemeMode("fixed")}
-          >
-            Fixed
-          </button>
-        </div>
-      </div>
-      <SwitchRow
-        label="Moving colour backdrop"
-        description="Soft shapes in the album's colours drift slowly behind the app. Stays still with Reduce Motion."
-        checked={mesh}
-        onToggle={() => setMeshBackdrop(!mesh)}
-      />
+      {/* Album colours belong to Glass; Signature keeps its own plain colours. */}
+      {skin === "glass" && (
+        <>
+          <div className="settings-row">
+            <div className="settings-row-text">
+              <span className="settings-label">App colours</span>
+              <span className="settings-desc">
+                Artwork tints the page with the colours of the song that's playing (in dark; light keeps the chalk page and takes the accent). Fixed keeps it plain with Nothing red.
+              </span>
+            </div>
+            <div className="settings-segmented" role="radiogroup" aria-label="App colours">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={mode === "artwork"}
+                className={mode === "artwork" ? "is-on" : undefined}
+                onClick={() => setThemeMode("artwork")}
+              >
+                Artwork
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={mode === "fixed"}
+                className={mode === "fixed" ? "is-on" : undefined}
+                onClick={() => setThemeMode("fixed")}
+              >
+                Fixed
+              </button>
+            </div>
+          </div>
+          <SwitchRow
+            label="Moving colour backdrop"
+            description="Soft shapes in the album's colours drift slowly behind the app. Stays still with Reduce Motion."
+            checked={mesh}
+            onToggle={() => setMeshBackdrop(!mesh)}
+          />
+        </>
+      )}
       <SwitchRow
         label="Rounded corners"
         description="The page sits in a rounded sheet. Off, it meets the window edge square."

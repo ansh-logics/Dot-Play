@@ -165,8 +165,8 @@ html[data-app-skin="signature"] .music-app-layout::after {
   inset: 0;
   z-index: 2000;
   pointer-events: none;
-  opacity: 0.05;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 /* ---------- Light sheet: chalk page, ink text ---------- */
@@ -180,22 +180,10 @@ html[data-app-skin="signature"][data-theme="light"] .app-main-area {
   --border-subtle: color-mix(in srgb, var(--sig-text) 8%, transparent);
   --border-glass: color-mix(in srgb, var(--sig-text) 13%, transparent);
   --border-active: color-mix(in srgb, var(--sig-text) 25%, transparent);
-  --glass-fill: color-mix(in srgb, var(--sig-surface) 75%, transparent);
-  --glass-fill-hover: var(--sig-surface);
-  --glass-fill-strong: var(--sig-surface);
-  --glass-rim: color-mix(in srgb, var(--sig-text) 10%, transparent);
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.5);
-  --glass-shadow: 0 10px 28px -14px rgba(40, 30, 20, 0.35);
-  --glass-panel-fill: color-mix(in srgb, var(--sig-surface) 95%, transparent);
-  --glass-panel-rim: color-mix(in srgb, var(--sig-text) 10%, transparent);
 }
 
 html[data-app-skin="signature"][data-theme="light"] .app-top-bar {
   background: linear-gradient(180deg, var(--sig-sheet) 0%, color-mix(in srgb, var(--sig-sheet) 70%, transparent) 60%, transparent 100%);
-}
-
-html[data-app-skin="signature"][data-theme="light"] .top-search-input {
-  box-shadow: var(--glass-highlight), 0 8px 22px -12px rgba(40, 30, 20, 0.35);
 }
 
 html[data-app-skin="signature"][data-theme="light"] .top-search-input::placeholder {
@@ -579,23 +567,60 @@ html[data-app-skin="signature"] .player-pill-queue .sidebar-queue-list {
   }
 }
 
-/* ---------- Album colours (the artwork theme) ---------- *//* The album's colours fill the page sheet only: the menu and the frame stay on the dark base,
-   so the sheet's curve still reads. The backdrop sits behind everything, so it is cut to the
-   sheet's shape. */
+/* ---------- Plain colours: no album wash, no glass ---------- */
 
-html[data-app-skin="signature"] .music-app-layout.is-artwork-theme .artwork-backdrop {
-  clip-path: inset(8px 8px 8px var(--sidebar-width) round var(--sig-r-sheet));
+/* Signature is plain: flat family colours, like Apple's classic apps. The album's colours
+   never wash the app, and nothing is frosted glass (that is the Glass look). Also lighter on
+   the computer: no blurred layers to repaint. */
+
+html[data-app-skin="signature"] .artwork-backdrop {
+  display: none;
+}
+
+html[data-app-skin="signature"] .music-app-layout {
+  --accent-red: var(--sig-accent);
+  --accent-red-hover: var(--sig-accent);
+  --accent-red-glow: color-mix(in srgb, var(--sig-accent) 40%, transparent);
+  --accent-red-subtle: color-mix(in srgb, var(--sig-accent) 16%, transparent);
+}
+
+html[data-app-skin="signature"] .music-app-layout.is-artwork-theme .app-main-area {
+  background: var(--sig-sheet);
 }
 
 html[data-app-skin="signature"] .music-app-layout.is-artwork-theme .app-sidebar {
   background: transparent;
 }
 
-/* Light mode keeps the chalk page (dark text can't sit on a dark wash); the album still
-   colours the accents. */
+/* Every "glass" surface becomes a solid card in the family's colours. */
 
-html[data-app-skin="signature"][data-theme="light"] .music-app-layout.is-artwork-theme .app-main-area {
-  background: var(--sig-sheet);
+html[data-app-skin="signature"] :is(.app-main-area, .app-sidebar) {
+  --glass-blur: none;
+  --glass-panel-blur: none;
+  --glass-fill: var(--sig-surface);
+  --glass-fill-hover: var(--sig-surface-high);
+  --glass-fill-strong: var(--sig-surface-high);
+  --glass-rim: var(--sig-border);
+  --glass-highlight: 0 0 #0000;
+  --glass-panel-fill: var(--sig-surface);
+  --glass-panel-rim: var(--sig-border);
+  --glass-panel-sheen: none;
+}
+
+html[data-app-skin="signature"] .app-sidebar {
+  --glass-fill: var(--sig-surface-high);
+  --glass-fill-hover: color-mix(in srgb, var(--sig-surface-high) 80%, #fff 8%);
+  --glass-rim: color-mix(in srgb, var(--sig-on-base) 10%, transparent);
+}
+
+/* The search field: a plain pill. */
+
+html[data-app-skin="signature"] .top-search-input {
+  box-shadow: none;
+}
+
+html[data-app-skin="signature"] .top-search-panel {
+  box-shadow: 0 24px 48px -22px rgba(0, 0, 0, 0.45);
 }
 
 /* ---------- Square corners (Settings → Appearance) ---------- */
@@ -609,6 +634,3 @@ html[data-app-skin="signature"][data-theme="light"] .music-app-layout.is-artwork
   height: 100%;
 }
 
-:root[data-app-skin="signature"].square-corners .music-app-layout.is-artwork-theme .artwork-backdrop {
-  clip-path: inset(0 0 0 var(--sidebar-width));
-}
