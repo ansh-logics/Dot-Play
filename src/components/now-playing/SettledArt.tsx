@@ -17,6 +17,9 @@ export function SettledArt({ art, alt }: { art: SettledArtwork | null; alt: stri
             src={art.url}
             alt={alt}
             referrerPolicy="no-referrer"
+            // The colours were measured from a CORS load of this same URL; asking the same way
+            // lets the browser reuse that download instead of fetching the image again.
+            crossOrigin={art.palette ? "anonymous" : undefined}
             draggable={false}
             // Each image keeps its own zoom while it fades out under the next one.
             style={{ ["--np-art-zoom" as string]: art.palette?.zoom ?? 1 }}
