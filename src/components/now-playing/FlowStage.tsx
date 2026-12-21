@@ -67,7 +67,7 @@ interface FlowFanProps {
   onActivateFront?: () => void;
   onCardContextMenu?: (e: ReactMouseEvent, card: FlowFanCard) => void;
   /** Which wheel movement browses: "all" in the player, "horizontal" on a scrolling page. */
-  wheel?: "all" | "horizontal";
+  wheel?: "all" | "horizontal" | "cards";
   /** Kept for callers: the fan always draws plain pictures now. */
   plain?: boolean;
   /** Display only: no clicks or keys (the immersive window). */
@@ -162,6 +162,8 @@ export const FlowFan = memo(function FlowFan({
       const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
       // On a page that scrolls, only a sideways swipe browses; up and down stays the page's.
       if (wheel === "horizontal" && !sideways) return;
+      // "cards": up and down browses only over a card; over the empty sides the page scrolls.
+      if (wheel === "cards" && !sideways && !(e.target as Element | null)?.closest?.(".flow-card")) return;
       const raw = sideways ? e.deltaX : e.deltaY;
       // A mouse wheel on Windows and Linux can report lines: count each as 40px.
       const delta = e.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? raw : raw * 40;

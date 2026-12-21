@@ -85,7 +85,7 @@ export const TopPicksFlow = memo(function TopPicksFlow({ items, onPlay, onOpenPl
             if (card) open(card.track);
           }}
           onCardContextMenu={onContextMenu ? (e, card) => onContextMenu(e, card.track) : undefined}
-          wheel="all"
+          wheel="cards"
           draggable
         />
       </div>
