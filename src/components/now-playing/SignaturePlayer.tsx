@@ -95,11 +95,14 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
     <div className={`sigp ${expanded ? "is-expanded" : ""}`}>
       <section className="sigp-cover" aria-label="Cover">
         <SettledArt art={props.art} alt={`${track.title} artwork`} />
-        <div className="sigp-cover-bar">
+        {/* Notches cut into the cover's corners, in the base colour, with inward-curving
+            edges. Close sits in the left one; the right one opens over the cover on hover. */}
+        <div className="sigp-notch is-left">
           <button type="button" className="sigp-float" onClick={props.onClose} aria-label="Close now playing" title="Close player">
             <ChevronDown size={20} />
           </button>
-          <span className="sigp-cover-gap" />
+        </div>
+        <div className="sigp-notch is-right">
           <button type="button" className="sigp-float" onClick={props.onOpenStyle} aria-label="Player style" title="Player style">
             <Disc3 size={18} />
           </button>

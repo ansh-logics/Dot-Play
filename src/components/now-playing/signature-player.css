@@ -105,53 +105,96 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   inset: 0;
 }
 
-.sigp-cover-bar {
+/* ---------- Notches: the cover's corners cut away around its buttons ---------- */
+
+/* A notch is a block of the base colour in a corner of the cover. Its inner corner is
+   rounded, and two small squares beside it, each painted with a quarter-circle hole, curve
+   the cut back into the cover's edge, so the cover seems to flow around the buttons. */
+.sigp-notch {
+  --sigp-fillet: 18px;
   position: absolute;
-  top: 14px;
-  left: 14px;
-  right: 14px;
+  top: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
+  padding: 0 0 8px;
+  background: var(--sigp-base);
 }
 
-.sigp-cover-gap {
-  flex: 1;
+.sigp-notch::before,
+.sigp-notch::after {
+  content: "";
+  position: absolute;
+  width: var(--sigp-fillet);
+  height: var(--sigp-fillet);
+  pointer-events: none;
 }
 
-/* The cover's buttons appear when the pointer is over it; Close always stays. */
-.sigp-cover-bar .sigp-float:not(:first-child) {
-  opacity: 0;
-  transform: translateY(-4px) scale(0.94);
-  transition:
-    opacity 0.3s var(--sigp-ease),
-    transform 0.3s var(--sigp-ease),
-    background 0.2s ease;
+.sigp-notch.is-left {
+  left: 0;
+  padding-right: 8px;
+  border-bottom-right-radius: var(--sigp-fillet);
 }
 
-.sigp-cover:hover .sigp-cover-bar .sigp-float,
-.sigp-cover-bar:focus-within .sigp-float {
-  opacity: 1;
+.sigp-notch.is-left::before {
+  top: 0;
+  left: 100%;
+  background: radial-gradient(circle at 100% 100%, transparent calc(var(--sigp-fillet) - 0.5px), var(--sigp-base) var(--sigp-fillet));
+}
+
+.sigp-notch.is-left::after {
+  top: 100%;
+  left: 0;
+  background: radial-gradient(circle at 100% 100%, transparent calc(var(--sigp-fillet) - 0.5px), var(--sigp-base) var(--sigp-fillet));
+}
+
+.sigp-notch.is-right {
+  right: 0;
+  padding-left: 8px;
+  border-bottom-left-radius: var(--sigp-fillet);
+  /* Closed it shrinks into the corner and the cover's own round corner shows. Hovering the
+     cover grows it out of the corner, buttons and curves together (transform only). */
+  transform: scale(0);
+  transform-origin: 100% 0;
+  transition: transform 0.5s var(--sigp-ease);
+}
+
+.sigp-notch.is-right::before {
+  top: 0;
+  right: 100%;
+  background: radial-gradient(circle at 0 100%, transparent calc(var(--sigp-fillet) - 0.5px), var(--sigp-base) var(--sigp-fillet));
+}
+
+.sigp-notch.is-right::after {
+  top: 100%;
+  right: 0;
+  background: radial-gradient(circle at 0 100%, transparent calc(var(--sigp-fillet) - 0.5px), var(--sigp-base) var(--sigp-fillet));
+}
+
+.sigp-cover:hover .sigp-notch.is-right,
+.sigp-notch.is-right:focus-within {
   transform: none;
 }
 
-/* Round buttons floating on the cover: a solid dark disc, so they read on any artwork. */
+/* Buttons in a notch sit on the base colour: quiet until hovered. */
 .sigp-float {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(12, 12, 14, 0.62);
-  color: #f4f3f1;
+  background: transparent;
+  color: var(--sigp-text2);
   cursor: pointer;
-  transition: background 0.2s ease, transform 0.15s ease;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
 }
 
 .sigp-float:hover {
-  background: rgba(12, 12, 14, 0.82);
+  background: var(--sigp-card);
+  color: var(--sigp-text);
 }
 
 .sigp-float:active {
@@ -562,7 +605,7 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   .sigp-controls,
   .sigp-fold,
   .sigp.is-expanded .sigp-fold,
-  .sigp-cover-bar .sigp-float:not(:first-child) {
+  .sigp-notch.is-right {
     transition: none;
   }
 }
