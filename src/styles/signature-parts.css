@@ -654,3 +654,117 @@ html[data-app-skin="signature"] .app-main-area > .sidebar-account-container .sid
 html[data-app-skin="signature"] .app-main-area {
   box-shadow: none;
 }
+
+/* ---------- Card play button, in a notch cut from the cover's bottom right corner ---------- */
+
+/* The same notch as the account picture's: a block of the page colour in the corner with a
+   rounded inner corner, and two fillet squares curving the cut back into the cover's bottom
+   and right edges. The play button is a disc inside it. The cover's own corner goes square
+   under the notch, so no artwork shows there. Hovering grows the notch out of the corner. */
+html[data-app-skin="signature"] .app-main-area .track-card:not(.artist) .card-thumb-wrap {
+  border-bottom-right-radius: 0;
+}
+
+html[data-app-skin="signature"] .app-main-area .card-play-indicator {
+  --sig-fillet: 14px;
+  right: -1px;
+  bottom: -1px;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 20px 0 0 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: radial-gradient(circle at 50% 50%, var(--sig-text) 0 16px, var(--sig-sheet) 16.5px);
+  color: var(--sig-sheet);
+  opacity: 1;
+  transform: none;
+  transform-origin: 100% 100%;
+  transition: transform 0.35s var(--sig-ease);
+}
+
+html[data-app-skin="signature"] .app-main-area .card-play-indicator::before,
+html[data-app-skin="signature"] .app-main-area .card-play-indicator::after {
+  content: "";
+  position: absolute;
+  width: var(--sig-fillet);
+  height: var(--sig-fillet);
+  pointer-events: none;
+  background: radial-gradient(circle at 0 0, transparent calc(var(--sig-fillet) - 0.5px), var(--sig-sheet) var(--sig-fillet));
+}
+
+html[data-app-skin="signature"] .app-main-area .card-play-indicator::before {
+  right: 0;
+  bottom: 100%;
+}
+
+html[data-app-skin="signature"] .app-main-area .card-play-indicator::after {
+  right: 100%;
+  bottom: 0;
+}
+
+html[data-app-skin="signature"] .app-main-area .track-card:hover .card-play-indicator {
+  transform: scale(1.12);
+}
+
+/* The song that is playing: the disc in the accent. */
+html[data-app-skin="signature"] .app-main-area .track-card.active .card-play-indicator {
+  background: radial-gradient(circle at 50% 50%, var(--sig-accent) 0 16px, var(--sig-sheet) 16.5px);
+  color: var(--sig-on-accent);
+}
+
+/* ---------- Artist page: centred picture over the name written huge and faded ---------- */
+
+/* The picture is centred across the page near the top; behind it the artist's name runs
+   huge in a faint ink and melts into the page below, so the header feels like a poster
+   the list grows out of. It drifts down and fades as the page scrolls. */
+html[data-app-skin="signature"] .artist-hero {
+  align-items: flex-start;
+  overflow-x: clip;
+}
+
+html[data-app-skin="signature"] .artist-hero .album-hero-content {
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  text-align: center;
+}
+
+html[data-app-skin="signature"] .artist-hero .artist-avatar {
+  width: clamp(190px, 19vw, 270px);
+  transform-origin: 50% 50%;
+}
+
+html[data-app-skin="signature"] .artist-hero .album-info {
+  align-items: center;
+}
+
+html[data-app-skin="signature"] .artist-hero .album-title {
+  position: absolute;
+  top: calc(var(--topbar-height) + 10px);
+  left: 50%;
+  z-index: -1;
+  display: block;
+  max-width: none;
+  margin: 0;
+  overflow: visible;
+  white-space: nowrap;
+  font-size: clamp(96px, 15vw, 260px);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.055em;
+  color: var(--sig-text);
+  opacity: calc(0.13 * (1 - var(--hero-progress, 0)));
+  transform: translate(-50%, calc(var(--hero-progress, 0) * 80px));
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 35%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 35%, transparent 100%);
+  pointer-events: none;
+}
+
+html[data-app-skin="signature"] .artist-hero :is(.artist-description, .album-description-wrap) {
+  max-width: 620px;
+}
+
+html[data-app-skin="signature"] .artist-hero .album-actions {
+  justify-content: center;
+}
