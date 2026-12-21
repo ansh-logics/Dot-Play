@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useArtwork } from "../../lib/imagePipeline";
 import { loadArtworkPalette, type ArtworkPalette } from "../../lib/useArtworkPalette";
 import type { SearchResult } from "../../lib/search";
+import { playerArtSize, sharpCoverUrl } from "../../lib/playerArtSize";
 
 /** How long a new song waits for its full-size cover before settling for the first one. */
 const HD_GRACE_MS = 1200;
@@ -57,27 +58,36 @@ export function useSettledArtwork(track: SearchResult): SettledArtwork | null {
   // change within a song that is already showing, go straight through.
   const ready = Boolean(currentUrl) && (isUpgraded || sameSong || graceOver === track.videoId);
 
+  // The player's cover is drawn far larger than a card, so it asks for the size it will
+  // actually show (playerArtSize.ts) rather than the pipeline's 800px.
+  const sharpUrl = sharpCoverUrl(currentUrl, playerArtSize());
+
   useEffect(() => {
-    if (!ready || (settled?.url === currentUrl && sameSong)) return;
+    if (!ready || ((settled?.url === sharpUrl || settled?.url === currentUrl) && sameSong)) return;
     let cancelled = false;
     const videoId = track.videoId;
-    void loadArtworkPalette(currentUrl).then(async (palette) => {
-      // A URL that doesn't load is never shown: move on to the next fallback cover instead
-      // (the effect runs again with it). The previous cover stays up meanwhile.
-      if (!palette && !(await canDisplay(currentUrl))) {
-        if (!cancelled) onError();
+    void (async () => {
+      // The sharp size first; if that one won't load, the pipeline's own size.
+      const tries = sharpUrl === currentUrl ? [currentUrl] : [sharpUrl, currentUrl];
+      for (const url of tries) {
+        const palette = await loadArtworkPalette(url);
+        if (cancelled) return;
+        if (!palette && !(await canDisplay(url))) continue;
+        if (cancelled) return;
+        // Tell the loader the cover arrived. Without this its stalled-image watchdog fires
+        // after 3 s and swaps the sharp cover for a small fallback frame.
+        onLoad();
+        setSettled({ url, palette, videoId });
         return;
       }
-      if (cancelled) return;
-      // Tell the loader the cover arrived. Without this its stalled-image watchdog fires
-      // after 3 s and swaps the sharp cover for a small fallback frame.
-      onLoad();
-      setSettled({ url: currentUrl, palette, videoId });
-    });
+      // A URL that doesn't load is never shown: move on to the next fallback cover instead
+      // (the effect runs again with it). The previous cover stays up meanwhile.
+      if (!cancelled) onError();
+    })();
     return () => {
       cancelled = true;
     };
-  }, [ready, currentUrl, track.videoId, settled?.url, sameSong, onLoad, onError]);
+  }, [ready, currentUrl, sharpUrl, track.videoId, settled?.url, sameSong, onLoad, onError]);
 
   // Every candidate failed: an empty frame, never the previous song's cover.
   if (hasError && !sameSong) return null;

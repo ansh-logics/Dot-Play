@@ -20,7 +20,7 @@
   --sigp-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --sigp-morph: 0.55s;
   --np-text-dim: var(--sigp-text2);
-  background: var(--sigp-base);
+  background: var(--sigp-grain), var(--sigp-base);
   color: var(--sigp-text);
 }
 
@@ -149,15 +149,11 @@ html[data-family="grey"][data-theme="light"] .np-root[data-skin="signature"] :is
   background: color-mix(in srgb, var(--sigp-text) 14%, transparent);
 }
 
-/* The same grain as the rest of the app, also when the app look is Glass. */
-.np-root[data-skin="signature"]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  pointer-events: none;
-  opacity: 0.1;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+/* The same grain as the rest of the app (also when the app look is Glass), drawn into the
+   backgrounds only: the base, the cards and the controls band. Never over the artwork, which
+   it would make look soft and noisy. Its 10% strength is baked into the image. */
+.np-root[data-skin="signature"] {
+  --sigp-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.1'/%3E%3C/svg%3E");
 }
 
 /* ---------- Layout: cover with its controls island | lyrics or queue ---------- */
@@ -191,7 +187,7 @@ html[data-family="grey"][data-theme="light"] .np-root[data-skin="signature"] :is
 
 .sigp-card {
   border-radius: var(--sigp-r);
-  background: var(--sigp-card);
+  background: var(--sigp-grain), var(--sigp-card);
 }
 
 /* ---------- Cover card ---------- */
@@ -230,7 +226,7 @@ html[data-family="grey"][data-theme="light"] .np-root[data-skin="signature"] :is
   align-items: center;
   gap: 4px;
   padding: 0 0 8px;
-  background: var(--sigp-base);
+  background: var(--sigp-grain), var(--sigp-base);
 }
 
 .sigp-notch::before,
@@ -334,7 +330,7 @@ html[data-family="grey"][data-theme="light"] .np-root[data-skin="signature"] :is
   padding: 16px clamp(26px, 2.8vw, 40px) 22px;
   border-radius: 24px 24px 0 0;
   /* The page's own black, so the player reads as the background rising into the cover. */
-  background: var(--sigp-base);
+  background: var(--sigp-grain), var(--sigp-base);
   transition: padding var(--sigp-morph) var(--sigp-ease);
 }
 
