@@ -484,3 +484,22 @@ html[data-theme="light"] .app-main-area .artwork-image-container {
     display: none;
   }
 }
+
+/* ---------- Album colours (the artwork theme) ---------- */
+
+/* The album's colours fill the page sheet only: the menu and the frame stay on the dark base,
+   so the sheet's curve still reads. The backdrop sits behind everything, so it is cut to the
+   sheet's shape. */
+.music-app-layout.is-artwork-theme .artwork-backdrop {
+  clip-path: inset(8px 8px 8px var(--sidebar-width) round var(--sig-r-sheet));
+}
+
+.music-app-layout.is-artwork-theme .app-sidebar {
+  background: transparent;
+}
+
+/* Light mode keeps the chalk page (dark text can't sit on a dark wash); the album still
+   colours the accents. */
+html[data-theme="light"] .music-app-layout.is-artwork-theme .app-main-area {
+  background: var(--sig-sheet);
+}
