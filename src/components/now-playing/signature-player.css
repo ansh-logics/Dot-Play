@@ -44,15 +44,15 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   --sigp-accent: #ff6b6b;
 }
 
-/* Light mode: the player follows the app's theme, on each family's light side. The steps
-   mirror the dark player's: the base is the darkest layer, the cards are the brightest
-   (near-white paper), and pills sit clearly between the two, so every layer reads apart in
-   plain monochrome. The "black" the controls band and notches are drawn
-   in is then the light base, so the player still reads as the background rising into the
-   cover. */
+/* Light mode: the player is built like the app's own light mode, a dark frame holding a
+   light sheet. The base (the room round the cards, the controls band under the cover and
+   the notches) is the family's dark frame colour, the same as the sidebar and the player bar
+   on Home; the cards are near-white paper with dark ink, and pills sit clearly between card
+   and ink. Everything that sits on the frame takes the frame's light ink (below), so the two
+   halves are the two halves of the app: frame and page. */
 html[data-theme="light"] .np-root[data-skin="signature"] {
-  --sigp-base: #e2ded5;
-  --sigp-card: #fbfaf7;
+  --sigp-base: #0b0b0c;
+  --sigp-card: #f6f4ee;
   --sigp-raised: #e9e5dc;
   --sigp-line: #cfc9bd;
   --sigp-text: #121110;
@@ -62,8 +62,8 @@ html[data-theme="light"] .np-root[data-skin="signature"] {
 }
 
 html[data-family="coffee"][data-theme="light"] .np-root[data-skin="signature"] {
-  --sigp-base: #cfb699;
-  --sigp-card: #f3e9dc;
+  --sigp-base: #1a120d;
+  --sigp-card: #efe3d3;
   --sigp-raised: #e0cdb5;
   --sigp-line: #b99f80;
   --sigp-text: #24180f;
@@ -72,13 +72,41 @@ html[data-family="coffee"][data-theme="light"] .np-root[data-skin="signature"] {
 }
 
 html[data-family="grey"][data-theme="light"] .np-root[data-skin="signature"] {
-  --sigp-base: #dcdcd9;
-  --sigp-card: #fbfbfa;
+  --sigp-base: #141516;
+  --sigp-card: #f6f6f4;
   --sigp-raised: #e8e8e5;
   --sigp-line: #c9c9c5;
   --sigp-text: #131415;
   --sigp-text2: #4c4f52;
   --sigp-accent: #c4262e;
+}
+
+/* On the frame (the controls band, the notches, the style wheel): the frame's light ink, the
+   family's dark-side colours, as on Home's sidebar and player bar. */
+html[data-theme="light"] .np-root[data-skin="signature"] :is(.sigp-island, .sigp-notch, .np-wheel) {
+  --sigp-raised: #212124;
+  --sigp-line: #2e2e32;
+  --sigp-text: #edeae2;
+  --sigp-text2: #a09d99;
+  --sigp-accent: #ff5a5f;
+  color: var(--sigp-text);
+  color-scheme: dark;
+}
+
+html[data-family="coffee"][data-theme="light"] .np-root[data-skin="signature"] :is(.sigp-island, .sigp-notch, .np-wheel) {
+  --sigp-raised: #2c211a;
+  --sigp-line: #3b2e24;
+  --sigp-text: #f3eae0;
+  --sigp-text2: #b29f8e;
+  --sigp-accent: #e3a86f;
+}
+
+html[data-family="grey"][data-theme="light"] .np-root[data-skin="signature"] :is(.sigp-island, .sigp-notch, .np-wheel) {
+  --sigp-raised: #27292b;
+  --sigp-line: #34363a;
+  --sigp-text: #f1f1ef;
+  --sigp-text2: #a2a5a8;
+  --sigp-accent: #ff6b6b;
 }
 
 /* Shared parts drawn for a dark sheet (queue rows, chips, lyrics) take the player's ink
@@ -785,18 +813,6 @@ html[data-family="coffee"] .np-root[data-skin="signature"] .np-wheel {
 
 html[data-family="grey"] .np-root[data-skin="signature"] .np-wheel {
   --np-wheel-ink: 241, 241, 239;
-}
-
-html[data-theme="light"] .np-root[data-skin="signature"] .np-wheel {
-  --np-wheel-ink: 21, 20, 19;
-}
-
-html[data-family="coffee"][data-theme="light"] .np-root[data-skin="signature"] .np-wheel {
-  --np-wheel-ink: 42, 29, 21;
-}
-
-html[data-family="grey"][data-theme="light"] .np-root[data-skin="signature"] .np-wheel {
-  --np-wheel-ink: 26, 27, 28;
 }
 
 .np-root[data-skin="signature"] .np-wheel-disc {
