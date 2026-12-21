@@ -1,54 +1,101 @@
-/* ---------- Stats page ----------
+/* ---------- Stats page (Signature) ----------
 
-   Signature-styled (plain surface cards, heavy tight numbers), with fallbacks so it also
-   reads in Glass. The one accent is the brand red (--sig-accent): today's bar and the
-   streak flame. */
+   A poster page: total minutes huge with "Minutes" written faint behind it, a today gauge in
+   the Orbit shape, one notched strip of totals, a 26-week listening calendar of tiles, the
+   top songs (the first as a cover card) and the top artists as circles sized by minutes.
+   60-30-10: plain surfaces and ink, with the brand red only for today (the gauge fill and
+   today's tile ring) and the streak flame. Falls back to the Glass tokens elsewhere. */
 
-.stats-view {
+.stx {
   --st-text: var(--sig-text, var(--text-primary, #f2f2f2));
   --st-text2: var(--sig-text2, var(--text-secondary, #a3a3a3));
   --st-text3: var(--sig-text3, var(--text-tertiary, #6d6d6d));
   --st-surface: var(--sig-surface, rgba(255, 255, 255, 0.05));
   --st-border: var(--sig-border, rgba(255, 255, 255, 0.08));
+  --st-base: var(--sig-base, #000);
   --st-accent: var(--sig-accent, #ff5a5f);
+  --st-r: 26px;
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding: 28px clamp(20px, 3vw, 40px) 120px;
+  gap: 18px;
+  padding: 26px clamp(20px, 3vw, 44px) 120px;
   color: var(--st-text);
+  container-type: inline-size;
 }
 
-.stats-hero {
+/* ---------- Hero: the total and the today gauge ---------- */
+
+.stx-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 28px;
+  padding: 10px 0 8px;
+}
+
+.stx-hero-main {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 18px 0 6px;
+  min-width: 0;
 }
 
-.stats-kicker {
+/* "Minutes" written huge and faint behind the number, fading downwards (as Top Picks). */
+.stx-hero-main::before {
+  content: "Minutes";
+  position: absolute;
+  z-index: -1;
+  left: -0.06em;
+  top: 50%;
+  width: max-content;
+  padding: 0 0.14em;
+  transform: translateY(-58%);
+  font-family: var(--font-heading);
+  font-size: min(15cqw, 210px);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.055em;
+  color: var(--st-text);
+  opacity: 0.07;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+  pointer-events: none;
+}
+
+.stx-kicker {
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--st-text2);
 }
 
-.stats-total {
+.stx-total {
   display: flex;
   align-items: baseline;
-  gap: 14px;
+  margin-top: 6px;
 }
 
-.stats-total-number {
+.stx-total-number {
   font-family: var(--font-heading);
-  font-size: clamp(72px, 10vw, 148px);
+  font-size: min(13cqw, 168px);
   font-weight: 900;
-  line-height: 0.95;
-  letter-spacing: -0.05em;
+  line-height: 0.92;
+  letter-spacing: -0.055em;
   font-variant-numeric: tabular-nums;
 }
 
-.stats-total-unit {
+.stx-approx {
+  margin-right: 0.12em;
+  font-family: var(--font-heading);
+  font-size: min(6cqw, 72px);
+  font-weight: 700;
+  color: var(--st-text3);
+}
+
+.stx-total-unit {
+  margin-top: 2px;
   font-family: var(--font-heading);
   font-size: clamp(22px, 2.4vw, 34px);
   font-weight: 800;
@@ -56,46 +103,68 @@
   color: var(--st-text2);
 }
 
-.stats-since {
-  margin: 4px 0 0;
-  font-size: 14px;
-  color: var(--st-text2);
-}
-
-.stats-estimate {
-  margin: 0;
+.stx-note {
+  max-width: 62ch;
+  margin: 12px 0 0;
   font-size: 13px;
+  line-height: 1.5;
   color: var(--st-text3);
 }
 
-.stats-empty {
+.stx-empty {
   margin: 0;
   font-size: 15px;
   color: var(--st-text2);
 }
 
-/* Today / week / month / streak */
-.stats-cards {
+/* The today gauge: a ring open at the bottom, today against the daily average. */
+.stx-gauge {
+  position: relative;
+  width: clamp(190px, 20cqw, 250px);
+  aspect-ratio: 1;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  place-items: center;
 }
 
-.stats-card,
-.stats-panel {
-  border-radius: 22px;
-  background: var(--st-surface);
-  box-shadow: inset 0 0 0 1px var(--st-border);
+.stx-gauge svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
-.stats-card {
+.stx-gauge path {
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.stx-gauge-rail {
+  stroke: color-mix(in srgb, var(--st-text) 10%, transparent);
+}
+
+.stx-gauge-fill {
+  stroke: var(--st-accent);
+  transition: d 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stx-gauge-text {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 18px 20px;
+  align-items: center;
 }
 
-.stats-card-label {
+.stx-gauge-number {
+  font-family: var(--font-heading);
+  font-size: clamp(40px, 4.6cqw, 58px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stx-gauge-label {
+  margin-top: 4px;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -103,171 +172,286 @@
   color: var(--st-text2);
 }
 
-.stats-card-value {
+/* In the gauge's opening at the bottom. */
+.stx-gauge-avg {
+  position: absolute;
+  bottom: 4%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--st-text3);
+}
+
+/* ---------- The totals strip ---------- */
+
+.stx-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-radius: var(--st-r);
+  background: var(--sig-grain, none), var(--st-surface);
+  box-shadow: inset 0 0 0 1px var(--st-border);
+  overflow: hidden;
+}
+
+.stx-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 24px;
+}
+
+.stx-cell + .stx-cell {
+  box-shadow: inset 1px 0 0 var(--st-border);
+}
+
+.stx-cell-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--st-text2);
+}
+
+.stx-cell-value {
   display: flex;
   align-items: baseline;
   gap: 6px;
   font-family: var(--font-heading);
-  font-size: 36px;
-  font-weight: 800;
-  letter-spacing: -0.035em;
+  font-size: clamp(30px, 3.2cqw, 42px);
+  font-weight: 900;
+  letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
 
-.stats-card-value small {
-  font-size: 15px;
+.stx-cell-value small {
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0;
   color: var(--st-text2);
 }
 
-.stats-flame {
+.stx-flame {
   align-self: center;
   color: var(--st-accent);
 }
 
-/* Panels */
-.stats-panel {
-  padding: 20px 22px;
-}
+/* ---------- Cards ---------- */
 
-.stats-panel-title {
-  margin: 0 0 16px;
-  font-family: var(--font-heading);
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-/* Two weeks as bars; today's in the accent. */
-.stats-bars {
-  display: grid;
-  grid-template-columns: repeat(14, minmax(0, 1fr));
-  gap: 10px;
-  height: 180px;
-}
-
-.stats-bar {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
+.stx-card {
+  border-radius: var(--st-r);
+  padding: 22px 24px;
+  background: var(--sig-grain, none), var(--st-surface);
+  box-shadow: inset 0 0 0 1px var(--st-border);
   min-width: 0;
 }
 
-.stats-bar-track {
-  flex: 1;
-  width: 100%;
-  max-width: 34px;
-  display: flex;
-  align-items: flex-end;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--st-text) 6%, transparent);
-  overflow: hidden;
-}
-
-/* A day's bar: estimated listening (from history) on top, lighter; measured below. */
-.stats-bar-stack {
-  width: 100%;
-  min-height: 3px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.stats-bar-fill {
-  width: 100%;
-  flex-basis: 0;
-  min-height: 3px;
-  border-radius: 10px;
-  background: var(--st-text);
-}
-
-.stats-bar-fill.is-estimated {
-  background: color-mix(in srgb, var(--st-text) 32%, transparent);
-}
-
-.stats-approx {
-  margin-right: 0.08em;
-  font-weight: 700;
-  color: var(--st-text2);
-}
-
-.stats-bar.is-today .stats-bar-fill:not(.is-estimated) {
-  background: var(--st-accent);
-}
-
-.stats-bar-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--st-text3);
-}
-
-.stats-bar.is-today .stats-bar-label {
-  color: var(--st-text);
-}
-
-/* Top lists */
-.stats-lists {
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  gap: 12px;
-}
-
-.stats-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.stats-row {
+.stx-card-head {
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: 52px;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
 }
 
-.stats-rank {
-  width: 22px;
-  flex-shrink: 0;
+.stx-card-title {
+  margin: 0;
   font-family: var(--font-heading);
   font-size: 20px;
-  font-weight: 900;
-  letter-spacing: -0.04em;
-  color: var(--st-text3);
-  text-align: right;
+  font-weight: 800;
+  letter-spacing: -0.025em;
 }
 
-.stats-thumb {
-  width: 44px;
-  height: 44px;
+.stx-card > .stx-card-title {
+  margin-bottom: 16px;
+}
+
+/* ---------- The listening calendar ---------- */
+
+/* Weeks are columns, weekdays rows; tiles stop growing at 30px so the calendar stays a strip. */
+.stx-tiles {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 30px);
+  justify-content: start;
+  gap: 6px;
+}
+
+.stx-tile {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--st-text) 6%, transparent);
+}
+
+.stx-tile.is-pad {
+  visibility: hidden;
+}
+
+.stx-tile.is-l1 { background: color-mix(in srgb, var(--st-text) 22%, transparent); }
+.stx-tile.is-l2 { background: color-mix(in srgb, var(--st-text) 42%, transparent); }
+.stx-tile.is-l3 { background: color-mix(in srgb, var(--st-text) 66%, transparent); }
+.stx-tile.is-l4 { background: var(--st-text); }
+
+/* Days known only from the history: an outline, not a fill. */
+.stx-tile.is-estimated {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--st-text) 40%, transparent);
+}
+
+.stx-tile.is-today {
+  box-shadow: 0 0 0 2px var(--st-accent);
+}
+
+.stx-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--st-text3);
+}
+
+.stx-legend .stx-tile {
+  width: 12px;
+  border-radius: 4px;
+}
+
+/* ---------- Top songs and artists ---------- */
+
+.stx-tops {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 18px;
+}
+
+/* The top song as a cover card, its rank written huge behind. */
+.stx-first {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+  padding: 4px 0 18px;
+}
+
+.stx-first-rank {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  top: 50%;
+  transform: translateY(-52%);
+  font-family: var(--font-heading);
+  font-size: 220px;
+  font-weight: 900;
+  line-height: 0.8;
+  letter-spacing: -0.06em;
+  color: var(--st-text);
+  opacity: 0.06;
+  pointer-events: none;
+}
+
+.stx-first-cover {
+  width: clamp(120px, 14cqw, 170px);
+  aspect-ratio: 1;
   flex-shrink: 0;
-  border-radius: 12px;
+  border-radius: 22px;
   object-fit: cover;
   background: color-mix(in srgb, var(--st-text) 8%, transparent);
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.55);
 }
 
-.stats-row-text {
-  flex: 1;
-  min-width: 0;
+.stx-first-text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
+  min-width: 0;
 }
 
-.stats-row-title {
-  font-size: 15px;
-  font-weight: 600;
+.stx-first-title {
+  font-family: var(--font-heading);
+  font-size: clamp(24px, 2.6cqw, 34px);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.stx-first-artist {
+  font-size: 14px;
+  color: var(--st-text2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.stats-row-sub {
+.stx-first-value {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stx-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stx-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 58px;
+}
+
+.stx-row.is-compact {
+  min-height: 40px;
+}
+
+.stx-rank {
+  width: 26px;
+  flex-shrink: 0;
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  color: var(--st-text3);
+  text-align: right;
+}
+
+.stx-thumb {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: 13px;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--st-text) 8%, transparent);
+}
+
+.stx-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stx-row-title {
+  font-size: 15px;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stx-row-sub {
   font-size: 13px;
   color: var(--st-text2);
   overflow: hidden;
@@ -275,28 +459,86 @@
   white-space: nowrap;
 }
 
-.stats-row-value {
+/* How each song compares with the first. */
+.stx-meter {
+  display: block;
+  height: 3px;
+  margin-top: 5px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--st-text) 8%, transparent);
+  overflow: hidden;
+}
+
+.stx-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--st-text) 55%, transparent);
+}
+
+.stx-row-value {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  align-items: baseline;
+  gap: 4px;
   flex-shrink: 0;
-  font-size: 14px;
-  font-weight: 700;
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
-.stats-row-value small {
+.stx-row-value small {
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--st-text3);
 }
 
-@media (max-width: 900px) {
-  .stats-cards {
+/* Artists as circles sized by minutes, overlapping a little like a cluster. */
+.stx-bubbles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 0 18px;
+}
+
+.stx-bubble {
+  display: grid;
+  place-items: center;
+  margin: -6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--st-text) 10%, var(--st-surface));
+  box-shadow: 0 0 0 5px var(--sig-surface, #151517);
+}
+
+.stx-bubble.is-first {
+  background: var(--st-text);
+  color: var(--sig-surface, #151517);
+}
+
+.stx-bubble-initials {
+  font-family: var(--font-heading);
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
+.stx-bubble.is-first .stx-bubble-initials {
+  font-size: 30px;
+}
+
+@container (max-width: 900px) {
+  .stx-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stx-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .stats-lists {
+  .stx-tops {
     grid-template-columns: minmax(0, 1fr);
   }
 }

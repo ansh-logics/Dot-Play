@@ -1,138 +1,257 @@
 import { memo, useMemo } from "react";
 import { Flame } from "lucide-react";
 import "../styles/stats.css";
-import { AVERAGE_SONG_SECONDS, formatMinutes, historyEstimate, mergeStats, summarize, useListeningStats, type HistoryShelf } from "../lib/listeningStats";
+import {
+  AVERAGE_SONG_SECONDS,
+  formatMinutes,
+  historyEstimate,
+  mergeStats,
+  summarize,
+  useListeningStats,
+  type HistoryShelf,
+} from "../lib/listeningStats";
 
 interface StatsViewProps {
   /** The listening history's shelves, for the estimate of listening before stats began. */
   history: HistoryShelf[];
 }
 
+/** Weeks shown in the listening calendar. */
+const WEEKS = 26;
+
+/* The today gauge: a ring open at the bottom (the Orbit player's shape), filling clockwise. */
+const R = 44;
+const GAP = 0.14;
+const START = 0.5 + GAP;
+const SPAN = 1 - 2 * GAP;
+function ring(turn: number) {
+  const a = turn * 2 * Math.PI;
+  return { x: 50 + R * Math.sin(a), y: 50 - R * Math.cos(a) };
+}
+function arc(fraction: number): string {
+  const f = Math.min(1, Math.max(0, fraction));
+  if (f <= 0) return "";
+  const a = ring(START);
+  const b = ring(START + f * SPAN);
+  return `M ${a.x.toFixed(2)},${a.y.toFixed(2)} A ${R},${R} 0 ${f * SPAN > 0.5 ? 1 : 0} 1 ${b.x.toFixed(2)},${b.y.toFixed(2)}`;
+}
+
+/** Initials for an artist bubble. */
+function initials(name: string): string {
+  const words = name.replace(/[^\p{L}\p{N}\s]/gu, "").split(/\s+/).filter(Boolean);
+  return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? "?").slice(0, 2)).toUpperCase();
+}
+
+/** One of five levels for a calendar tile, by minutes. */
+function level(seconds: number): number {
+  const m = seconds / 60;
+  if (m <= 0) return 0;
+  if (m < 15) return 1;
+  if (m < 45) return 2;
+  if (m < 90) return 3;
+  return 4;
+}
+
 /**
- * Listening stats: total minutes (big, like the posters), today / this week / this month, the
- * last two weeks as bars, the listening streak, and the top songs and artists by minutes.
- * Measured time (kept on this device since stats began) and the history from before that
- * (each song as one play of an average length) are shown together; the estimated part is
- * marked "≈" and drawn lighter in the bars.
+ * Listening stats in the Signature look: a poster of total minutes, a today gauge against the
+ * daily average, the week / month / plays / streak strip, a 26-week listening calendar, the
+ * top songs (the first as a cover card) and the top artists as circles sized by minutes.
+ * Measured time and the history from before stats began are shown together; anything that
+ * includes an estimate is marked "≈", and estimated days are drawn dotted.
  */
 export const StatsView = memo(function StatsView({ history }: StatsViewProps) {
   const stats = useListeningStats();
   const estimated = useMemo(() => historyEstimate(history, stats.since), [history, stats.since]);
+  const all = useMemo(() => mergeStats(stats, estimated), [stats, estimated]);
   // Re-summarised when the stats change (every few seconds while playing).
-  const s = useMemo(() => summarize(mergeStats(stats, estimated)), [stats, estimated]);
+  const s = useMemo(() => summarize(all), [all]);
   const measured = useMemo(() => summarize(stats), [stats]);
+  const calendar = useMemo(() => summarize(all, Date.now(), WEEKS * 7).recent, [all]);
+  const calendarMeasured = useMemo(() => summarize(stats, Date.now(), WEEKS * 7).recent, [stats]);
+
   const estSeconds = s.totalSeconds - measured.totalSeconds;
   const approx = estSeconds > 0 ? "≈ " : "";
-  const peak = Math.max(60, ...s.recent.map((d) => d.seconds));
   const since = new Date(stats.since).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
   const empty = s.totalSeconds < 60;
 
+  // Today against the average of recent days that had listening.
+  const active = s.recent.slice(0, -1).filter((d) => d.seconds > 0);
+  const average = active.length ? active.reduce((n, d) => n + d.seconds, 0) / active.length : 0;
+  const todayShare = average > 0 ? Math.min(1, s.todaySeconds / (average * 1.25)) : s.todaySeconds > 0 ? 1 : 0;
+
+  // The calendar starts on a Monday so the rows are weekdays.
+  const firstDow = (new Date(Date.now() - (WEEKS * 7 - 1) * 86_400_000).getDay() + 6) % 7;
+  const top = s.topTracks[0];
+  const maxArtist = Math.max(1, ...s.topArtists.map((a) => a.seconds));
+
   return (
-    <div className="stats-view" aria-label="Listening stats">
-      <header className="stats-hero">
-        <span className="stats-kicker">Your listening</span>
-        <div className="stats-total">
-          <span className="stats-total-number">
-            {approx && <span className="stats-approx">≈</span>}
-            {formatMinutes(s.totalSeconds)}
-          </span>
-          <span className="stats-total-unit">minutes</span>
-        </div>
-        <p className="stats-since">
-          {formatMinutes(measured.totalSeconds)} min measured since {since}
-          {s.totalPlays > 0 && ` · ${approx}${s.totalPlays.toLocaleString()} plays`}
-        </p>
-        {estSeconds > 0 && (
-          <p className="stats-estimate">
-            ≈ {formatMinutes(estSeconds)} min from your history before that, counting each song as about{" "}
-            {Math.round(AVERAGE_SONG_SECONDS / 60 * 10) / 10} minutes. Lighter in the bars.
+    <div className="stx" aria-label="Listening stats">
+      <header className="stx-hero">
+        <div className="stx-hero-main">
+          <span className="stx-kicker">Your listening</span>
+          <div className="stx-total">
+            {approx && <span className="stx-approx">≈</span>}
+            <span className="stx-total-number">{formatMinutes(s.totalSeconds)}</span>
+          </div>
+          <span className="stx-total-unit">minutes</span>
+          <p className="stx-note">
+            {formatMinutes(measured.totalSeconds)} measured since {since}
+            {estSeconds > 0 && (
+              <>
+                {" "}
+                · ≈ {formatMinutes(estSeconds)} from your history before that (each song counted as about{" "}
+                {Math.round((AVERAGE_SONG_SECONDS / 60) * 10) / 10} min)
+              </>
+            )}
           </p>
-        )}
+        </div>
+
+        <div className="stx-gauge" aria-label={`Today: ${formatMinutes(s.todaySeconds)} minutes`}>
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <path className="stx-gauge-rail" d={`M ${ring(START).x.toFixed(2)},${ring(START).y.toFixed(2)} A ${R},${R} 0 1 1 ${ring(START + SPAN).x.toFixed(2)},${ring(START + SPAN).y.toFixed(2)}`} />
+            <path className="stx-gauge-fill" d={arc(todayShare)} />
+          </svg>
+          <div className="stx-gauge-text">
+            <span className="stx-gauge-number">{formatMinutes(s.todaySeconds)}</span>
+            <span className="stx-gauge-label">min today</span>
+          </div>
+          <span className="stx-gauge-avg">{average > 0 ? `avg ${formatMinutes(average)} min a day` : "no average yet"}</span>
+        </div>
       </header>
 
       {empty ? (
-        <p className="stats-empty">Play some music: your minutes, top songs and artists will show up here.</p>
+        <p className="stx-empty">Play some music: your minutes, top songs and artists will show up here.</p>
       ) : (
         <>
-          <section className="stats-cards" aria-label="Recent totals">
-            {[
-              ["Today", s.todaySeconds],
-              ["This week", s.weekSeconds],
-              ["This month", s.monthSeconds],
-            ].map(([label, seconds]) => (
-              <div key={label as string} className="stats-card">
-                <span className="stats-card-label">{label}</span>
-                <span className="stats-card-value">
-                  {formatMinutes(seconds as number)}
-                  <small> min</small>
-                </span>
-              </div>
-            ))}
-            <div className="stats-card is-streak">
-              <span className="stats-card-label">Streak</span>
-              <span className="stats-card-value">
-                <Flame size={22} className="stats-flame" />
+          <section className="stx-strip" aria-label="Totals">
+            <div className="stx-cell">
+              <span className="stx-cell-label">This week</span>
+              <span className="stx-cell-value">
+                {formatMinutes(s.weekSeconds)}
+                <small>min</small>
+              </span>
+            </div>
+            <div className="stx-cell">
+              <span className="stx-cell-label">This month</span>
+              <span className="stx-cell-value">
+                {formatMinutes(s.monthSeconds)}
+                <small>min</small>
+              </span>
+            </div>
+            <div className="stx-cell">
+              <span className="stx-cell-label">Plays</span>
+              <span className="stx-cell-value">
+                {approx}
+                {s.totalPlays.toLocaleString()}
+              </span>
+            </div>
+            <div className="stx-cell is-streak">
+              <span className="stx-cell-label">Streak</span>
+              <span className="stx-cell-value">
+                <Flame size={24} className="stx-flame" />
                 {s.streak}
-                <small> {s.streak === 1 ? "day" : "days"}</small>
+                <small>{s.streak === 1 ? "day" : "days"}</small>
               </span>
             </div>
           </section>
 
-          <section className="stats-panel" aria-label="Last two weeks">
-            <h3 className="stats-panel-title">Last two weeks</h3>
-            <div className="stats-bars">
-              {s.recent.map((d, i) => {
-                const real = measured.recent[i]?.seconds ?? 0;
-                const est = Math.max(0, d.seconds - real);
+          <section className="stx-card stx-calendar" aria-label={`Last ${WEEKS} weeks`}>
+            <div className="stx-card-head">
+              <h3 className="stx-card-title">Last {WEEKS} weeks</h3>
+              <span className="stx-legend" aria-hidden="true">
+                Less
+                {[0, 1, 2, 3, 4].map((l) => (
+                  <i key={l} className={`stx-tile is-l${l}`} />
+                ))}
+                More
+              </span>
+            </div>
+            <div className="stx-tiles" style={{ gridTemplateRows: "repeat(7, 1fr)" }}>
+              {Array.from({ length: firstDow }, (_, i) => (
+                <i key={`pad-${i}`} className="stx-tile is-pad" />
+              ))}
+              {calendar.map((d, i) => {
+                const real = calendarMeasured[i]?.seconds ?? 0;
+                const estOnly = d.seconds > 0 && real === 0;
                 return (
-                <div key={d.key} className={`stats-bar ${d.isToday ? "is-today" : ""}`} title={`${d.key}: ${est > 0 ? "≈ " : ""}${formatMinutes(d.seconds)} min`}>
-                  <div className="stats-bar-track">
-                    <div className="stats-bar-stack" style={{ height: `${(d.seconds / peak) * 100}%` }}>
-                      {est > 0 && <div className="stats-bar-fill is-estimated" style={{ flexGrow: est }} />}
-                      {real > 0 && <div className="stats-bar-fill" style={{ flexGrow: real }} />}
-                    </div>
-                  </div>
-                  <span className="stats-bar-label">{d.label.slice(0, 2)}</span>
-                </div>
+                  <i
+                    key={d.key}
+                    className={`stx-tile is-l${level(d.seconds)} ${estOnly ? "is-estimated" : ""} ${d.isToday ? "is-today" : ""}`}
+                    title={`${d.key}: ${estOnly ? "≈ " : ""}${formatMinutes(d.seconds)} min`}
+                  />
                 );
               })}
             </div>
           </section>
 
-          <div className="stats-lists">
-            <section className="stats-panel" aria-label="Top songs">
-              <h3 className="stats-panel-title">Top songs</h3>
-              <ol className="stats-list">
-                {s.topTracks.map((t, i) => (
-                  <li key={t.videoId} className="stats-row">
-                    <span className="stats-rank">{i + 1}</span>
-                    {t.thumbnailUrl ? <img className="stats-thumb" src={t.thumbnailUrl} alt="" referrerPolicy="no-referrer" /> : <span className="stats-thumb" />}
-                    <span className="stats-row-text">
-                      <span className="stats-row-title">{t.title}</span>
-                      <span className="stats-row-sub">{t.artist}</span>
+          <div className="stx-tops">
+            <section className="stx-card stx-songs" aria-label="Top songs">
+              <h3 className="stx-card-title">Top songs</h3>
+              {top && (
+                <div className="stx-first">
+                  <span className="stx-first-rank" aria-hidden="true">
+                    1
+                  </span>
+                  {top.thumbnailUrl ? (
+                    <img className="stx-first-cover" src={top.thumbnailUrl} alt="" referrerPolicy="no-referrer" />
+                  ) : (
+                    <span className="stx-first-cover" />
+                  )}
+                  <div className="stx-first-text">
+                    <span className="stx-first-title">{top.title}</span>
+                    <span className="stx-first-artist">{top.artist}</span>
+                    <span className="stx-first-value">
+                      {estimated.tracks[top.videoId] ? "≈ " : ""}
+                      {formatMinutes(top.seconds)} min · {top.plays} {top.plays === 1 ? "play" : "plays"}
                     </span>
-                    <span className="stats-row-value">
+                  </div>
+                </div>
+              )}
+              <ol className="stx-list" start={2}>
+                {s.topTracks.slice(1).map((t, i) => (
+                  <li key={t.videoId} className="stx-row">
+                    <span className="stx-rank">{i + 2}</span>
+                    {t.thumbnailUrl ? <img className="stx-thumb" src={t.thumbnailUrl} alt="" referrerPolicy="no-referrer" /> : <span className="stx-thumb" />}
+                    <span className="stx-row-text">
+                      <span className="stx-row-title">{t.title}</span>
+                      <span className="stx-row-sub">{t.artist}</span>
+                      <span className="stx-meter">
+                        <span style={{ width: `${(t.seconds / Math.max(1, top?.seconds ?? 1)) * 100}%` }} />
+                      </span>
+                    </span>
+                    <span className="stx-row-value">
                       {estimated.tracks[t.videoId] ? "≈ " : ""}
-                      {formatMinutes(t.seconds)} min
-                      <small>{t.plays} {t.plays === 1 ? "play" : "plays"}</small>
+                      {formatMinutes(t.seconds)}
+                      <small>min</small>
                     </span>
                   </li>
                 ))}
               </ol>
             </section>
-            <section className="stats-panel" aria-label="Top artists">
-              <h3 className="stats-panel-title">Top artists</h3>
-              <ol className="stats-list">
+
+            <section className="stx-card stx-artists" aria-label="Top artists">
+              <h3 className="stx-card-title">Top artists</h3>
+              <div className="stx-bubbles">
+                {s.topArtists.map((a, i) => {
+                  const size = 76 + Math.sqrt(a.seconds / maxArtist) * 92;
+                  return (
+                    <div key={a.name} className={`stx-bubble ${i === 0 ? "is-first" : ""}`} style={{ width: size, height: size }} title={`${a.name}: ${formatMinutes(a.seconds)} min`}>
+                      <span className="stx-bubble-initials">{initials(a.name)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <ol className="stx-list is-artists">
                 {s.topArtists.map((a, i) => (
-                  <li key={a.name} className="stats-row">
-                    <span className="stats-rank">{i + 1}</span>
-                    <span className="stats-row-text">
-                      <span className="stats-row-title">{a.name}</span>
+                  <li key={a.name} className="stx-row is-compact">
+                    <span className="stx-rank">{i + 1}</span>
+                    <span className="stx-row-text">
+                      <span className="stx-row-title">{a.name}</span>
                     </span>
-                    <span className="stats-row-value">
+                    <span className="stx-row-value">
                       {estimated.artists[a.name] ? "≈ " : ""}
-                      {formatMinutes(a.seconds)} min
-                      <small>{a.plays} {a.plays === 1 ? "play" : "plays"}</small>
+                      {formatMinutes(a.seconds)}
+                      <small>min</small>
                     </span>
                   </li>
                 ))}
