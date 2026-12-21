@@ -3,8 +3,8 @@
    out wide. Plain colours only: no glass, no blur, no album wash. The accent appears in one
    place, the progress bar.
 
-   The player is dark in both themes, so it uses each family's dark side
-   (Android: ui/Palette.kt), whatever the page is.
+   The player follows the app's theme: each family's dark side (Android: ui/Palette.kt),
+   or its light side in light mode.
    ========================================================================== */
 
 .np-root[data-skin="signature"] {
@@ -42,6 +42,81 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   --sigp-text: #f1f1ef;
   --sigp-text2: #a2a5a8;
   --sigp-accent: #ff6b6b;
+}
+
+/* Light mode: the player follows the app's theme, on each family's light side (the same
+   colours as the Signature page sheet). The "black" the controls band and notches are drawn
+   in is then the light base, so the player still reads as the background rising into the
+   cover. */
+html[data-theme="light"] .np-root[data-skin="signature"] {
+  --sigp-base: #f0ede6;
+  --sigp-card: #f7f5ef;
+  --sigp-raised: #e5e1d8;
+  --sigp-line: #d7d2c7;
+  --sigp-text: #151413;
+  --sigp-text2: #5f5b55;
+  --sigp-accent: #d71921;
+  color-scheme: light;
+}
+
+html[data-family="coffee"][data-theme="light"] .np-root[data-skin="signature"] {
+  --sigp-base: #d9c3a9;
+  --sigp-card: #e6d5bf;
+  --sigp-raised: #c9b193;
+  --sigp-line: #b99f80;
+  --sigp-text: #2a1d15;
+  --sigp-text2: #54402f;
+  --sigp-accent: #7a3f18;
+}
+
+html[data-family="grey"][data-theme="light"] .np-root[data-skin="signature"] {
+  --sigp-base: #ececea;
+  --sigp-card: #f7f7f5;
+  --sigp-raised: #dfdfdc;
+  --sigp-line: #cfcfcb;
+  --sigp-text: #1a1b1c;
+  --sigp-text2: #5c5f62;
+  --sigp-accent: #c4262e;
+}
+
+/* Shared parts drawn for a dark sheet (queue rows, chips, lyrics) take the player's ink
+   instead of white, so they work on both sides. */
+.np-root[data-skin="signature"] {
+  --text-primary: var(--sigp-text);
+  --text-secondary: var(--sigp-text2);
+  --text-tertiary: color-mix(in srgb, var(--sigp-text2) 75%, transparent);
+}
+
+.np-root[data-skin="signature"] .np-am-lyrics {
+  --am-lyrics-highlight-color: var(--sigp-text);
+}
+
+.np-root[data-skin="signature"] .np-segmented button.is-active,
+.np-root[data-skin="signature"] .np-text-btn:hover,
+.np-root[data-skin="signature"] .np-queue .sidebar-queue-item-title,
+.np-root[data-skin="signature"] :is(.np-lyrics-mode, .np-lyrics-offset) {
+  color: var(--sigp-text);
+}
+
+.np-root[data-skin="signature"] .np-queue .sidebar-queue-item.active .sidebar-queue-item-title {
+  color: var(--sigp-accent);
+}
+
+.np-root[data-skin="signature"] .np-text-btn:hover {
+  background: color-mix(in srgb, var(--sigp-text) 8%, transparent);
+}
+
+.np-root[data-skin="signature"] .np-queue-list {
+  scrollbar-color: color-mix(in srgb, var(--sigp-text) 20%, transparent) transparent;
+}
+
+.np-root[data-skin="signature"] .np-queue .sidebar-queue-item:hover,
+.np-root[data-skin="signature"] .np-queue .sidebar-queue-item:focus-visible {
+  background: color-mix(in srgb, var(--sigp-text) 7%, transparent);
+}
+
+.np-root[data-skin="signature"] .np-queue .sidebar-queue-item.is-held-dragging {
+  background: color-mix(in srgb, var(--sigp-text) 14%, transparent);
 }
 
 /* The same grain as the rest of the app, also when the app look is Glass. */
@@ -708,6 +783,18 @@ html[data-family="coffee"] .np-root[data-skin="signature"] .np-wheel {
 
 html[data-family="grey"] .np-root[data-skin="signature"] .np-wheel {
   --np-wheel-ink: 241, 241, 239;
+}
+
+html[data-theme="light"] .np-root[data-skin="signature"] .np-wheel {
+  --np-wheel-ink: 21, 20, 19;
+}
+
+html[data-family="coffee"][data-theme="light"] .np-root[data-skin="signature"] .np-wheel {
+  --np-wheel-ink: 42, 29, 21;
+}
+
+html[data-family="grey"][data-theme="light"] .np-root[data-skin="signature"] .np-wheel {
+  --np-wheel-ink: 26, 27, 28;
 }
 
 .np-root[data-skin="signature"] .np-wheel-disc {
