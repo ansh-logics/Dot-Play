@@ -994,6 +994,9 @@ html[data-app-skin="signature"] .top-picks-flow-stage {
 html[data-app-skin="signature"] .top-picks-flow::before {
   content: "Top Picks";
   position: absolute;
+  /* The box must be as wide as the word: the fade (mask) below only covers the box, and an
+     absolute box at left 50% would otherwise shrink to half the section and cut the "s". */
+  width: max-content;
   top: -4px;
   left: 50%;
   z-index: -1;
