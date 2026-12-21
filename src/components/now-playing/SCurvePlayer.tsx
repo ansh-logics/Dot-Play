@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ChevronDown,
@@ -34,6 +34,7 @@ import { Slider } from "./ControlDeck";
 import { QueuePanel } from "./QueuePanel";
 import { SettledArt } from "./SettledArt";
 import type { SignaturePlayerProps } from "./SignaturePlayer";
+import { SPINE_PATH, spineFractionNear, spinePointAt } from "./scurveSpine";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -43,10 +44,6 @@ const EASE = [0.22, 1, 0.36, 1] as const;
  * progress spine is drawn along it, a little outside.
  */
 export const SCURVE_CLIP = "M 0,0 L 0.92,0 C 1.03,0.28 0.78,0.48 0.88,0.74 C 0.94,0.88 0.98,0.96 0.92,1 L 0,1 Z";
-/** The same edge in a 1000-unit box, nudged right, for the progress spine. */
-const SPINE = "M 950,20 C 1060,280 810,480 910,740 C 970,880 1010,960 950,985";
-/** Where the play button sits on the spine: the curve's inflection, as % of the cover box. */
-const ORB = { left: "93.4%", top: "37.8%" };
 
 const CARD_LYRICS_CSS = `
 .lyrics-container {
@@ -57,10 +54,11 @@ const CARD_LYRICS_CSS = `
 `;
 
 /**
- * The S-curve player, a second Signature style. One card: the cover on the left is cut by an
- * S-shaped edge, the play button rides that edge where it turns, and a thin spine along the
- * edge fills with the song's progress. The right holds the queue or the lyrics and, under
- * them, the seek line and the transport. Same colours as Signature, in light and dark.
+ * The S-curve player, a second Signature style. One card fills the window: the cover on the
+ * left is cut by an S-shaped edge and a spine along that edge is the progress line (drag it to
+ * seek). Tapping the cover plays or pauses. The right holds the queue or the lyrics and the
+ * transport. The corner buttons sit in notches cut into the card, as in the Signature player.
+ * Same colours as Signature, in light and dark.
  */
 export function SCurvePlayer(props: SignaturePlayerProps) {
   const { session, modes, isPlaying, isBuffering, isReady, currentTime, duration, volume, isMuted, reduceMotion } = props;
@@ -76,6 +74,63 @@ export function SCurvePlayer(props: SignaturePlayerProps) {
   const quick = reduceMotion ? { duration: 0 } : { duration: 0.22, ease: EASE };
   const slide = reduceMotion ? { duration: 0 } : { duration: 0.32, ease: EASE };
   const progress = duration > 0 ? Math.min(1, Math.max(0, shownTime / duration)) : 0;
+  const knob = spinePointAt(progress);
+  const canSeek = isReady && duration > 0;
+
+  // Seeking along the spine: the nearest point on the curve to the pointer, by length.
+  const spineRef = useRef<SVGSVGElement>(null);
+  const timeAt = (e: PointerEvent) => {
+    const rect = spineRef.current!.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 1000;
+    const y = ((e.clientY - rect.top) / rect.height) * 1000;
+    return spineFractionNear(x, y, rect.width / 1000, rect.height / 1000) * duration;
+  };
+  const onSpineDown = (e: PointerEvent<SVGPathElement>) => {
+    if (!canSeek || e.button !== 0) return;
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setScrubTime(timeAt(e));
+  };
+  const onSpineMove = (e: PointerEvent<SVGPathElement>) => {
+    if (scrubTime !== null) setScrubTime(timeAt(e));
+  };
+  const onSpineUp = (e: PointerEvent<SVGPathElement>) => {
+    if (scrubTime === null) return;
+    const t = timeAt(e);
+    setScrubTime(null);
+    props.onSeek(t);
+  };
+  const onKnobKey = (e: KeyboardEvent) => {
+    const step = e.key === "ArrowUp" || e.key === "ArrowLeft" ? -5 : e.key === "ArrowDown" || e.key === "ArrowRight" ? 5 : 0;
+    if (!step || !canSeek) return;
+    e.preventDefault();
+    props.onSeek(Math.min(duration, Math.max(0, currentTime + step)));
+  };
+  // Tapping the cover plays or pauses; its own buttons and links keep their jobs.
+  const onCoverClick = (e: MouseEvent) => {
+    if ((e.target as HTMLElement).closest("button, a, [role='slider']")) return;
+    if (isReady) props.onPlayPause();
+  };
+  const playIcon = (size: number) => (
+    <AnimatePresence initial={false}>
+      <motion.span
+        key={!isReady || isBuffering ? "wait" : isPlaying ? "pause" : "play"}
+        className="scp-play-icon"
+        initial={{ opacity: 0, scale: 0.5, rotate: -45 }}
+        animate={{ opacity: 1, scale: 1, rotate: 0 }}
+        exit={{ opacity: 0, scale: 0.5, rotate: 45 }}
+        transition={quick}
+      >
+        {!isReady || isBuffering ? (
+          <Loader2 size={size} className="np-spin" />
+        ) : isPlaying ? (
+          <Pause size={size} fill="currentColor" strokeWidth={0} />
+        ) : (
+          <Play size={size} fill="currentColor" strokeWidth={0} style={{ marginLeft: 2 }} />
+        )}
+      </motion.span>
+    </AnimatePresence>
+  );
 
   return (
     <div className="scp">
@@ -87,22 +142,27 @@ export function SCurvePlayer(props: SignaturePlayerProps) {
         </defs>
       </svg>
 
-      <header className="scp-bar">
-        <button type="button" className="scp-icon" onClick={props.onClose} aria-label="Close now playing" title="Close player">
-          <ChevronDown size={20} />
-        </button>
-        <div className="scp-bar-end">
-          <button type="button" className="scp-icon" onClick={props.onOpenStyle} aria-label="Player style" title="Player style">
+
+      <section className="scp-stage">
+        {/* Notches cut into the card's top corners, in the base colour: close on the left;
+            style, immersive and full screen on the right, growing out when the card is hovered. */}
+        <div className="sigp-notch is-left">
+          <button type="button" className="sigp-float" onClick={props.onClose} aria-label="Close now playing" title="Close player">
+            <ChevronDown size={20} />
+          </button>
+        </div>
+        <div className="sigp-notch is-right">
+          <button type="button" className="sigp-float" onClick={props.onOpenStyle} aria-label="Player style" title="Player style">
             <Disc3 size={18} />
           </button>
           {isTauriEnvironment() && (
-            <button type="button" className="scp-icon" onClick={openImmersive} aria-label="Immersive mode" title="Immersive mode">
+            <button type="button" className="sigp-float" onClick={openImmersive} aria-label="Immersive mode" title="Immersive mode">
               <MonitorPlay size={18} />
             </button>
           )}
           <button
             type="button"
-            className="scp-icon"
+            className="sigp-float"
             onClick={props.onToggleFullscreen}
             aria-pressed={props.isFullscreen}
             aria-label="Full screen"
@@ -111,11 +171,9 @@ export function SCurvePlayer(props: SignaturePlayerProps) {
             {props.isFullscreen ? <Shrink size={18} /> : <Expand size={18} />}
           </button>
         </div>
-      </header>
 
-      <section className="scp-stage">
         {/* Left wing: the cover cut by the S-curve, the song over its foot. */}
-        <div className="scp-wing">
+        <div className="scp-wing" onClick={onCoverClick} title={isPlaying ? "Pause" : "Play"}>
           <div className="scp-art" style={{ clipPath: "url(#scp-clip)" }}>
             <SettledArt art={props.art} alt={`${track.title} artwork`} />
             <div className="scp-art-shade" />
@@ -151,45 +209,39 @@ export function SCurvePlayer(props: SignaturePlayerProps) {
             )}
           </div>
 
-          {/* The spine along the curve: its filled part is the song's progress. */}
-          <svg className="scp-spine" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-            <path className="scp-spine-rail" d={SPINE} pathLength={1} vectorEffect="non-scaling-stroke" />
+          {/* The spine along the curve: its filled part is the song's progress; drag it to seek. */}
+          <svg ref={spineRef} className="scp-spine" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+            <path className="scp-spine-rail" d={SPINE_PATH} pathLength={1} vectorEffect="non-scaling-stroke" />
             <path
               className="scp-spine-fill"
-              d={SPINE}
+              d={SPINE_PATH}
               pathLength={1}
               vectorEffect="non-scaling-stroke"
               style={{ strokeDashoffset: 1 - progress }}
             />
+            <path
+              className={`scp-spine-hit ${canSeek ? "" : "is-disabled"}`}
+              d={SPINE_PATH}
+              vectorEffect="non-scaling-stroke"
+              onPointerDown={onSpineDown}
+              onPointerMove={onSpineMove}
+              onPointerUp={onSpineUp}
+              onPointerCancel={() => setScrubTime(null)}
+            />
           </svg>
-
-          <button
-            type="button"
-            className="scp-orb"
-            style={ORB}
-            onClick={props.onPlayPause}
-            disabled={!isReady}
-            aria-label={isPlaying ? "Pause" : "Play"}
-          >
-            <AnimatePresence initial={false}>
-              <motion.span
-                key={!isReady || isBuffering ? "wait" : isPlaying ? "pause" : "play"}
-                className="scp-orb-icon"
-                initial={{ opacity: 0, scale: 0.5, rotate: -45 }}
-                animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                exit={{ opacity: 0, scale: 0.5, rotate: 45 }}
-                transition={quick}
-              >
-                {!isReady || isBuffering ? (
-                  <Loader2 size={24} className="np-spin" />
-                ) : isPlaying ? (
-                  <Pause size={24} fill="currentColor" strokeWidth={0} />
-                ) : (
-                  <Play size={24} fill="currentColor" strokeWidth={0} style={{ marginLeft: 3 }} />
-                )}
-              </motion.span>
-            </AnimatePresence>
-          </button>
+          <div
+            className={`scp-knob ${scrubTime !== null ? "is-dragging" : ""}`}
+            style={{ left: `${knob.x / 10}%`, top: `${knob.y / 10}%` }}
+            role="slider"
+            tabIndex={canSeek ? 0 : -1}
+            aria-label="Seek"
+            aria-valuemin={0}
+            aria-valuemax={Math.round(duration)}
+            aria-valuenow={Math.round(shownTime)}
+            aria-valuetext={`${formatTime(shownTime)} of ${formatTime(duration)}`}
+            aria-disabled={!canSeek}
+            onKeyDown={onKnobKey}
+          />
         </div>
 
         {/* Right wing: queue or lyrics, then the seek line and the transport. */}
@@ -265,20 +317,6 @@ export function SCurvePlayer(props: SignaturePlayerProps) {
           </AnimatePresence>
 
           <div className="scp-deck">
-            <Slider
-              className="scp-seek"
-              value={currentTime}
-              max={duration}
-              step={5}
-              label="Seek"
-              valueText={`${formatTime(shownTime)} of ${formatTime(duration)}`}
-              disabled={!isReady || duration <= 0}
-              onScrub={setScrubTime}
-              onCommit={(t) => {
-                setScrubTime(null);
-                props.onSeek(t);
-              }}
-            />
             <div className="scp-transport">
               <div className="scp-group">
                 <button
@@ -293,6 +331,15 @@ export function SCurvePlayer(props: SignaturePlayerProps) {
                 </button>
                 <button type="button" className="scp-icon is-bare is-strong" onClick={props.onPrevious} disabled={!isReady} aria-label="Previous">
                   <SkipBack size={19} fill="currentColor" strokeWidth={1.5} />
+                </button>
+                <button
+                  type="button"
+                  className="scp-play"
+                  onClick={props.onPlayPause}
+                  disabled={!isReady}
+                  aria-label={isPlaying ? "Pause" : "Play"}
+                >
+                  {playIcon(20)}
                 </button>
                 <button type="button" className="scp-icon is-bare is-strong" onClick={props.onNext} disabled={!isReady} aria-label="Next">
                   <SkipForward size={19} fill="currentColor" strokeWidth={1.5} />

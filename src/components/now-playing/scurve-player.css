@@ -1,8 +1,9 @@
 /* ---------- The S-curve player (a second Signature player style) ----------
 
-   One card on the base: the cover on the left cut by an S-shaped edge, the play button riding
-   the edge where it turns, a progress spine along the edge; the queue or lyrics on the right
-   with the seek line and transport under them. Uses the Signature player's colour tokens
+   One card filling the window: the cover on the left cut by an S-shaped edge, with a spine
+   along the edge that is the progress line (drag to seek); tapping the cover plays or pauses.
+   The queue or lyrics on the right with the transport under them. The corner buttons sit in
+   notches cut into the card (the Signature player's .sigp-notch). Uses the Signature player's colour tokens
    (--sigp-*), set on .np-root for every family in light and dark. */
 
 .scp {
@@ -10,10 +11,9 @@
   inset: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 12px clamp(12px, 2vw, 28px) clamp(12px, 2vw, 28px);
+  padding: var(--sigp-gap);
   /* Room for the window's traffic lights on macOS. */
-  padding-top: max(12px, env(titlebar-area-height, 0px));
+  padding-top: max(var(--sigp-gap), env(titlebar-area-height, 0px));
   color: var(--sigp-text);
   animation: scp-in 0.5s var(--sigp-ease) both;
 }
@@ -32,17 +32,8 @@
   pointer-events: none;
 }
 
-/* ---------- Top bar ---------- */
+/* ---------- Buttons ---------- */
 
-.scp-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  /* Clear the macOS traffic lights on the left. */
-  padding-left: 72px;
-}
-
-.scp-bar-end,
 .scp-group {
   display: flex;
   align-items: center;
@@ -104,6 +95,17 @@
   border-radius: var(--sigp-r);
   background: var(--sigp-grain, none), var(--sigp-card);
   overflow: hidden;
+  position: relative;
+}
+
+/* The notches sit above the cover and the spine. */
+.scp-stage .sigp-notch {
+  z-index: 3;
+}
+
+.scp-stage:hover .sigp-notch.is-right,
+.scp-stage .sigp-notch.is-right:focus-within {
+  transform: none;
 }
 
 /* ---------- Left wing: cover, song, spine and the play button ---------- */
@@ -112,6 +114,7 @@
   position: relative;
   min-width: 0;
   min-height: 0;
+  cursor: pointer;
 }
 
 .scp-art {
@@ -215,40 +218,44 @@
   transition: stroke-dashoffset 0.3s linear;
 }
 
-/* The play button on the curve's turn, ringed in the card colour so it looks cut into it. */
-.scp-orb {
+/* A wide invisible stroke along the spine takes the seek drags. */
+.scp-spine-hit {
+  stroke: transparent;
+  stroke-width: 30px;
+  pointer-events: stroke;
+  cursor: grab;
+}
+
+.scp-spine-hit.is-disabled {
+  pointer-events: none;
+}
+
+.scp-spine-hit:active {
+  cursor: grabbing;
+}
+
+/* Where the song is on the spine; focus it and use the arrow keys to seek. */
+.scp-knob {
   position: absolute;
   z-index: 2;
-  display: grid;
-  place-items: center;
-  width: clamp(56px, 5vw, 72px);
-  height: clamp(56px, 5vw, 72px);
-  border: none;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: var(--sigp-text);
-  color: var(--sigp-card);
-  box-shadow: 0 0 0 8px var(--sigp-card);
+  box-shadow: 0 0 0 4px var(--sigp-card);
   transform: translate(-50%, -50%);
-  cursor: pointer;
-  transition: transform 0.2s var(--sigp-ease);
+  pointer-events: none;
+  transition: width 0.15s var(--sigp-ease), height 0.15s var(--sigp-ease);
 }
 
-.scp-orb:hover:not(:disabled) {
-  transform: translate(-50%, -50%) scale(1.05);
+.scp-knob.is-dragging {
+  width: 18px;
+  height: 18px;
 }
 
-.scp-orb:active:not(:disabled) {
-  transform: translate(-50%, -50%) scale(0.95);
-}
-
-.scp-orb:disabled {
-  cursor: default;
-}
-
-.scp-orb-icon {
-  position: absolute;
-  display: grid;
-  place-items: center;
+.scp-knob:focus-visible {
+  outline: 2px solid var(--sigp-text);
+  outline-offset: 4px;
 }
 
 /* ---------- Right wing ---------- */
@@ -262,11 +269,11 @@
   padding: clamp(20px, 2.4vw, 32px) clamp(20px, 2.4vw, 32px) clamp(18px, 2vw, 26px) clamp(40px, 4.2vw, 60px);
 }
 
+/* Tabs and time on the left; the top-right corner is left for the button notch. */
 .scp-side-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
 }
 
 .scp-tabs {
@@ -336,7 +343,6 @@ html[data-theme="light"] .scp-tabs {
 .scp-deck {
   display: flex;
   flex-direction: column;
-  gap: 10px;
   padding-top: 14px;
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sigp-text) 10%, transparent);
 }
@@ -346,6 +352,41 @@ html[data-theme="light"] .scp-tabs {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+/* Play and pause, filled, between previous and next. */
+.scp-play {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: 0 4px;
+  border: none;
+  border-radius: 50%;
+  background: var(--sigp-text);
+  color: var(--sigp-card);
+  cursor: pointer;
+  transition: transform 0.15s var(--sigp-ease);
+}
+
+.scp-play:hover:not(:disabled) {
+  transform: scale(1.05);
+}
+
+.scp-play:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.scp-play:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.scp-play-icon {
+  position: absolute;
+  display: grid;
+  place-items: center;
 }
 
 .scp .np-slider-rail {
@@ -379,7 +420,8 @@ html[data-theme="light"] .scp-tabs {
     animation: none;
   }
 
-  .scp-spine-fill {
+  .scp-spine-fill,
+  .scp-knob {
     transition: none;
   }
 }
