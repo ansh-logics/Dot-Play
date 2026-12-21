@@ -420,13 +420,17 @@ html[data-theme="light"] .scp-tabs {
 .sigp-notch.scp-dock::before {
   bottom: 0;
   right: 100%;
-  background: radial-gradient(circle at 0 0, transparent calc(var(--sigp-fillet) - 0.5px), var(--sigp-base) var(--sigp-fillet));
+  background: var(--sigp-grain), var(--sigp-base);
+  -webkit-mask: var(--fillet-tl) 0 0 / 100% 100% no-repeat;
+  mask: var(--fillet-tl) 0 0 / 100% 100% no-repeat;
 }
 
 .sigp-notch.scp-dock::after {
   bottom: 100%;
   right: 0;
-  background: radial-gradient(circle at 0 0, transparent calc(var(--sigp-fillet) - 0.5px), var(--sigp-base) var(--sigp-fillet));
+  background: var(--sigp-grain), var(--sigp-base);
+  -webkit-mask: var(--fillet-tl) 0 0 / 100% 100% no-repeat;
+  mask: var(--fillet-tl) 0 0 / 100% 100% no-repeat;
 }
 
 .scp-dock .sigp-float.is-strong {

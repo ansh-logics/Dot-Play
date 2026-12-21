@@ -247,13 +247,17 @@ html[data-family="grey"][data-theme="light"] .np-root[data-skin="signature"] :is
 .sigp-notch.is-left::before {
   top: 0;
   left: 100%;
-  background: radial-gradient(circle at 100% 100%, transparent calc(var(--sigp-fillet) - 0.5px), var(--sigp-base) var(--sigp-fillet));
+  background: var(--sigp-grain), var(--sigp-base);
+  -webkit-mask: var(--fillet-br) 0 0 / 100% 100% no-repeat;
+  mask: var(--fillet-br) 0 0 / 100% 100% no-repeat;
 }
 
 .sigp-notch.is-left::after {
   top: 100%;
   left: 0;
-  background: radial-gradient(circle at 100% 100%, transparent calc(var(--sigp-fillet) - 0.5px), var(--sigp-base) var(--sigp-fillet));
+  background: var(--sigp-grain), var(--sigp-base);
+  -webkit-mask: var(--fillet-br) 0 0 / 100% 100% no-repeat;
+  mask: var(--fillet-br) 0 0 / 100% 100% no-repeat;
 }
 
 .sigp-notch.is-right {
@@ -270,13 +274,17 @@ html[data-family="grey"][data-theme="light"] .np-root[data-skin="signature"] :is
 .sigp-notch.is-right::before {
   top: 0;
   right: 100%;
-  background: radial-gradient(circle at 0 100%, transparent calc(var(--sigp-fillet) - 0.5px), var(--sigp-base) var(--sigp-fillet));
+  background: var(--sigp-grain), var(--sigp-base);
+  -webkit-mask: var(--fillet-bl) 0 0 / 100% 100% no-repeat;
+  mask: var(--fillet-bl) 0 0 / 100% 100% no-repeat;
 }
 
 .sigp-notch.is-right::after {
   top: 100%;
   right: 0;
-  background: radial-gradient(circle at 0 100%, transparent calc(var(--sigp-fillet) - 0.5px), var(--sigp-base) var(--sigp-fillet));
+  background: var(--sigp-grain), var(--sigp-base);
+  -webkit-mask: var(--fillet-bl) 0 0 / 100% 100% no-repeat;
+  mask: var(--fillet-bl) 0 0 / 100% 100% no-repeat;
 }
 
 .sigp-cover:hover .sigp-notch.is-right,

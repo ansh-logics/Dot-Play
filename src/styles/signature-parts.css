@@ -1,3 +1,13 @@
+/* Fillets: a square of frame colour with a quarter circle cut out, centred on the named
+   corner. Drawn as SVG masks so the curve stays crisp (WebKit draws radial-gradient circles
+   soft). Used by the notches that curve a cut back into an edge. */
+:root {
+  --fillet-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H1V1H0Z M0 1a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z'/%3E%3C/svg%3E");
+  --fillet-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H1V1H0Z M-1 1a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z'/%3E%3C/svg%3E");
+  --fillet-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H1V1H0Z M-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z'/%3E%3C/svg%3E");
+  --fillet-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H1V1H0Z M0 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z'/%3E%3C/svg%3E");
+}
+
 /* ==========================================================================
    Signature parts: the reusable pieces every page is built from.
 
@@ -631,7 +641,9 @@ html[data-app-skin="signature"] .app-main-area > .sidebar-account-container::aft
   width: var(--sig-fillet);
   height: var(--sig-fillet);
   pointer-events: none;
-  background: radial-gradient(circle at 0 100%, transparent calc(var(--sig-fillet) - 0.5px), var(--sig-base) var(--sig-fillet));
+  background: var(--sig-base);
+  -webkit-mask: var(--fillet-bl) 0 0 / 100% 100% no-repeat;
+  mask: var(--fillet-bl) 0 0 / 100% 100% no-repeat;
 }
 
 html[data-app-skin="signature"] .app-main-area > .sidebar-account-container::before {
