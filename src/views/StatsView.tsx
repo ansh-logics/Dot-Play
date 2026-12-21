@@ -1,6 +1,8 @@
 import { memo, useMemo } from "react";
 import { Flame } from "lucide-react";
 import "../styles/stats.css";
+import { useArtistPhotos } from "../lib/artistPhotos";
+import { sharpCoverUrl } from "../lib/playerArtSize";
 import {
   AVERAGE_SONG_SECONDS,
   formatMinutes,
@@ -83,6 +85,8 @@ export const StatsView = memo(function StatsView({ history }: StatsViewProps) {
   const firstDow = (new Date(Date.now() - (WEEKS * 7 - 1) * 86_400_000).getDay() + 6) % 7;
   const top = s.topTracks[0];
   const maxArtist = Math.max(1, ...s.topArtists.map((a) => a.seconds));
+  const photos = useArtistPhotos(s.topArtists.map((a) => a.name));
+  const photo = (name: string, size: number) => (photos[name] ? sharpCoverUrl(photos[name], size) : null);
 
   return (
     <div className="stx" aria-label="Listening stats">
@@ -233,10 +237,12 @@ export const StatsView = memo(function StatsView({ history }: StatsViewProps) {
               <h3 className="stx-card-title">Top artists</h3>
               <div className="stx-bubbles">
                 {s.topArtists.map((a, i) => {
-                  const size = 76 + Math.sqrt(a.seconds / maxArtist) * 92;
+                  // Sized straight by minutes, so the gaps between artists show.
+                  const size = Math.round(58 + (a.seconds / maxArtist) * 112);
+                  const url = photo(a.name, 400);
                   return (
-                    <div key={a.name} className={`stx-bubble ${i === 0 ? "is-first" : ""}`} style={{ width: size, height: size }} title={`${a.name}: ${formatMinutes(a.seconds)} min`}>
-                      <span className="stx-bubble-initials">{initials(a.name)}</span>
+                    <div key={a.name} className={`stx-bubble ${i === 0 ? "is-first" : ""} ${url ? "has-photo" : ""}`} style={{ width: size, height: size }} title={`${a.name}: ${formatMinutes(a.seconds)} min`}>
+                      {url ? <img className="stx-bubble-photo" src={url} alt="" referrerPolicy="no-referrer" /> : <span className="stx-bubble-initials">{initials(a.name)}</span>}
                     </div>
                   );
                 })}
@@ -245,6 +251,7 @@ export const StatsView = memo(function StatsView({ history }: StatsViewProps) {
                 {s.topArtists.map((a, i) => (
                   <li key={a.name} className="stx-row is-compact">
                     <span className="stx-rank">{i + 1}</span>
+                    {photo(a.name, 120) ? <img className="stx-avatar" src={photo(a.name, 120)!} alt="" referrerPolicy="no-referrer" /> : <span className="stx-avatar">{initials(a.name)}</span>}
                     <span className="stx-row-text">
                       <span className="stx-row-title">{a.name}</span>
                     </span>
