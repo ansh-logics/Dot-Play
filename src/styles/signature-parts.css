@@ -686,8 +686,8 @@ html[data-app-skin="signature"] .app-main-area .track-card:not(.artist):is(:hove
   --sig-notch: 62px;
 }
 
-/* The cut shows the page, so the frame behind the cover must be clear (its shadow would
-   draw a square there). In light the cover keeps a soft lift that follows the cut shape. */
+/* The cut shows the page, so the frame behind the cover must be clear, with no shadow: a
+   shadow would draw a square there, or a faint line along the cut. */
 html[data-app-skin="signature"] .app-main-area .track-card:not(.artist) .card-thumb-wrap {
   background: transparent;
   box-shadow: none;
@@ -696,7 +696,11 @@ html[data-app-skin="signature"] .app-main-area .track-card:not(.artist) .card-th
 html[data-app-skin="signature"][data-theme="light"] .app-main-area .track-card:not(.artist) .card-thumb-wrap {
   background: transparent;
   box-shadow: none;
-  filter: drop-shadow(0 8px 14px rgba(40, 30, 20, 0.22));
+}
+
+/* No red dot before the playing card's title: the open notch already marks it. */
+html[data-app-skin="signature"] .app-main-area .track-card.active .card-title::before {
+  display: none;
 }
 
 html[data-app-skin="signature"] .app-main-area .card-play-indicator {
