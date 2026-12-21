@@ -120,6 +120,8 @@ function NowPlayingScreen(props: NowPlayingProps) {
   // Open state of the "Stats for nerds" panel; it lasts only as long as this view.
   const [statsOpen, setStatsOpen] = useState(false);
   const [lyricsPickerOpen, setLyricsPickerOpen] = useState(false);
+  // Signature player: the lyrics card fills the right side and the controls fold into a line.
+  const [lyricsExpanded, setLyricsExpanded] = useState(false);
   const edgeTimer = useRef<number | null>(null);
   // Theme switching. Reveals never overlap: if one is running, the latest choice waits and
   // plays when it finishes (overlapping view transitions get cancelled abruptly = flicker).
@@ -353,6 +355,7 @@ function NowPlayingScreen(props: NowPlayingProps) {
         if (lyricsPickerOpen) setLyricsPickerOpen(false);
         else if (statsOpen) setStatsOpen(false);
         else if (wheelOpen) setWheelOpen(false);
+        else if (sig && lyricsExpanded) setLyricsExpanded(false);
         else if (sheetOpen) setSheet(false);
         else onClose();
         return;
@@ -364,7 +367,9 @@ function NowPlayingScreen(props: NowPlayingProps) {
         setSheet(!sheetOpen);
       } else if (action === "npLyrics") {
         e.preventDefault();
-        setLyricsOn((v) => !v);
+        // The Signature player's lyrics are a tab, so the shortcut expands them instead.
+        if (sig) setLyricsExpanded((v) => !v);
+        else setLyricsOn((v) => !v);
       } else if (action === "npStyle") {
         e.preventDefault();
         setWheelOpen((v) => !v);
@@ -372,7 +377,7 @@ function NowPlayingScreen(props: NowPlayingProps) {
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [sheetOpen, wheelOpen, statsOpen, lyricsPickerOpen, setSheet, onClose]);
+  }, [sheetOpen, wheelOpen, statsOpen, lyricsPickerOpen, lyricsExpanded, sig, setSheet, onClose]);
 
   useEffect(() => {
     if (sheetOpen) listScrollRef.current?.querySelector<HTMLElement>("[role='tab'][aria-selected='true']")?.focus({ preventScroll: true });
@@ -412,6 +417,8 @@ function NowPlayingScreen(props: NowPlayingProps) {
           onOpenStyle={() => setWheelOpen((v) => !v)}
           isFullscreen={isFullscreen}
           onToggleFullscreen={() => void toggleFullscreen()}
+          expanded={lyricsExpanded}
+          onToggleExpanded={() => setLyricsExpanded((v) => !v)}
         />
       )}
 

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   ChevronDown,
   Disc3,
@@ -6,6 +7,8 @@ import {
   Infinity as InfinityIcon,
   ListPlus,
   Loader2,
+  Maximize2,
+  Minimize2,
   MonitorPlay,
   Pause,
   Play,
@@ -51,7 +54,12 @@ export interface SignaturePlayerProps extends NowPlayingProps {
   onOpenStyle: () => void;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
+  /** Lyrics (or the queue) fill the right side; the controls fold into the progress line. */
+  expanded: boolean;
+  onToggleExpanded: () => void;
 }
+
+const EASE = [0.22, 1, 0.36, 1] as const;
 
 /** Lyrics sized for the card, not for the full-screen stage. */
 const CARD_LYRICS_CSS = `
@@ -79,9 +87,12 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
   const repeatLabel = { off: "Repeat off", all: "Repeat all", one: "Repeat one" }[modes.repeat];
   // No lyrics for this song: the lower card is the queue.
   const showQueue = props.queueOpen || !props.hasLyrics;
+  const { expanded, reduceMotion } = props;
+  const quick = reduceMotion ? { duration: 0 } : { duration: 0.22, ease: EASE };
+  const slide = reduceMotion ? { duration: 0 } : { duration: 0.32, ease: EASE };
 
   return (
-    <div className="sigp">
+    <div className={`sigp ${expanded ? "is-expanded" : ""}`}>
       <section className="sigp-cover" aria-label="Cover">
         <SettledArt art={props.art} alt={`${track.title} artwork`} />
         <div className="sigp-cover-bar">
@@ -112,6 +123,8 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
 
       <div className="sigp-side">
         <section className="sigp-card sigp-controls" aria-label="Player controls">
+          <div className="sigp-fold">
+          <div className="sigp-fold-in is-top" inert={expanded}>
           <div className="sigp-song">
             <div className="sigp-song-side">
               {props.onToggleLike && (
@@ -124,14 +137,24 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
                 />
               )}
             </div>
-            <div className="sigp-song-text">
-              <h1 className="sigp-title" title={track.title}>
-                {cleanDisplayTitle(track.title)}
-              </h1>
-              <p className={`sigp-artist ${props.playbackError ? "is-error" : ""}`} title={props.playbackError ?? track.artist}>
-                {props.playbackError ?? <ArtistLinks artist={track.artist} artists={track.artists} />}
-              </p>
-            </div>
+            {/* A new song slides its name in; the old one slides out. */}
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.div
+                key={track.videoId}
+                className="sigp-song-text"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={slide}
+              >
+                <h1 className="sigp-title" title={track.title}>
+                  {cleanDisplayTitle(track.title)}
+                </h1>
+                <p className={`sigp-artist ${props.playbackError ? "is-error" : ""}`} title={props.playbackError ?? track.artist}>
+                  {props.playbackError ?? <ArtistLinks artist={track.artist} artists={track.artists} />}
+                </p>
+              </motion.div>
+            </AnimatePresence>
             <div className="sigp-song-side is-end">
               {props.onSaveToPlaylist && (
                 <button
@@ -146,13 +169,20 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
               )}
             </div>
           </div>
+          </div>
+          </div>
 
+          {/* Stays when the lyrics expand: the whole card folds into this line. */}
           <div className="sigp-progress">
+            <div className="sigp-fold">
+            <div className="sigp-fold-in" inert={expanded}>
             <div className="sigp-times">
               <span aria-hidden="true">{formatTime(shownTime)}</span>
               <button type="button" className="time-toggle" onClick={toggleTimeDisplay} aria-label={timeDisplayLabel} title={timeDisplayLabel}>
                 {timeDisplay === "total" ? formatTime(duration) : formatRemaining(duration, shownTime)}
               </button>
+            </div>
+            </div>
             </div>
             <Slider
               value={currentTime}
@@ -169,6 +199,8 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
             />
           </div>
 
+          <div className="sigp-fold">
+          <div className="sigp-fold-in is-bottom" inert={expanded}>
           <div className="sigp-transport">
             <button
               type="button"
@@ -190,13 +222,25 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
               disabled={!isReady}
               aria-label={isPlaying ? "Pause" : "Play"}
             >
-              {!isReady || isBuffering ? (
-                <Loader2 size={20} className="np-spin" />
-              ) : isPlaying ? (
-                <Pause size={20} fill="currentColor" strokeWidth={0} />
-              ) : (
-                <Play size={20} fill="currentColor" strokeWidth={0} style={{ marginLeft: 2 }} />
-              )}
+              {/* The icons morph into each other: one shrinks and fades as the other grows in. */}
+              <AnimatePresence initial={false}>
+                <motion.span
+                  key={!isReady || isBuffering ? "wait" : isPlaying ? "pause" : "play"}
+                  className="sigp-play-icon"
+                  initial={{ opacity: 0, scale: 0.5, rotate: -45 }}
+                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                  exit={{ opacity: 0, scale: 0.5, rotate: 45 }}
+                  transition={quick}
+                >
+                  {!isReady || isBuffering ? (
+                    <Loader2 size={20} className="np-spin" />
+                  ) : isPlaying ? (
+                    <Pause size={20} fill="currentColor" strokeWidth={0} />
+                  ) : (
+                    <Play size={20} fill="currentColor" strokeWidth={0} style={{ marginLeft: 2 }} />
+                  )}
+                </motion.span>
+              </AnimatePresence>
             </button>
             <button type="button" className="sigp-round" onClick={props.onNext} disabled={!isReady} aria-label="Next">
               <SkipForward size={20} fill="currentColor" strokeWidth={1.5} />
@@ -240,9 +284,12 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
               />
             </div>
           </div>
+          </div>
+          </div>
         </section>
 
         <section className="sigp-card sigp-lower" aria-label={showQueue ? "Queue" : "Lyrics"}>
+          <div className="sigp-lower-head">
           <div className="sigp-tabs" role="tablist" aria-label="Lyrics or queue">
             <button
               type="button"
@@ -253,7 +300,8 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
               title={props.hasLyrics ? undefined : "No lyrics for this track"}
               onClick={() => showQueue && props.onToggleQueue()}
             >
-              Lyrics
+              {!showQueue && <motion.span layoutId="sigp-tab-pill" className="sigp-tab-pill" transition={slide} />}
+              <span className="sigp-tab-label">Lyrics</span>
             </button>
             <button
               type="button"
@@ -262,10 +310,41 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
               className={`sigp-tab ${showQueue ? "is-active" : ""}`}
               onClick={() => !showQueue && props.onToggleQueue()}
             >
-              Up next
+              {showQueue && <motion.span layoutId="sigp-tab-pill" className="sigp-tab-pill" transition={slide} />}
+              <span className="sigp-tab-label">Up next</span>
             </button>
           </div>
-          <div className="sigp-lower-body">
+          <button
+            type="button"
+            className="sigp-quiet sigp-expand"
+            onClick={props.onToggleExpanded}
+            aria-pressed={expanded}
+            aria-label={expanded ? "Show the controls" : "Expand"}
+            title={expanded ? "Show the controls (Esc)" : "Expand"}
+          >
+            <AnimatePresence initial={false} mode="popLayout">
+              <motion.span
+                key={expanded ? "min" : "max"}
+                className="sigp-play-icon"
+                initial={{ opacity: 0, scale: 0.6 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.6 }}
+                transition={quick}
+              >
+                {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+              </motion.span>
+            </AnimatePresence>
+          </button>
+          </div>
+          <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={showQueue ? "queue" : "lyrics"}
+            className="sigp-lower-body"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={quick}
+          >
             {showQueue ? (
               <QueuePanel
                 session={session}
@@ -294,7 +373,8 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
                 onOpenLyricsPicker={props.onOpenLyricsPicker}
               />
             )}
-          </div>
+          </motion.div>
+          </AnimatePresence>
         </section>
       </div>
     </div>

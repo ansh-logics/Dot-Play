@@ -17,6 +17,8 @@
   --sigp-accent: #ff5a5f;
   --sigp-r: clamp(24px, 2.4vw, 34px);
   --sigp-gap: 10px;
+  --sigp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sigp-morph: 0.55s;
   --np-text-dim: var(--sigp-text2);
   background: var(--sigp-base);
   color: var(--sigp-text);
@@ -117,6 +119,22 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   flex: 1;
 }
 
+/* The cover's buttons appear when the pointer is over it; Close always stays. */
+.sigp-cover-bar .sigp-float:not(:first-child) {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.94);
+  transition:
+    opacity 0.3s var(--sigp-ease),
+    transform 0.3s var(--sigp-ease),
+    background 0.2s ease;
+}
+
+.sigp-cover:hover .sigp-cover-bar .sigp-float,
+.sigp-cover-bar:focus-within .sigp-float {
+  opacity: 1;
+  transform: none;
+}
+
 /* Round buttons floating on the cover: a solid dark disc, so they read on any artwork. */
 .sigp-float {
   display: grid;
@@ -143,11 +161,65 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
 /* ---------- Controls card ---------- */
 
 .sigp-controls {
+  --sigp-row: clamp(12px, 1.8vh, 20px);
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: clamp(12px, 1.8vh, 20px);
   padding: clamp(18px, 2.6vh, 28px) clamp(20px, 2.4vw, 34px);
+  transition:
+    padding var(--sigp-morph) var(--sigp-ease),
+    background-color var(--sigp-morph) var(--sigp-ease);
+}
+
+/* ---------- The fold: rows that collapse to nothing when the lyrics expand ---------- */
+
+/* A one-row grid going from 1fr to 0fr animates to the row's real height and back, with
+   no measuring in script. */
+.sigp-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows var(--sigp-morph) var(--sigp-ease),
+    opacity 0.35s var(--sigp-ease) 0.12s;
+}
+
+.sigp-fold-in {
+  min-height: 0;
+  overflow: hidden;
+  /* Room for focus rings and hover growth inside the clip. */
+  margin: 0 -6px;
+  padding: 0 6px;
+}
+
+.sigp-fold-in.is-top {
+  padding-bottom: var(--sigp-row);
+}
+
+.sigp-fold-in.is-bottom {
+  padding-top: var(--sigp-row);
+}
+
+.sigp.is-expanded .sigp-fold {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--sigp-morph) var(--sigp-ease),
+    opacity 0.2s var(--sigp-ease);
+}
+
+/* Expanded, the card is only its progress line: no fill, slim padding. */
+.sigp.is-expanded .sigp-controls {
+  padding: 6px clamp(20px, 2.4vw, 34px);
+  background-color: transparent;
+}
+
+.sigp.is-expanded .sigp-progress .np-slider {
+  --np-track-h: 3px;
+}
+
+.sigp.is-expanded .sigp-progress .np-slider:not(:hover):not(.is-dragging):not(:focus-visible) .np-slider-knob {
+  transform: scale(0);
 }
 
 .sigp-song {
@@ -312,6 +384,18 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
 }
 
+/* Old and new icons sit on top of each other while they morph. */
+.sigp-play,
+.sigp-expand {
+  grid-template-areas: "icon";
+}
+
+.sigp-play-icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+}
+
 .sigp-play:hover:not(:disabled) {
   transform: scale(1.03);
 }
@@ -355,13 +439,26 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   padding: clamp(14px, 2vh, 20px) clamp(20px, 2.4vw, 34px) 0;
 }
 
-.sigp-tabs {
+.sigp-lower-head {
   flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sigp-tabs {
   display: flex;
   gap: 4px;
 }
 
+.sigp-expand {
+  width: 32px;
+  height: 32px;
+}
+
 .sigp-tab {
+  position: relative;
   height: 30px;
   padding: 0 13px;
   border: 0;
@@ -380,8 +477,19 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
 }
 
 .sigp-tab.is-active {
-  background: var(--sigp-raised);
   color: var(--sigp-text);
+}
+
+/* One pill that slides from tab to tab. */
+.sigp-tab-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--sigp-raised);
+}
+
+.sigp-tab-label {
+  position: relative;
 }
 
 .sigp-tab:disabled {
@@ -449,5 +557,12 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
 @media (prefers-reduced-motion: reduce) {
   .sigp {
     animation: none;
+  }
+
+  .sigp-controls,
+  .sigp-fold,
+  .sigp.is-expanded .sigp-fold,
+  .sigp-cover-bar .sigp-float:not(:first-child) {
+    transition: none;
   }
 }
