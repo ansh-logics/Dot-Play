@@ -595,7 +595,8 @@ html[data-app-skin="signature"] .player-pill-dock {
 
 html[data-app-skin="signature"] .player-pill {
   height: 74px;
-  padding: 0 22px 0 16px;
+  /* In line with the progress line under it (34px from each side). */
+  padding: 0 34px;
   border-radius: 0;
   background: var(--sig-base);
   box-shadow: none;
