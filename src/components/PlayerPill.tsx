@@ -1,4 +1,4 @@
-import { memo, useEffect, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { ListMusic, Loader2, Maximize2, MonitorPlay, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { ArtworkImage } from "./ArtworkImage";
 import { ArtistLinks } from "./ArtistLinks";
@@ -83,6 +83,27 @@ export const PlayerPill = memo(function PlayerPill({
     return () => window.removeEventListener("keydown", onKey);
   }, [isQueueOpen, onToggleQueue]);
 
+  // The speaker opens the volume pill above it (mute and the slider). A press anywhere else,
+  // or Escape, closes it.
+  const [volumeOpen, setVolumeOpen] = useState(false);
+  const volumeRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!volumeOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!volumeRef.current?.contains(e.target as Node)) setVolumeOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setVolumeOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [volumeOpen]);
+  const silent = isMuted || volume === 0;
+
   return (
     <div className="player-pill-dock">
       <div className={`player-pill-queue ${isQueueOpen ? "is-open" : ""}`} aria-hidden={!isQueueOpen}>
@@ -150,19 +171,37 @@ export const PlayerPill = memo(function PlayerPill({
           >
             <ListMusic size={18} />
           </button>
-          <div className="player-pill-volume">
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step={5}
-              value={isMuted ? 0 : volume}
-              onChange={(e) => onVolumeChange(Number(e.target.value))}
+          <div ref={volumeRef} className={`player-pill-volume ${volumeOpen ? "is-open" : ""}`}>
+            <div className="player-pill-volume-pop" role="group" aria-label="Volume" inert={!volumeOpen}>
+              <button
+                type="button"
+                className="player-pill-volume-mute"
+                onClick={onToggleMute}
+                aria-label={isMuted ? "Unmute" : "Mute"}
+                title={isMuted ? "Unmute" : "Mute"}
+              >
+                {silent ? <VolumeX size={16} /> : <Volume2 size={16} />}
+              </button>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={isMuted ? 0 : volume}
+                onChange={(e) => onVolumeChange(Number(e.target.value))}
+                aria-label="Volume"
+                style={{ "--level": (isMuted ? 0 : volume) / 100 } as CSSProperties}
+              />
+            </div>
+            <button
+              type="button"
+              className="player-pill-btn"
+              onClick={() => setVolumeOpen((open) => !open)}
               aria-label="Volume"
-              style={{ "--level": (isMuted ? 0 : volume) / 100 } as CSSProperties}
-            />
-            <button type="button" className="player-pill-btn" onClick={onToggleMute} aria-label={isMuted ? "Unmute" : "Mute"} title={isMuted ? "Unmute" : "Mute"}>
-              {isMuted || volume === 0 ? <VolumeX size={18} /> : <Volume2 size={18} />}
+              aria-expanded={volumeOpen}
+              title="Volume"
+            >
+              {silent ? <VolumeX size={18} /> : <Volume2 size={18} />}
             </button>
           </div>
           {isTauriEnvironment() && (
