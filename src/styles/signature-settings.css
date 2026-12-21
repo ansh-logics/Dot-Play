@@ -1,0 +1,225 @@
+/* ---------- Settings, in the Signature look ----------
+
+   No glass, no hairline borders, no red dots, no dot-matrix type. Rows in a section read as
+   one plain surface card split by soft lines; the selected page in the sidebar is a filled
+   pill; choices and buttons are quiet pills that take the family's ink. Light and dark both
+   come from the family's tokens.
+
+   Every selector carries :not(#sig) so it outranks the light-side rules generated in
+   signature.css (which are more specific than plain skin rules) without a theme check. */
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal.nothing-modal-card {
+  border: none;
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .nothing-modal-header {
+  border-bottom: none;
+}
+
+/* ---- Sidebar ---- */
+
+html[data-app-skin="signature"]:not(#sig) .settings-nav {
+  padding: 10px 12px 14px;
+  gap: 3px;
+  border-right: none;
+  background: none;
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-nav-item {
+  padding: 8px 12px 8px 8px;
+  border-radius: 999px;
+  color: var(--sig-text2);
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-nav-item:hover {
+  background: var(--sig-row-hover);
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-nav-item:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--sig-text) 50%, transparent);
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-nav-item.is-on {
+  background: var(--sig-surface-high);
+  box-shadow: none;
+  color: var(--sig-text);
+  font-weight: 600;
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-nav-item.is-on::after {
+  display: none;
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-nav-icon {
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-nav-item.is-on .settings-nav-icon {
+  background: var(--sig-primary);
+  color: var(--sig-on-primary);
+}
+
+/* ---- Page ---- */
+
+html[data-app-skin="signature"]:not(#sig) .settings-pane {
+  padding: 14px 24px 28px 14px;
+  gap: 26px;
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-pane-title {
+  font-family: var(--font-heading);
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  text-transform: none;
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-section-title {
+  margin: 0 6px 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--sig-text3);
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal :is(.settings-note, .settings-desc) {
+  color: var(--sig-text2);
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-label {
+  color: var(--sig-text);
+}
+
+/* ---- Rows: one plain card per section ---- */
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-row {
+  padding: 14px 16px;
+  border: none;
+  border-radius: 0;
+  background: var(--sig-surface);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: background 0.15s ease;
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-row + .settings-row {
+  border: none;
+  box-shadow: inset 0 1px 0 var(--sig-border);
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-row:not(.settings-row + .settings-row) {
+  border: none;
+  border-top-left-radius: var(--sig-r-card);
+  border-top-right-radius: var(--sig-r-card);
+  box-shadow: none;
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-row:not(:has(+ .settings-row)) {
+  border: none;
+  border-bottom-left-radius: var(--sig-r-card);
+  border-bottom-right-radius: var(--sig-r-card);
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-row:hover {
+  background: color-mix(in srgb, var(--sig-surface) 70%, var(--sig-surface-high));
+}
+
+/* ---- Controls ---- */
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-segmented {
+  padding: 3px;
+  border: none;
+  background: var(--sig-ctl);
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-segmented button {
+  padding: 6px 12px;
+  color: var(--sig-text2);
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-segmented button:hover {
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-segmented button.is-on {
+  background: var(--sig-primary);
+  color: var(--sig-on-primary);
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-icon-btn {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: var(--sig-ctl);
+  color: var(--sig-text2);
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-icon-btn:hover:not(:disabled) {
+  background: var(--sig-ctl-hover);
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-icon-btn:disabled {
+  opacity: 0.25;
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-action-btn {
+  padding: 7px 16px;
+  border: none;
+  border-radius: 999px;
+  background: var(--sig-ctl);
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-action-btn:hover {
+  border: none;
+  background: var(--sig-ctl-hover);
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-switch {
+  border: none;
+  background: var(--sig-ctl-hover);
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-switch-knob {
+  top: 3px;
+  left: 3px;
+  background: var(--sig-text);
+  box-shadow: none;
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-switch.on {
+  background: var(--sig-accent);
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-switch.on .settings-switch-knob {
+  background: var(--sig-on-accent);
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal :is(.settings-icon-btn, .settings-switch):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--sig-text) 50%, transparent);
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-status-pill {
+  border: none;
+  border-radius: 999px;
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-status-pill.offline {
+  background: var(--sig-ctl);
+  color: var(--sig-text2);
+}
+
+html[data-app-skin="signature"]:not(#sig) .settings-modal .settings-about-box {
+  border: none;
+  border-radius: var(--sig-r-card);
+  background: var(--sig-surface);
+}
