@@ -303,8 +303,10 @@ html[data-family="grey"][data-theme="light"] .np-root[data-skin="signature"] :is
   transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
 }
 
+/* The raised pill colour, not the card's: these sit on the frame, which in light mode is
+   dark while the cards are white, and a white hover would swallow the light icon. */
 .sigp-float:hover {
-  background: var(--sigp-card);
+  background: var(--sigp-raised);
   color: var(--sigp-text);
 }
 
