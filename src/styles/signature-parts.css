@@ -669,6 +669,9 @@ html[data-app-skin="signature"] .app-main-area {
 
 html[data-app-skin="signature"] .app-main-area .track-card:not(.artist) .artwork-image-container {
   --sig-notch: 0px;
+  /* Clear behind the image: the image zooms on hover on its own layer, and any colour here
+     shows as a hairline along the edge of the cut. */
+  background: transparent;
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cpath d='M60 0C60 8 56 12 48 12H30C19 12 12 19 12 30V48C12 56 8 60 0 60H60Z'/%3E%3C/svg%3E"), linear-gradient(#000, #000);
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cpath d='M60 0C60 8 56 12 48 12H30C19 12 12 19 12 30V48C12 56 8 60 0 60H60Z'/%3E%3C/svg%3E"), linear-gradient(#000, #000);
   -webkit-mask-size: var(--sig-notch) var(--sig-notch), 100% 100%;
