@@ -28,3 +28,4 @@
 @import "./styles/signature.css";
 /* Signature's reusable parts (buttons, cards, headers): after it, so the parts win. */
 @import "./styles/signature-parts.css";
+@import "./styles/signature-together.css";

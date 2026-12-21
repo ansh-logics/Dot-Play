@@ -1,0 +1,318 @@
+/* ---------- Listen Together, in the Signature look ----------
+
+   The same page as Glass, restyled: no blurred artwork, no colour wash, no gloss, no green
+   status dot. Like the artist and album pages it is a poster: the song's cover centred near
+   the top, the word "together" written huge and faded behind it. Our touch: two blank
+   sleeves fan out from behind the cover when the page opens, so the one song reads as
+   several people holding it. Panels are plain surface cards; everything takes the family's
+   own colours, in light and dark. */
+
+html[data-app-skin="signature"] .lt-page {
+  --lt-cover: clamp(150px, 14vw, 184px);
+  --lt-top: 34px;
+  gap: 26px;
+}
+
+/* ---- The poster ---- */
+
+html[data-app-skin="signature"] .lt-hero {
+  isolation: isolate;
+  overflow: clip;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  min-height: 0;
+  padding: var(--lt-top) 24px 6px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  text-align: center;
+}
+
+html[data-app-skin="signature"] :is(.lt-hero-blur, .lt-dot) {
+  display: none;
+}
+
+/* The word, huge and faint, behind everything, fading out downwards. */
+html[data-app-skin="signature"] .lt-hero::before {
+  content: "together";
+  position: absolute;
+  top: calc(var(--lt-top) + var(--lt-cover) * 0.18);
+  left: 50%;
+  z-index: -2;
+  white-space: nowrap;
+  font-family: var(--font-heading);
+  font-size: clamp(90px, 13vw, 220px);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.055em;
+  color: var(--sig-text);
+  opacity: 0.1;
+  transform: translateX(-50%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 35%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 35%, transparent 100%);
+  pointer-events: none;
+}
+
+/* The two sleeves behind the cover: the tint layer and the gloss layer, reused as plain
+   cards the size of the cover, tilted out to either side. */
+html[data-app-skin="signature"] .lt-hero-tint,
+html[data-app-skin="signature"] .lt-hero::after {
+  content: "";
+  position: absolute;
+  inset: auto;
+  top: var(--lt-top);
+  left: 50%;
+  z-index: -1;
+  width: var(--lt-cover);
+  height: var(--lt-cover);
+  border-radius: var(--sig-r-card);
+  pointer-events: none;
+  animation: sig-lt-fan 0.85s var(--sig-ease) 0.12s both;
+}
+
+html[data-app-skin="signature"] .lt-hero-tint {
+  background: var(--sig-surface-high);
+  transform: translateX(calc(-50% - var(--lt-cover) * 0.3)) rotate(-9deg);
+}
+
+html[data-app-skin="signature"] .lt-hero::after {
+  background: var(--sig-surface);
+  transform: translateX(calc(-50% + var(--lt-cover) * 0.3)) rotate(9deg);
+}
+
+@keyframes sig-lt-fan {
+  from {
+    transform: translateX(-50%) rotate(0deg);
+  }
+}
+
+html[data-app-skin="signature"] .lt-cover {
+  position: relative;
+  width: var(--lt-cover);
+  height: var(--lt-cover);
+  border-radius: var(--sig-r-card);
+  background: var(--sig-surface-high);
+  color: var(--sig-text2);
+  box-shadow: var(--sig-shadow-lift);
+}
+
+html[data-app-skin="signature"] .lt-hero-info {
+  align-items: center;
+  gap: 8px;
+  max-width: min(760px, 100%);
+}
+
+html[data-app-skin="signature"] .lt-kind {
+  justify-content: center;
+  color: var(--sig-text2);
+}
+
+html[data-app-skin="signature"] .lt-title {
+  max-width: 100%;
+  font-size: clamp(30px, 3.4vw, 52px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"] .lt-sub {
+  max-width: 100%;
+  color: var(--sig-text2);
+  white-space: normal;
+}
+
+html[data-app-skin="signature"] .lt-hero-actions {
+  justify-content: center;
+}
+
+/* ---- Buttons ---- */
+
+html[data-app-skin="signature"] .lt-primary-btn {
+  padding: 10px 20px;
+  background: var(--sig-primary);
+  color: var(--sig-on-primary);
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+html[data-app-skin="signature"] .lt-primary-btn:hover:not(:disabled) {
+  transform: none;
+  background: var(--sig-primary-hover);
+}
+
+html[data-app-skin="signature"] .lt-ghost-btn {
+  padding: 10px 18px;
+  border: none;
+  background: var(--sig-ctl);
+  color: var(--sig-ctl-ink);
+}
+
+html[data-app-skin="signature"] .lt-ghost-btn:hover:not(:disabled) {
+  background: var(--sig-ctl-hover);
+}
+
+html[data-app-skin="signature"] .lt-ghost-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+html[data-app-skin="signature"] .lt-ghost-btn.is-on {
+  background: var(--sig-accent);
+  color: var(--sig-on-accent);
+}
+
+html[data-app-skin="signature"] .lt-chip-btn {
+  padding: 5px 11px;
+  border: none;
+  background: var(--sig-ctl);
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"] .lt-chip-btn:hover {
+  background: var(--sig-ctl-hover);
+}
+
+html[data-app-skin="signature"] .lt-text-btn {
+  color: var(--sig-text2);
+}
+
+html[data-app-skin="signature"] .lt-text-btn:hover {
+  color: var(--sig-text);
+}
+
+/* ---- Panels ---- */
+
+html[data-app-skin="signature"] .lt-body {
+  gap: 18px;
+}
+
+html[data-app-skin="signature"] .lt-panel {
+  padding: 22px;
+  border: none;
+  border-radius: var(--sig-r-card);
+  background: var(--sig-surface);
+}
+
+html[data-app-skin="signature"] :is(.lt-panel-title, .lt-form-label) {
+  color: var(--sig-text3);
+}
+
+html[data-app-skin="signature"] :is(.lt-form-hint, .lt-empty, .lt-steps, .lt-person-role) {
+  color: var(--sig-text2);
+}
+
+html[data-app-skin="signature"] :is(.lt-me-name, .lt-person-name, .lt-queue-title, .lt-steps strong) {
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"] .lt-error {
+  color: var(--sig-danger);
+}
+
+html[data-app-skin="signature"] .lt-page .new-playlist-input {
+  height: 44px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 14px;
+  background: var(--sig-ctl);
+  color: var(--sig-text);
+  box-shadow: none;
+}
+
+html[data-app-skin="signature"] .lt-page .new-playlist-input:focus {
+  outline: none;
+  background: var(--sig-ctl-hover);
+}
+
+/* ---- Queue rows ---- */
+
+html[data-app-skin="signature"] .lt-queue-row {
+  border-radius: 12px;
+  color: var(--sig-text2);
+}
+
+html[data-app-skin="signature"] .lt-queue-row.is-clickable:hover {
+  background: var(--sig-row-hover);
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"] .lt-queue-row.is-current {
+  background: var(--sig-row-on);
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"] .lt-queue-num {
+  color: var(--sig-text3);
+}
+
+html[data-app-skin="signature"] .lt-queue-row.is-current .lt-queue-num {
+  color: var(--sig-accent);
+}
+
+html[data-app-skin="signature"] .lt-queue-thumb {
+  border-radius: 8px;
+  background: var(--sig-surface-high);
+}
+
+html[data-app-skin="signature"] .lt-icon-btn {
+  color: var(--sig-text2);
+}
+
+html[data-app-skin="signature"] .lt-icon-btn:hover {
+  background: var(--sig-ctl-hover);
+  color: var(--sig-text);
+}
+
+/* ---- People ---- */
+
+html[data-app-skin="signature"] .lt-person + .lt-person,
+html[data-app-skin="signature"] .lt-note {
+  border-top-color: var(--sig-border);
+}
+
+html[data-app-skin="signature"] .lt-note {
+  color: var(--sig-text2);
+}
+
+html[data-app-skin="signature"] .lt-avatar {
+  background: var(--sig-surface-high);
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"] .lt-avatar.is-small {
+  box-shadow: 0 0 0 2px var(--sig-surface);
+}
+
+/* ---- How it works: big faded step numbers instead of bullets ---- */
+
+html[data-app-skin="signature"] .lt-steps {
+  counter-reset: lt-step;
+  gap: 16px;
+}
+
+html[data-app-skin="signature"] .lt-steps li {
+  position: relative;
+  padding-left: 46px;
+  counter-increment: lt-step;
+}
+
+html[data-app-skin="signature"] .lt-steps li::before {
+  content: counter(lt-step, decimal-leading-zero);
+  position: absolute;
+  top: -5px;
+  left: 0;
+  font-family: var(--font-heading);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--sig-text);
+  opacity: 0.22;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-app-skin="signature"] .lt-hero-tint,
+html[data-app-skin="signature"] .lt-hero::after {
+    animation: none;
+  }
+}
