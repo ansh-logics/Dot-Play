@@ -309,7 +309,8 @@
   gap: 16px;
   min-width: 0;
   min-height: 0;
-  padding: clamp(20px, 2.4vw, 32px) clamp(20px, 2.4vw, 32px) clamp(18px, 2vw, 26px) clamp(40px, 4.2vw, 60px);
+  /* The bottom is kept clear for the transport notch. */
+  padding: clamp(20px, 2.4vw, 32px) clamp(20px, 2.4vw, 32px) 84px clamp(40px, 4.2vw, 60px);
 }
 
 /* Tabs and time on the left; the top-right corner is left for the button notch. */
@@ -383,20 +384,6 @@ html[data-theme="light"] .scp-tabs {
   flex-direction: column;
 }
 
-.scp-deck {
-  display: flex;
-  flex-direction: column;
-  padding-top: 14px;
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sigp-text) 10%, transparent);
-}
-
-.scp-transport {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 .scp-play-icon {
   position: absolute;
   display: grid;
@@ -410,6 +397,50 @@ html[data-theme="light"] .scp-tabs {
 .scp .np-slider-fill,
 .scp .np-slider-knob {
   background: var(--sigp-text);
+}
+
+/* ---------- The transport notch ----------
+
+   A block of the frame colour rising out of the card's bottom-right corner, its top-left
+   corner rounded and both ends curved back into the card's edges (bottom and right), the
+   same shape language as the top corner notches. It carries .sigp-notch, so in light mode it
+   takes the frame's light ink like them. */
+.sigp-notch.scp-dock {
+  --sigp-fillet: 22px;
+  top: auto;
+  bottom: -1px;
+  right: -1px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 16px 10px 14px;
+  border-top-left-radius: var(--sigp-fillet);
+}
+
+.sigp-notch.scp-dock::before {
+  bottom: 0;
+  right: 100%;
+  background: radial-gradient(circle at 0 0, transparent calc(var(--sigp-fillet) - 0.5px), var(--sigp-base) var(--sigp-fillet));
+}
+
+.sigp-notch.scp-dock::after {
+  bottom: 100%;
+  right: 0;
+  background: radial-gradient(circle at 0 0, transparent calc(var(--sigp-fillet) - 0.5px), var(--sigp-base) var(--sigp-fillet));
+}
+
+.scp-dock .sigp-float.is-strong {
+  color: var(--sigp-text);
+}
+
+.scp-dock .sigp-float.is-on {
+  background: var(--sigp-raised);
+  color: var(--sigp-text);
+}
+
+.scp-dock .sigp-float:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .scp-volume {

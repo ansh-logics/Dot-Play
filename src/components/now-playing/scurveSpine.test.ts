@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SPINE_PATH, SPINE_SAMPLES, coverClipPath, spineFractionNear, spinePointAt } from "./scurveSpine";
+import { EDGE_DIP, ORB_AT, SPINE_PATH, SPINE_SAMPLES, coverClipPath, spineFractionNear, spinePointAt } from "./scurveSpine";
 
 describe("S-curve spine", () => {
   it("is the path the SVG draws", () => {
@@ -56,5 +56,14 @@ describe("cover clip around the play button", () => {
     const bent = pointsOf(coverClipPath(w, h, cx, cy, 46, 20));
     expect(bent[0]).toEqual(plain[0]);
     expect(bent[bent.length - 2]).toEqual(plain[plain.length - 2]);
+  });
+});
+
+describe("play button placement", () => {
+  it("sits at the dip of the curve, on the spine", () => {
+    expect(EDGE_DIP.y).toBeGreaterThan(0.45);
+    expect(EDGE_DIP.y).toBeLessThan(0.7);
+    expect(ORB_AT.y).toBe(EDGE_DIP.y);
+    expect(ORB_AT.x).toBeCloseTo(EDGE_DIP.x + 0.03);
   });
 });

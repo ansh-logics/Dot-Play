@@ -76,8 +76,23 @@ const EDGE: [Pt, Pt, Pt, Pt][] = [
   [{ x: 0.88, y: 0.74 }, { x: 0.94, y: 0.88 }, { x: 0.98, y: 0.96 }, { x: 0.92, y: 1 }],
 ];
 
-/** Where the play button sits on the spine: the curve's turn, as a share of the cover box. */
-export const ORB_AT = { x: 0.934, y: 0.378 };
+/** The deepest point of the curve's dip (its leftmost point below the top lobe), 0..1. */
+export const EDGE_DIP: Pt = (() => {
+  let best = { x: Infinity, y: 0 };
+  EDGE.forEach((seg) => {
+    for (let k = 0; k <= 400; k++) {
+      const p = bezier(seg, k / 400);
+      if (p.y > 0.2 && p.x < best.x) best = p;
+    }
+  });
+  return best;
+})();
+
+/**
+ * Where the play button sits: at the dip, on the spine (which runs 0.03 of the width outside
+ * the edge). The edge stands upright there, so the cover bends round the button evenly.
+ */
+export const ORB_AT = { x: EDGE_DIP.x + 0.03, y: EDGE_DIP.y };
 
 /** Smooth maximum: max(a, b) with the corner rounded over `k`. */
 function smoothMax(a: number, b: number, k: number): number {

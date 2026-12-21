@@ -340,76 +340,76 @@ export function SCurvePlayer(props: SignaturePlayerProps) {
             </motion.div>
           </AnimatePresence>
 
-          <div className="scp-deck">
-            <div className="scp-transport">
-              <div className="scp-group">
-                <button
-                  type="button"
-                  className={`scp-icon is-bare ${modes.shuffle ? "is-on" : ""}`}
-                  onClick={props.onToggleShuffle}
-                  aria-label="Shuffle"
-                  aria-pressed={modes.shuffle}
-                  title={modes.shuffle ? "Shuffle on" : "Shuffle off"}
-                >
-                  <Shuffle size={18} />
-                </button>
-                <button type="button" className="scp-icon is-bare is-strong" onClick={props.onPrevious} disabled={!isReady} aria-label="Previous">
-                  <SkipBack size={19} fill="currentColor" strokeWidth={1.5} />
-                </button>
-                <button type="button" className="scp-icon is-bare is-strong" onClick={props.onNext} disabled={!isReady} aria-label="Next">
-                  <SkipForward size={19} fill="currentColor" strokeWidth={1.5} />
-                </button>
-                <button
-                  type="button"
-                  className={`scp-icon is-bare ${modes.repeat !== "off" ? "is-on" : ""}`}
-                  onClick={props.onCycleRepeat}
-                  aria-label={repeatLabel}
-                  aria-pressed={modes.repeat !== "off"}
-                  title={repeatLabel}
-                >
-                  {modes.repeat === "one" ? <Repeat1 size={18} /> : <Repeat size={18} />}
-                </button>
-                <button
-                  type="button"
-                  className={`scp-icon is-bare ${modes.autoplay ? "is-on" : ""}`}
-                  onClick={props.onToggleAutoplay}
-                  aria-label="Autoplay"
-                  aria-pressed={modes.autoplay}
-                  title={modes.autoplay ? "Autoplay on: keeps playing similar songs" : "Autoplay off"}
-                >
-                  <InfinityIcon size={18} />
-                </button>
-              </div>
-              <div className="scp-group">
-                {props.onSaveToPlaylist && (
-                  <button
-                    type="button"
-                    className="scp-icon is-bare"
-                    onClick={() => props.onSaveToPlaylist!(track)}
-                    aria-label="Save to playlist"
-                    title="Save to playlist"
-                  >
-                    <ListPlus size={19} />
-                  </button>
-                )}
-                <button type="button" className="scp-icon is-bare" onClick={props.onToggleMute} aria-label={isMuted ? "Unmute" : "Mute"} title={isMuted ? "Unmute" : "Mute"}>
-                  <VolumeIcon size={18} />
-                </button>
-                <Slider
-                  className="scp-volume"
-                  value={effectiveVolume}
-                  max={100}
-                  step={5}
-                  label="Volume"
-                  valueText={`${Math.round(effectiveVolume)}%`}
-                  onScrub={props.onVolumeChange}
-                  onCommit={props.onVolumeChange}
-                />
-              </div>
-            </div>
-          </div>
         </div>
       </section>
+      {/* The transport, in a notch rising out of the card's bottom-right corner (frame colour,
+          curved into the card's bottom and right edges), like the corner buttons above. */}
+      <div className="sigp-notch scp-dock" role="group" aria-label="Playback">
+          <div className="scp-group">
+            <button
+              type="button"
+              className={`sigp-float ${modes.shuffle ? "is-on" : ""}`}
+              onClick={props.onToggleShuffle}
+              aria-label="Shuffle"
+              aria-pressed={modes.shuffle}
+              title={modes.shuffle ? "Shuffle on" : "Shuffle off"}
+            >
+              <Shuffle size={18} />
+            </button>
+            <button type="button" className="sigp-float is-strong" onClick={props.onPrevious} disabled={!isReady} aria-label="Previous">
+              <SkipBack size={19} fill="currentColor" strokeWidth={1.5} />
+            </button>
+            <button type="button" className="sigp-float is-strong" onClick={props.onNext} disabled={!isReady} aria-label="Next">
+              <SkipForward size={19} fill="currentColor" strokeWidth={1.5} />
+            </button>
+            <button
+              type="button"
+              className={`sigp-float ${modes.repeat !== "off" ? "is-on" : ""}`}
+              onClick={props.onCycleRepeat}
+              aria-label={repeatLabel}
+              aria-pressed={modes.repeat !== "off"}
+              title={repeatLabel}
+            >
+              {modes.repeat === "one" ? <Repeat1 size={18} /> : <Repeat size={18} />}
+            </button>
+            <button
+              type="button"
+              className={`sigp-float ${modes.autoplay ? "is-on" : ""}`}
+              onClick={props.onToggleAutoplay}
+              aria-label="Autoplay"
+              aria-pressed={modes.autoplay}
+              title={modes.autoplay ? "Autoplay on: keeps playing similar songs" : "Autoplay off"}
+            >
+              <InfinityIcon size={18} />
+            </button>
+          </div>
+          <div className="scp-group">
+            {props.onSaveToPlaylist && (
+              <button
+                type="button"
+                className="sigp-float"
+                onClick={() => props.onSaveToPlaylist!(track)}
+                aria-label="Save to playlist"
+                title="Save to playlist"
+              >
+                <ListPlus size={19} />
+              </button>
+            )}
+            <button type="button" className="sigp-float" onClick={props.onToggleMute} aria-label={isMuted ? "Unmute" : "Mute"} title={isMuted ? "Unmute" : "Mute"}>
+              <VolumeIcon size={18} />
+            </button>
+            <Slider
+              className="scp-volume"
+              value={effectiveVolume}
+              max={100}
+              step={5}
+              label="Volume"
+              valueText={`${Math.round(effectiveVolume)}%`}
+              onScrub={props.onVolumeChange}
+              onCommit={props.onVolumeChange}
+            />
+          </div>
+      </div>
       </div>
     </div>
   );
