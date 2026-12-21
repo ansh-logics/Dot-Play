@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ChevronDown,
@@ -94,7 +94,22 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
   // it, or while they are pinned open (the lyrics shortcut).
   const [overCover, setOverCover] = useState(false);
   const [focusInIsland, setFocusInIsland] = useState(false);
-  const compact = !(overCover || focusInIsland || expanded);
+  // The speaker opens a volume pill floating just above the player (mute and the slider),
+  // as on the bar under the app. A press anywhere else closes it; while it is open the
+  // player stays grown.
+  const [volumeOpen, setVolumeOpen] = useState(false);
+  const volumeRef = useRef<HTMLDivElement>(null);
+  const volumePopRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!volumeOpen) return;
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (!volumeRef.current?.contains(target) && !volumePopRef.current?.contains(target)) setVolumeOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [volumeOpen]);
+  const compact = !(overCover || focusInIsland || expanded || volumeOpen);
 
   return (
     <div className="sigp">
@@ -140,6 +155,29 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
             if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusInIsland(false);
           }}
         >
+          {/* The volume pill, above the player's right end. A child of the player itself, not of
+              the folding rows, so their clipping never cuts it. */}
+          <div
+            ref={volumePopRef}
+            className={`sigp-volume-pop ${volumeOpen ? "is-open" : ""}`}
+            role="group"
+            aria-label="Volume"
+            inert={!volumeOpen}
+          >
+            <button type="button" className="sigp-quiet" onClick={props.onToggleMute} aria-label={isMuted ? "Unmute" : "Mute"} title={isMuted ? "Unmute" : "Mute"}>
+              <VolumeIcon size={17} />
+            </button>
+            <Slider
+              className="sigp-volume-slider"
+              value={effectiveVolume}
+              max={100}
+              step={5}
+              label="Volume"
+              valueText={`${Math.round(effectiveVolume)}%`}
+              onScrub={props.onVolumeChange}
+              onCommit={props.onVolumeChange}
+            />
+          </div>
           {/* Top: the progress line, with the times at its ends. Folded, only the line stays. */}
           <div className="sigp-progress">
             <div className="sigp-fold is-side">
@@ -279,20 +317,17 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
                   <ListPlus size={19} />
                 </button>
               )}
-              <div className="sigp-volume">
-                <button type="button" className="sigp-quiet" onClick={props.onToggleMute} aria-label={isMuted ? "Unmute" : "Mute"} title={isMuted ? "Unmute" : "Mute"}>
+              <div className="sigp-volume" ref={volumeRef}>
+                <button
+                  type="button"
+                  className={`sigp-quiet ${volumeOpen ? "is-on" : ""}`}
+                  onClick={() => setVolumeOpen((open) => !open)}
+                  aria-label="Volume"
+                  aria-expanded={volumeOpen}
+                  title="Volume"
+                >
                   <VolumeIcon size={18} />
                 </button>
-                <Slider
-                  className="sigp-volume-slider"
-                  value={effectiveVolume}
-                  max={100}
-                  step={5}
-                  label="Volume"
-                  valueText={`${Math.round(effectiveVolume)}%`}
-                  onScrub={props.onVolumeChange}
-                  onCommit={props.onVolumeChange}
-                />
               </div>
             </div>
           </div>

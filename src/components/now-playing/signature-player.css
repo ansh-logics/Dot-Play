@@ -479,11 +479,11 @@ html[data-family="grey"][data-theme="light"] .np-root[data-skin="signature"] :is
   background: var(--sigp-text);
 }
 
-.sigp-volume .np-slider-fill {
+.sigp-volume-pop .np-slider-fill {
   background: var(--sigp-text);
 }
 
-.sigp-volume .np-slider-knob {
+.sigp-volume-pop .np-slider-knob {
   background: var(--sigp-text);
 }
 
@@ -619,17 +619,43 @@ html[data-family="grey"][data-theme="light"] .np-root[data-skin="signature"] :is
 .sigp-volume {
   display: flex;
   align-items: center;
-  gap: 6px;
-  width: min(150px, 100%);
   margin-left: 6px;
 }
 
-.sigp-volume .np-slider {
-  flex: 1;
-  min-width: 48px;
+/* The volume pill: floats just above the player's right end, over the cover, in the
+   player's own colour. It grows up from the speaker's corner when opened. */
+.sigp-volume-pop {
+  position: absolute;
+  right: calc(clamp(26px, 2.8vw, 40px) - 6px);
+  bottom: calc(100% + 10px);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 18px 0 6px;
+  border-radius: 999px;
+  background: var(--sigp-base);
+  box-shadow: 0 18px 36px -16px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px) scale(0.92);
+  transform-origin: 100% 100%;
+  transition: opacity 0.18s ease, transform 0.3s var(--sigp-ease);
 }
 
-.sigp-volume .np-slider-knob {
+.sigp-volume-pop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.sigp-volume-pop .np-slider {
+  flex: none;
+  width: 140px;
+}
+
+.sigp-volume-pop .np-slider-knob {
   width: 12px;
   height: 12px;
   margin: -6px 0 0 -6px;
@@ -642,16 +668,6 @@ html[data-family="grey"][data-theme="light"] .np-root[data-skin="signature"] :is
 }
 
 /* Narrower bands: drop the volume slider, then the rarer buttons, then the artist line. */
-@container (max-width: 900px) {
-  .sigp-volume .np-slider {
-    display: none;
-  }
-
-  .sigp-volume {
-    width: auto;
-  }
-}
-
 @container (max-width: 720px) {
   .sigp-transport [aria-label="Autoplay"],
   .sigp-transport [aria-label="Save to playlist"] {
@@ -780,10 +796,6 @@ html[data-family="grey"][data-theme="light"] .np-root[data-skin="signature"] :is
   .sigp {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
-  }
-
-  .sigp-volume .np-slider {
-    display: none;
   }
 }
 
