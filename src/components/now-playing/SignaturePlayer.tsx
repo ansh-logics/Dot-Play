@@ -155,10 +155,40 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
             if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusInIsland(false);
           }}
         >
+          {/* Top: the progress line, with the times at its ends. Folded, only the line stays. */}
+          <div className="sigp-progress">
+            <div className="sigp-fold is-side">
+              <div className="sigp-fold-in" inert={compact}>
+                <span className="sigp-time" aria-hidden="true">{formatTime(shownTime)}</span>
+              </div>
+            </div>
+            <Slider
+              value={currentTime}
+              max={duration}
+              step={5}
+              label="Seek"
+              valueText={`${formatTime(shownTime)} of ${formatTime(duration)}`}
+              disabled={!isReady || duration <= 0}
+              onScrub={setScrubTime}
+              onCommit={(t) => {
+                setScrubTime(null);
+                props.onSeek(t);
+              }}
+            />
+            <div className="sigp-fold is-side">
+              <div className="sigp-fold-in" inert={compact}>
+                <button type="button" className="time-toggle sigp-time" onClick={toggleTimeDisplay} aria-label={timeDisplayLabel} title={timeDisplayLabel}>
+                  {timeDisplay === "total" ? formatTime(duration) : formatRemaining(duration, shownTime)}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* One row: the song on the left, the transport centred, modes and volume right. */}
           <div className="sigp-fold">
-          <div className="sigp-fold-in is-top" inert={compact}>
-          <div className="sigp-song">
-            <div className="sigp-song-side">
+          <div className="sigp-fold-in is-bottom" inert={compact}>
+          <div className="sigp-transport">
+            <div className="sigp-group is-start sigp-song">
               {props.onToggleLike && (
                 <LikeButton
                   className="sigp-quiet"
@@ -168,7 +198,6 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
                   onToggle={() => props.onToggleLike!(track)}
                 />
               )}
-            </div>
             {/* A new song slides its name in; the old one slides out. */}
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.div
@@ -187,85 +216,6 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
                 </p>
               </motion.div>
             </AnimatePresence>
-            <div className="sigp-song-side is-end">
-              {props.onSaveToPlaylist && (
-                <button
-                  type="button"
-                  className="sigp-quiet"
-                  onClick={() => props.onSaveToPlaylist!(track)}
-                  aria-label="Save to playlist"
-                  title="Save to playlist"
-                >
-                  <ListPlus size={19} />
-                </button>
-              )}
-            </div>
-          </div>
-          </div>
-          </div>
-
-          {/* Stays when the island folds: everything else folds into this line. */}
-          <div className="sigp-progress">
-            <div className="sigp-fold">
-            <div className="sigp-fold-in" inert={compact}>
-            <div className="sigp-times">
-              <span aria-hidden="true">{formatTime(shownTime)}</span>
-              <button type="button" className="time-toggle" onClick={toggleTimeDisplay} aria-label={timeDisplayLabel} title={timeDisplayLabel}>
-                {timeDisplay === "total" ? formatTime(duration) : formatRemaining(duration, shownTime)}
-              </button>
-            </div>
-            </div>
-            </div>
-            <Slider
-              value={currentTime}
-              max={duration}
-              step={5}
-              label="Seek"
-              valueText={`${formatTime(shownTime)} of ${formatTime(duration)}`}
-              disabled={!isReady || duration <= 0}
-              onScrub={setScrubTime}
-              onCommit={(t) => {
-                setScrubTime(null);
-                props.onSeek(t);
-              }}
-            />
-          </div>
-
-          <div className="sigp-fold">
-          <div className="sigp-fold-in is-bottom" inert={compact}>
-          {/* One row: playback modes on the left, the transport centred, volume on the right. */}
-          <div className="sigp-transport">
-            <div className="sigp-group is-start" role="group" aria-label="Playback modes">
-              <button
-                type="button"
-                className={`sigp-quiet ${modes.shuffle ? "is-on" : ""}`}
-                onClick={props.onToggleShuffle}
-                aria-label="Shuffle"
-                aria-pressed={modes.shuffle}
-                title={modes.shuffle ? "Shuffle on" : "Shuffle off"}
-              >
-                <Shuffle size={18} />
-              </button>
-              <button
-                type="button"
-                className={`sigp-quiet ${modes.repeat !== "off" ? "is-on" : ""}`}
-                onClick={props.onCycleRepeat}
-                aria-label={repeatLabel}
-                aria-pressed={modes.repeat !== "off"}
-                title={repeatLabel}
-              >
-                {modes.repeat === "one" ? <Repeat1 size={18} /> : <Repeat size={18} />}
-              </button>
-              <button
-                type="button"
-                className={`sigp-quiet ${modes.autoplay ? "is-on" : ""}`}
-                onClick={props.onToggleAutoplay}
-                aria-label="Autoplay"
-                aria-pressed={modes.autoplay}
-                title={modes.autoplay ? "Autoplay on: keeps playing similar songs" : "Autoplay off"}
-              >
-                <InfinityIcon size={18} />
-              </button>
             </div>
             <div className="sigp-group is-center">
               <button type="button" className="sigp-round" onClick={props.onPrevious} disabled={!isReady} aria-label="Previous">
@@ -303,6 +253,47 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
               </button>
             </div>
             <div className="sigp-group is-end">
+              <button
+                type="button"
+                className={`sigp-quiet ${modes.shuffle ? "is-on" : ""}`}
+                onClick={props.onToggleShuffle}
+                aria-label="Shuffle"
+                aria-pressed={modes.shuffle}
+                title={modes.shuffle ? "Shuffle on" : "Shuffle off"}
+              >
+                <Shuffle size={18} />
+              </button>
+              <button
+                type="button"
+                className={`sigp-quiet ${modes.repeat !== "off" ? "is-on" : ""}`}
+                onClick={props.onCycleRepeat}
+                aria-label={repeatLabel}
+                aria-pressed={modes.repeat !== "off"}
+                title={repeatLabel}
+              >
+                {modes.repeat === "one" ? <Repeat1 size={18} /> : <Repeat size={18} />}
+              </button>
+              <button
+                type="button"
+                className={`sigp-quiet ${modes.autoplay ? "is-on" : ""}`}
+                onClick={props.onToggleAutoplay}
+                aria-label="Autoplay"
+                aria-pressed={modes.autoplay}
+                title={modes.autoplay ? "Autoplay on: keeps playing similar songs" : "Autoplay off"}
+              >
+                <InfinityIcon size={18} />
+              </button>
+              {props.onSaveToPlaylist && (
+                <button
+                  type="button"
+                  className="sigp-quiet"
+                  onClick={() => props.onSaveToPlaylist!(track)}
+                  aria-label="Save to playlist"
+                  title="Save to playlist"
+                >
+                  <ListPlus size={19} />
+                </button>
+              )}
               <div className="sigp-volume">
                 <button type="button" className="sigp-quiet" onClick={props.onToggleMute} aria-label={isMuted ? "Unmute" : "Mute"} title={isMuted ? "Unmute" : "Mute"}>
                   <VolumeIcon size={18} />

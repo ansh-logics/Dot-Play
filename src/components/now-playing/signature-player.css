@@ -201,55 +201,34 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   transform: scale(0.92);
 }
 
-/* ---------- The island: controls cut up into the cover's bottom edge ---------- */
+/* ---------- The player band: a low card across the bottom of the cover ---------- */
 
-/* A block of the base colour rising from the bottom of the cover, its top corners rounded
-   and its feet curved back into the cover's edge by two fillet squares, so the artwork
-   seems to flow around the player. Folding it narrows and lowers it; the fillets ride on
-   its edges, so the whole outline morphs together. */
+/* A solid rounded card in the player's colour, inset a little from the cover's sides and
+   bottom, about a tenth of the window tall. Folding it narrows it to the progress line. */
 .sigp-island {
-  --sigp-fillet: 22px;
-  --sigp-row: clamp(10px, 1.6vh, 16px);
+  --sigp-row: 6px;
+  --sigp-inset: clamp(10px, 1.1vw, 16px);
   position: absolute;
   left: 50%;
-  bottom: 0;
+  bottom: var(--sigp-inset);
   z-index: 1;
-  width: min(calc(100% - 56px), 660px);
+  width: calc(100% - 2 * var(--sigp-inset));
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
-  padding: clamp(16px, 2.2vh, 22px) clamp(18px, 2vw, 28px) clamp(14px, 2vh, 20px);
-  border-radius: var(--sigp-r) var(--sigp-r) 0 0;
-  background: var(--sigp-base);
+  padding: 8px clamp(14px, 1.6vw, 22px) 10px;
+  border-radius: calc(var(--sigp-r) - var(--sigp-inset) + 6px);
+  background: var(--sigp-card);
+  box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.7);
   transition:
     width var(--sigp-morph) var(--sigp-ease),
     padding var(--sigp-morph) var(--sigp-ease);
 }
 
-.sigp-island::before,
-.sigp-island::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  width: var(--sigp-fillet);
-  height: var(--sigp-fillet);
-  pointer-events: none;
-}
-
-.sigp-island::before {
-  right: 100%;
-  background: radial-gradient(circle at 0 0, transparent calc(var(--sigp-fillet) - 0.5px), var(--sigp-base) var(--sigp-fillet));
-}
-
-.sigp-island::after {
-  left: 100%;
-  background: radial-gradient(circle at 100% 0, transparent calc(var(--sigp-fillet) - 0.5px), var(--sigp-base) var(--sigp-fillet));
-}
-
-/* Folded: only the progress line is left, in a short low island. */
+/* Folded: only the progress line is left, in a short pill. */
 .sigp-island.is-compact {
-  width: min(calc(100% - 56px), 280px);
-  padding: 12px 20px 10px;
+  width: min(calc(100% - 2 * var(--sigp-inset)), 300px);
+  padding: 6px 18px;
 }
 
 /* ---------- The fold: rows that collapse to nothing when the island folds ---------- */
@@ -273,10 +252,6 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   padding: 0 6px;
 }
 
-.sigp-fold-in.is-top {
-  padding-bottom: var(--sigp-row);
-}
-
 .sigp-fold-in.is-bottom {
   padding-top: var(--sigp-row);
 }
@@ -297,42 +272,30 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   transform: scale(0);
 }
 
+/* The song, left of the transport: heart, then title over artist. */
 .sigp-song {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 40px;
-  align-items: center;
-  gap: 10px;
-}
-
-.sigp-song-side {
-  display: flex;
-  justify-content: flex-start;
-}
-
-.sigp-song-side.is-end {
-  justify-content: flex-end;
+  gap: 6px;
 }
 
 .sigp-song-text {
   min-width: 0;
-  text-align: center;
 }
 
 .sigp-title {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: clamp(20px, 2.1vw, 30px);
-  font-weight: 750;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
+  font-size: clamp(14px, 1.15vw, 17px);
+  font-weight: 720;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .sigp-artist {
-  margin: 4px 0 0;
-  font-size: clamp(13px, 1.1vw, 15px);
+  margin: 1px 0 0;
+  font-size: 12px;
   color: var(--sigp-text2);
   white-space: nowrap;
   overflow: hidden;
@@ -348,14 +311,48 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   color: inherit;
 }
 
-/* Times sit above the bar, as on the phone. */
-.sigp-times {
+/* The progress row: time, line, time. */
+.sigp-progress {
   display: flex;
-  justify-content: space-between;
-  margin-bottom: 2px;
-  font-size: 12px;
+  align-items: center;
+  gap: 10px;
+}
+
+.sigp-progress > .np-slider {
+  flex: 1;
+}
+
+.sigp-time {
+  display: block;
+  min-width: 34px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--sigp-text2);
+  white-space: nowrap;
+}
+
+.sigp-progress .sigp-fold.is-side:last-child .sigp-time {
+  text-align: right;
+}
+
+/* The times fold sideways (their column goes to nothing) instead of up. */
+.sigp-fold.is-side {
+  grid-template-rows: none;
+  grid-template-columns: 1fr;
+  transition:
+    grid-template-columns var(--sigp-morph) var(--sigp-ease),
+    opacity 0.35s var(--sigp-ease) 0.12s;
+}
+
+.sigp-fold.is-side > .sigp-fold-in {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.sigp-island.is-compact .sigp-fold.is-side {
+  grid-template-rows: none;
+  grid-template-columns: 0fr;
 }
 
 .sigp .np-slider-rail {
@@ -394,8 +391,13 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   min-width: 0;
 }
 
+/* Buttons keep their size; only the song's name gives way (it ends in "…"). */
+.sigp-group > :not(.sigp-song-text) {
+  flex-shrink: 0;
+}
+
 .sigp-group.is-center {
-  gap: clamp(10px, 1.4vw, 18px);
+  gap: clamp(8px, 1vw, 14px);
 }
 
 .sigp-group.is-end {
@@ -407,8 +409,8 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   display: grid;
   place-items: center;
   flex: none;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -441,8 +443,8 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   display: grid;
   place-items: center;
   flex: none;
-  width: clamp(46px, 4.2vw, 56px);
-  height: clamp(46px, 4.2vw, 56px);
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -464,8 +466,9 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
 .sigp-play {
   display: grid;
   place-items: center;
-  flex: 0 1 clamp(104px, 11vw, 150px);
-  height: clamp(46px, 4.2vw, 56px);
+  flex: 0 0 auto;
+  width: clamp(76px, 7vw, 100px);
+  height: 42px;
   padding: 0;
   border: 0;
   border-radius: 999px;
@@ -526,16 +529,8 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   container-type: inline-size;
 }
 
-@container (max-width: 520px) {
-  .sigp-group .sigp-quiet {
-    width: 32px;
-    height: 32px;
-  }
-
-  .sigp-group.is-start {
-    gap: 0;
-  }
-
+/* Narrower bands: drop the volume slider, then the rarer buttons, then the artist line. */
+@container (max-width: 900px) {
   .sigp-volume .np-slider {
     display: none;
   }
@@ -545,13 +540,17 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   }
 }
 
-@container (max-width: 420px) {
-  .sigp-group.is-center {
-    gap: 8px;
+@container (max-width: 720px) {
+  .sigp-transport [aria-label="Autoplay"],
+  .sigp-transport [aria-label="Save to playlist"] {
+    display: none;
   }
+}
 
-  .sigp-play {
-    flex-basis: 88px;
+@container (max-width: 540px) {
+  .sigp-transport [aria-label="Shuffle"],
+  .sigp-transport [aria-label^="Repeat"] {
+    display: none;
   }
 }
 
