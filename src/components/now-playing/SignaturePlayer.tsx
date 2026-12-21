@@ -204,87 +204,91 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
 
           <div className="sigp-fold">
           <div className="sigp-fold-in is-bottom" inert={expanded}>
+          {/* One row: playback modes on the left, the transport centred, volume on the right. */}
           <div className="sigp-transport">
-            <button
-              type="button"
-              className={`sigp-quiet ${modes.shuffle ? "is-on" : ""}`}
-              onClick={props.onToggleShuffle}
-              aria-label="Shuffle"
-              aria-pressed={modes.shuffle}
-              title={modes.shuffle ? "Shuffle on" : "Shuffle off"}
-            >
-              <Shuffle size={18} />
-            </button>
-            <button type="button" className="sigp-round" onClick={props.onPrevious} disabled={!isReady} aria-label="Previous">
-              <SkipBack size={20} fill="currentColor" strokeWidth={1.5} />
-            </button>
-            <button
-              type="button"
-              className="sigp-play"
-              onClick={props.onPlayPause}
-              disabled={!isReady}
-              aria-label={isPlaying ? "Pause" : "Play"}
-            >
-              {/* The icons morph into each other: one shrinks and fades as the other grows in. */}
-              <AnimatePresence initial={false}>
-                <motion.span
-                  key={!isReady || isBuffering ? "wait" : isPlaying ? "pause" : "play"}
-                  className="sigp-play-icon"
-                  initial={{ opacity: 0, scale: 0.5, rotate: -45 }}
-                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                  exit={{ opacity: 0, scale: 0.5, rotate: 45 }}
-                  transition={quick}
-                >
-                  {!isReady || isBuffering ? (
-                    <Loader2 size={20} className="np-spin" />
-                  ) : isPlaying ? (
-                    <Pause size={20} fill="currentColor" strokeWidth={0} />
-                  ) : (
-                    <Play size={20} fill="currentColor" strokeWidth={0} style={{ marginLeft: 2 }} />
-                  )}
-                </motion.span>
-              </AnimatePresence>
-            </button>
-            <button type="button" className="sigp-round" onClick={props.onNext} disabled={!isReady} aria-label="Next">
-              <SkipForward size={20} fill="currentColor" strokeWidth={1.5} />
-            </button>
-            <button
-              type="button"
-              className={`sigp-quiet ${modes.repeat !== "off" ? "is-on" : ""}`}
-              onClick={props.onCycleRepeat}
-              aria-label={repeatLabel}
-              aria-pressed={modes.repeat !== "off"}
-              title={repeatLabel}
-            >
-              {modes.repeat === "one" ? <Repeat1 size={18} /> : <Repeat size={18} />}
-            </button>
-          </div>
-
-          <div className="sigp-extras">
-            <button
-              type="button"
-              className={`sigp-quiet ${modes.autoplay ? "is-on" : ""}`}
-              onClick={props.onToggleAutoplay}
-              aria-label="Autoplay"
-              aria-pressed={modes.autoplay}
-              title={modes.autoplay ? "Autoplay on: keeps playing similar songs" : "Autoplay off"}
-            >
-              <InfinityIcon size={18} />
-            </button>
-            <div className="sigp-volume">
-              <button type="button" className="sigp-quiet" onClick={props.onToggleMute} aria-label={isMuted ? "Unmute" : "Mute"} title={isMuted ? "Unmute" : "Mute"}>
-                <VolumeIcon size={18} />
+            <div className="sigp-group is-start" role="group" aria-label="Playback modes">
+              <button
+                type="button"
+                className={`sigp-quiet ${modes.shuffle ? "is-on" : ""}`}
+                onClick={props.onToggleShuffle}
+                aria-label="Shuffle"
+                aria-pressed={modes.shuffle}
+                title={modes.shuffle ? "Shuffle on" : "Shuffle off"}
+              >
+                <Shuffle size={18} />
               </button>
-              <Slider
-                className="np-volume-slider"
-                value={effectiveVolume}
-                max={100}
-                step={5}
-                label="Volume"
-                valueText={`${Math.round(effectiveVolume)}%`}
-                onScrub={props.onVolumeChange}
-                onCommit={props.onVolumeChange}
-              />
+              <button
+                type="button"
+                className={`sigp-quiet ${modes.repeat !== "off" ? "is-on" : ""}`}
+                onClick={props.onCycleRepeat}
+                aria-label={repeatLabel}
+                aria-pressed={modes.repeat !== "off"}
+                title={repeatLabel}
+              >
+                {modes.repeat === "one" ? <Repeat1 size={18} /> : <Repeat size={18} />}
+              </button>
+              <button
+                type="button"
+                className={`sigp-quiet ${modes.autoplay ? "is-on" : ""}`}
+                onClick={props.onToggleAutoplay}
+                aria-label="Autoplay"
+                aria-pressed={modes.autoplay}
+                title={modes.autoplay ? "Autoplay on: keeps playing similar songs" : "Autoplay off"}
+              >
+                <InfinityIcon size={18} />
+              </button>
+            </div>
+            <div className="sigp-group is-center">
+              <button type="button" className="sigp-round" onClick={props.onPrevious} disabled={!isReady} aria-label="Previous">
+                <SkipBack size={20} fill="currentColor" strokeWidth={1.5} />
+              </button>
+              <button
+                type="button"
+                className="sigp-play"
+                onClick={props.onPlayPause}
+                disabled={!isReady}
+                aria-label={isPlaying ? "Pause" : "Play"}
+              >
+                {/* The icons morph into each other: one shrinks and fades as the other grows in. */}
+                <AnimatePresence initial={false}>
+                  <motion.span
+                    key={!isReady || isBuffering ? "wait" : isPlaying ? "pause" : "play"}
+                    className="sigp-play-icon"
+                    initial={{ opacity: 0, scale: 0.5, rotate: -45 }}
+                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                    exit={{ opacity: 0, scale: 0.5, rotate: 45 }}
+                    transition={quick}
+                  >
+                    {!isReady || isBuffering ? (
+                      <Loader2 size={20} className="np-spin" />
+                    ) : isPlaying ? (
+                      <Pause size={20} fill="currentColor" strokeWidth={0} />
+                    ) : (
+                      <Play size={20} fill="currentColor" strokeWidth={0} style={{ marginLeft: 2 }} />
+                    )}
+                  </motion.span>
+                </AnimatePresence>
+              </button>
+              <button type="button" className="sigp-round" onClick={props.onNext} disabled={!isReady} aria-label="Next">
+                <SkipForward size={20} fill="currentColor" strokeWidth={1.5} />
+              </button>
+            </div>
+            <div className="sigp-group is-end">
+              <div className="sigp-volume">
+                <button type="button" className="sigp-quiet" onClick={props.onToggleMute} aria-label={isMuted ? "Unmute" : "Mute"} title={isMuted ? "Unmute" : "Mute"}>
+                  <VolumeIcon size={18} />
+                </button>
+                <Slider
+                  className="sigp-volume-slider"
+                  value={effectiveVolume}
+                  max={100}
+                  step={5}
+                  label="Volume"
+                  valueText={`${Math.round(effectiveVolume)}%`}
+                  onScrub={props.onVolumeChange}
+                  onCommit={props.onVolumeChange}
+                />
+              </div>
             </div>
           </div>
           </div>

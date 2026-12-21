@@ -347,11 +347,27 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   background: var(--sigp-text);
 }
 
+/* Three equal-width ends keep the transport exactly centred whatever sits beside it. */
 .sigp-transport {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.sigp-group {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sigp-group.is-center {
+  gap: clamp(10px, 1.4vw, 18px);
+}
+
+.sigp-group.is-end {
+  justify-content: flex-end;
 }
 
 /* Quiet icon button: no fill until hovered or switched on. */
@@ -453,22 +469,58 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   cursor: default;
 }
 
-.sigp-extras {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
+/* Volume: the icon mutes, the short slider beside it is always there. */
 .sigp-volume {
   display: flex;
   align-items: center;
-  gap: 6px;
-  width: min(200px, 46%);
+  gap: 2px;
+  width: min(150px, 100%);
 }
 
 .sigp-volume .np-slider {
   flex: 1;
+  min-width: 48px;
+}
+
+.sigp-volume .np-slider-knob {
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+}
+
+/* The row is sized by the card, not the window: narrower cards shrink the side buttons,
+   then drop the volume slider (the icon still mutes). */
+.sigp-controls {
+  container-type: inline-size;
+}
+
+@container (max-width: 520px) {
+  .sigp-group .sigp-quiet {
+    width: 32px;
+    height: 32px;
+  }
+
+  .sigp-group.is-start {
+    gap: 0;
+  }
+
+  .sigp-volume .np-slider {
+    display: none;
+  }
+
+  .sigp-volume {
+    width: auto;
+  }
+}
+
+@container (max-width: 420px) {
+  .sigp-group.is-center {
+    gap: 8px;
+  }
+
+  .sigp-play {
+    flex-basis: 88px;
+  }
 }
 
 /* ---------- Lower card: lyrics or the queue ---------- */
@@ -592,7 +644,7 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
     grid-template-rows: minmax(0, 1fr);
   }
 
-  .sigp-extras {
+  .sigp-volume .np-slider {
     display: none;
   }
 }
