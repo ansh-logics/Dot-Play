@@ -573,3 +573,84 @@ html[data-app-skin="signature"][data-theme="light"] .update-prompt-points li {
   color: color-mix(in srgb, var(--sig-text) 62%, transparent);
 }
 
+
+/* ---------- The player, fixed to the bottom of the page ---------- */
+
+/* Like the full-screen player: the bar sits on the page sheet's bottom edge across its full
+   width, in the frame's own black, so it reads as the frame rising into the page. Only its
+   top corners are rounded; the sheet's bottom corners go square under it, so nothing of the
+   page can show at those corners. */
+html[data-app-skin="signature"] .app-main-area:has(> .player-pill-dock) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+html[data-app-skin="signature"] .player-pill-dock {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  transform: none;
+}
+
+html[data-app-skin="signature"] .player-pill {
+  height: 74px;
+  padding: 0 22px 0 16px;
+  border-radius: 24px 24px 0 0;
+  background: var(--sig-base);
+  box-shadow: none;
+}
+
+html[data-app-skin="signature"] .player-pill-queue {
+  right: 16px;
+}
+
+/* ---------- The account picture, in a notch cut from the page's top right corner ---------- */
+
+/* The same notch as the full-screen player's cover: a block of the frame's black in the
+   corner with a rounded inner corner, and two fillet squares curving the cut back into the
+   page's edges. The page's own corner goes square under it. */
+html[data-app-skin="signature"] .app-main-area:has(> .sidebar-account-container) {
+  border-top-right-radius: 0;
+}
+
+html[data-app-skin="signature"] .app-main-area > .sidebar-account-container {
+  --sig-fillet: 18px;
+  top: 0;
+  right: 0;
+  padding: 6px 8px 10px 10px;
+  border-bottom-left-radius: var(--sig-fillet);
+  background: var(--sig-base);
+}
+
+html[data-app-skin="signature"] .app-main-area > .sidebar-account-container::before,
+html[data-app-skin="signature"] .app-main-area > .sidebar-account-container::after {
+  content: "";
+  position: absolute;
+  width: var(--sig-fillet);
+  height: var(--sig-fillet);
+  pointer-events: none;
+  background: radial-gradient(circle at 0 100%, transparent calc(var(--sig-fillet) - 0.5px), var(--sig-base) var(--sig-fillet));
+}
+
+html[data-app-skin="signature"] .app-main-area > .sidebar-account-container::before {
+  top: 0;
+  right: 100%;
+}
+
+html[data-app-skin="signature"] .app-main-area > .sidebar-account-container::after {
+  top: 100%;
+  right: 0;
+}
+
+html[data-app-skin="signature"] .app-main-area > .sidebar-account-container .sidebar-account-card {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* The sheet's faint outline would draw a line under the attached player and round the
+   notch; the frame and the page meet without it. */
+html[data-app-skin="signature"] .app-main-area {
+  box-shadow: none;
+}

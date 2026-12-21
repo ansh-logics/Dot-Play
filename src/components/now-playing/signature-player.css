@@ -693,10 +693,11 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   }
 }
 
-/* ---------- Style wheel: a tab of the page's black grown out of the left edge ---------- */
+/* ---------- Style wheel: a solid disc at the left edge ---------- */
 
-/* No frosted glass: a short rounded tab in the base colour behind the chosen style and its
-   neighbours, growing out of the edge when the wheel opens. */
+/* The same wheel as the other styles, the labels turning round a disc mostly off the
+   screen, but the disc is solid black with a fine ring instead of frosted glass, and it
+   grows out of the edge as the wheel opens. */
 .np-root[data-skin="signature"] .np-wheel {
   --np-wheel-ink: 237, 234, 226;
 }
@@ -709,36 +710,25 @@ html[data-family="grey"] .np-root[data-skin="signature"] .np-wheel {
   --np-wheel-ink: 241, 241, 239;
 }
 
-.np-root[data-skin="signature"] .np-wheel-scrim {
-  display: none;
-}
-
 .np-root[data-skin="signature"] .np-wheel-disc {
-  left: -40px;
-  width: 370px;
-  height: 176px;
-  margin-top: -88px;
-  border: 0;
-  border-radius: 0 88px 88px 0;
+  border: 1.5px solid color-mix(in srgb, var(--sigp-text) 22%, transparent);
   background: var(--sigp-base);
   box-shadow: none;
-  transform-origin: 0 50%;
   animation: sigp-wheel-grow 0.5s var(--sigp-ease) both;
 }
 
 @keyframes sigp-wheel-grow {
   from {
-    transform: scaleX(0.1) scaleY(0.6);
+    transform: scale(0.3);
   }
 }
 
-/* The selection mark sits just before the labels, in the accent. */
+/* The selection mark on the rim, in the accent. */
 .np-root[data-skin="signature"] .np-wheel-disc::after {
-  right: auto;
-  left: 128px;
-  width: 8px;
-  height: 8px;
-  margin-top: -4px;
+  right: 10px;
+  width: 9px;
+  height: 9px;
+  margin-top: -4.5px;
   background: var(--sigp-accent);
 }
 
