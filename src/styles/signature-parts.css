@@ -768,3 +768,32 @@ html[data-app-skin="signature"] .artist-hero :is(.artist-description, .album-des
 html[data-app-skin="signature"] .artist-hero .album-actions {
   justify-content: center;
 }
+
+/* Where the page meets the player bar, its corners round into the bar instead of meeting it
+   at a right angle. The curve is a smooth corner, not a circle: it leaves the straight
+   edges gently and tightens towards the middle, so the edge flows into the bar. Each corner
+   is a small piece of the frame's black, shaped by a mask, sitting just above the bar. */
+html[data-app-skin="signature"] .player-pill-dock::before,
+html[data-app-skin="signature"] .player-pill-dock::after {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  width: 30px;
+  height: 30px;
+  background: var(--sig-base);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  pointer-events: none;
+}
+
+html[data-app-skin="signature"] .player-pill-dock::before {
+  left: 0;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M0 0 C0 23 9 32 32 32 L0 32 Z' fill='black'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M0 0 C0 23 9 32 32 32 L0 32 Z' fill='black'/%3E%3C/svg%3E");
+}
+
+html[data-app-skin="signature"] .player-pill-dock::after {
+  right: 0;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M32 0 C32 23 23 32 0 32 L32 32 Z' fill='black'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M32 0 C32 23 23 32 0 32 L32 32 Z' fill='black'/%3E%3C/svg%3E");
+}
