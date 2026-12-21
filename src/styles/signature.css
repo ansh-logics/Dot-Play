@@ -634,3 +634,402 @@ html[data-app-skin="signature"] .top-search-panel {
   height: 100%;
 }
 
+
+/* ---------- Dialogs (Settings, Support, playlists…) ---------- */
+
+/* In Signature a dialog is a solid card in the family's colours, light or dark: no frosted
+   glass. Glass keeps its frosted dialogs. */
+
+html[data-app-skin="signature"] .nothing-modal-backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+html[data-app-skin="signature"] .nothing-modal-card {
+  background: var(--sig-sheet);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid var(--sig-border);
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.6);
+  color: var(--sig-text);
+  --text-primary: var(--sig-text);
+  --text-secondary: var(--sig-text2);
+  --text-tertiary: var(--sig-text3);
+  --glass-blur: none;
+  --glass-panel-blur: none;
+  --glass-fill: var(--sig-surface);
+  --glass-fill-hover: var(--sig-surface-high);
+  --glass-rim: var(--sig-border);
+  --glass-highlight: 0 0 #0000;
+}
+
+html[data-app-skin="signature"][data-theme="light"] .nothing-modal-card {
+  color-scheme: light;
+  box-shadow: 0 40px 90px -30px rgba(40, 30, 20, 0.5);
+}
+
+/* Light side: every white tint written for the dark glass becomes the same tint of the
+   family's ink (generated from styles/modals.css; keep in step when that file changes). */
+
+html[data-app-skin="signature"][data-theme="light"] .nothing-modal-header {
+  border-bottom: 1px solid color-mix(in srgb, var(--sig-text) 7%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .nothing-modal-close-btn:hover {
+  color: var(--sig-text);
+  background: color-mix(in srgb, var(--sig-text) 8%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-row {
+  background: color-mix(in srgb, var(--sig-text) 3%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sig-text) 6%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-action-btn {
+  background: color-mix(in srgb, var(--sig-text) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sig-text) 14%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-action-btn:hover {
+  background: color-mix(in srgb, var(--sig-text) 16%, transparent);
+  border-color: color-mix(in srgb, var(--sig-text) 28%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .wallpaper-preview {
+  background: color-mix(in srgb, var(--sig-text) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sig-text) 8%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-icon-btn {
+  border: 1px solid color-mix(in srgb, var(--sig-text) 10%, transparent);
+  background: color-mix(in srgb, var(--sig-text) 5%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-icon-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sig-text) 12%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-icon-btn:focus-visible,
+html[data-app-skin="signature"][data-theme="light"] .settings-switch:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--sig-text) 60%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-segmented {
+  border: 1px solid color-mix(in srgb, var(--sig-text) 14%, transparent);
+  background: color-mix(in srgb, var(--sig-text) 5%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-segmented button.is-on {
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .im-displays-map {
+  background: radial-gradient(color-mix(in srgb, var(--sig-text) 6%, transparent) 1px, transparent 1.2px) 0 0 / 12px 12px,
+    color-mix(in srgb, var(--sig-text) 2%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .im-display {
+  border: 1.5px solid color-mix(in srgb, var(--sig-text) 18%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .im-display:hover {
+  border-color: color-mix(in srgb, var(--sig-text) 36%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-switch {
+  border: 1px solid color-mix(in srgb, var(--sig-text) 16%, transparent);
+  background: color-mix(in srgb, var(--sig-text) 8%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-switch-knob {
+  background: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-switch:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--sig-text) 60%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-status-pill.offline {
+  background: color-mix(in srgb, var(--sig-text) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sig-text) 10%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-about-box {
+  background: color-mix(in srgb, var(--sig-text) 2%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sig-text) 5%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .about-app-name {
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .shortcut-item {
+  background: color-mix(in srgb, var(--sig-text) 3%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sig-text) 5%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .shortcut-item kbd {
+  background: color-mix(in srgb, var(--sig-text) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sig-text) 20%, transparent);
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .support-card {
+  background: color-mix(in srgb, var(--sig-text) 3%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sig-text) 7%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .support-tile {
+  background: color-mix(in srgb, var(--sig-text) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sig-text) 8%, transparent);
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .support-tile:hover .support-tile-go {
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .support-web-link:hover {
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .save-playlist-search {
+  background: color-mix(in srgb, var(--sig-text) 6%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .save-playlist-search:focus-within {
+  background: color-mix(in srgb, var(--sig-text) 10%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .save-playlist-row:hover {
+  background: color-mix(in srgb, var(--sig-text) 6%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .save-playlist-row.is-skeleton {
+  background: color-mix(in srgb, var(--sig-text) 4%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .save-playlist-check {
+  border: 1.5px solid color-mix(in srgb, var(--sig-text) 28%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .save-playlist-row.is-in .save-playlist-check {
+  background: var(--sig-text);
+  border-color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .new-playlist-input {
+  border: 1px solid color-mix(in srgb, var(--sig-text) 12%, transparent);
+  background: color-mix(in srgb, var(--sig-text) 6%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .new-playlist-input:focus {
+  border-color: color-mix(in srgb, var(--sig-text) 36%, transparent);
+  background: color-mix(in srgb, var(--sig-text) 9%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .new-playlist-privacy {
+  background: color-mix(in srgb, var(--sig-text) 5%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .new-playlist-privacy-option.is-on {
+  background: color-mix(in srgb, var(--sig-text) 14%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .new-playlist-btn {
+  background: color-mix(in srgb, var(--sig-text) 8%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .new-playlist-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sig-text) 14%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .new-playlist-btn.is-primary {
+  background: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .remote-pair-card {
+  background: color-mix(in srgb, var(--sig-text) 4%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .remote-qr {
+  background: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-nav {
+  border-right: 0.5px solid color-mix(in srgb, var(--sig-text) 10%, transparent);
+  background: color-mix(in srgb, var(--sig-text) 2.5%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-nav-item:hover {
+  background: color-mix(in srgb, var(--sig-text) 7%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-nav-item:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--sig-text) 60%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-nav-item.is-on {
+  background: color-mix(in srgb, var(--sig-text) 12%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sig-text) 18%, transparent), inset 0 0 0 0.5px color-mix(in srgb, var(--sig-text) 14%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-nav-icon {
+  background: color-mix(in srgb, var(--sig-text) 8%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sig-text) 14%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-nav-item.is-on .settings-nav-icon {
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-modal .settings-row {
+  border-left: 0.5px solid color-mix(in srgb, var(--sig-text) 12%, transparent);
+  border-right: 0.5px solid color-mix(in srgb, var(--sig-text) 12%, transparent);
+  background: color-mix(in srgb, var(--sig-text) 5%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-modal .settings-row + .settings-row {
+  border-top: 0.5px solid color-mix(in srgb, var(--sig-text) 8%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-modal .settings-row:not(.settings-row + .settings-row) {
+  border-top: 0.5px solid color-mix(in srgb, var(--sig-text) 14%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sig-text) 10%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-modal .settings-row:not(:has(+ .settings-row)) {
+  border-bottom: 0.5px solid color-mix(in srgb, var(--sig-text) 12%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .settings-modal .settings-row:hover {
+  background: color-mix(in srgb, var(--sig-text) 7%, transparent);
+}
+
+@media (max-width: 640px) {
+  html[data-app-skin="signature"][data-theme="light"] .settings-nav {
+    border-bottom: 0.5px solid color-mix(in srgb, var(--sig-text) 10%, transparent);
+  }
+
+}
+html[data-app-skin="signature"][data-theme="light"] .song-info-row {
+  border-top: 0.5px solid color-mix(in srgb, var(--sig-text) 10%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .shortcut-key-btn {
+  background: color-mix(in srgb, var(--sig-text) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sig-text) 12%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .shortcut-key-btn:hover {
+  background: color-mix(in srgb, var(--sig-text) 10%, transparent);
+  border-color: color-mix(in srgb, var(--sig-text) 24%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .shortcut-key-btn kbd {
+  background: color-mix(in srgb, var(--sig-text) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sig-text) 20%, transparent);
+  color: var(--sig-text);
+}
+
+
+/* ---------- Menus, the command palette and toasts ---------- */
+
+/* Solid family-coloured cards in Signature: the frosted sheen and the lens distortion of
+   the glass surface are switched off (they are also the heaviest thing to draw). */
+
+html[data-app-skin="signature"] :is(.liquid-glass-surface.music-context-menu, .liquid-glass-surface.nothing-toast-card, .command-palette) {
+  background: var(--sig-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid var(--sig-border);
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.55);
+  color: var(--sig-text);
+  --text-primary: var(--sig-text);
+  --text-secondary: var(--sig-text2);
+  --text-tertiary: var(--sig-text3);
+  --glass-panel-blur: none;
+  --glass-panel-sheen: var(--sig-surface);
+  --glass-panel-rim: var(--sig-border);
+}
+
+html[data-app-skin="signature"] :is(.music-context-menu, .nothing-toast-card)::before,
+html[data-app-skin="signature"] :is(.music-context-menu, .nothing-toast-card)::after,
+html[data-app-skin="signature"] :is(.music-context-menu, .nothing-toast-card) > .liquid-glass-lens-layer {
+  display: none;
+}
+
+html[data-app-skin="signature"][data-theme="light"] :is(.music-context-menu, .nothing-toast-card, .command-palette) {
+  color-scheme: light;
+  box-shadow: 0 24px 60px -24px rgba(40, 30, 20, 0.45);
+}
+
+/* from styles/context-menu.css */
+
+html[data-app-skin="signature"][data-theme="light"] .liquid-glass-surface.music-context-menu {
+  border: 1px solid color-mix(in srgb, var(--sig-text) 14%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .music-context-thumb {
+  border: 1px solid color-mix(in srgb, var(--sig-text) 8%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .music-context-title {
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .music-context-divider {
+  background: color-mix(in srgb, var(--sig-text) 10%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .music-context-item:hover {
+  background: color-mix(in srgb, var(--sig-text) 11%, transparent);
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .music-context-item.action-play:hover {
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .music-context-item:hover .music-context-icon {
+  color: var(--sig-text);
+}
+
+/* from styles/command-palette.css */
+
+html[data-app-skin="signature"][data-theme="light"] .command-palette-field {
+  border-bottom: 0.5px solid color-mix(in srgb, var(--sig-text) 10%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .command-palette-row.active {
+  background: color-mix(in srgb, var(--sig-text) 10%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .command-palette-keys kbd {
+  background: color-mix(in srgb, var(--sig-text) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sig-text) 20%, transparent);
+  color: var(--sig-text);
+}
+
+/* from styles/toast.css */
+
+html[data-app-skin="signature"][data-theme="light"] .liquid-glass-surface.nothing-toast-card {
+  border: 1px solid color-mix(in srgb, var(--sig-text) 14%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .nothing-toast-action {
+  background: color-mix(in srgb, var(--sig-text) 10%, transparent);
+  color: var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .nothing-toast-action:hover {
+  background: color-mix(in srgb, var(--sig-text) 24%, transparent);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .nothing-toast-action:focus-visible {
+  outline: 2px solid var(--sig-text);
+}
+
+html[data-app-skin="signature"][data-theme="light"] .nothing-toast-text {
+  color: var(--sig-text);
+}
+
