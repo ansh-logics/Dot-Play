@@ -34,6 +34,7 @@ import { VinylRecord } from "./VinylRecord";
 import { CassetteDeck } from "./CassetteDeck";
 import { FlowStage } from "./FlowStage";
 import { FlowBar } from "./FlowBar";
+import { SignaturePlayer } from "./SignaturePlayer";
 import { useWindowFullscreen } from "../../lib/useWindowFullscreen";
 import { useSettledArtwork } from "./useSettledArtwork";
 import { SettledArt } from "./SettledArt";
@@ -191,6 +192,8 @@ function NowPlayingScreen(props: NowPlayingProps) {
   const showLyrics = lyricsOn && hasLyrics;
   // The Cassette deck fills the stage and shows lyrics on its own screen, not beside it.
   const onDeck = skin === "cassette";
+  // The Signature player draws the whole screen itself: cover, controls and lyrics/queue cards.
+  const sig = skin === "signature";
   const lyricsBeside = showLyrics && !onDeck;
   const layoutKey = `${lyricsBeside}-${compact}`;
 
@@ -393,7 +396,24 @@ function NowPlayingScreen(props: NowPlayingProps) {
         ["--np-art-zoom" as string]: palette?.zoom ?? 1,
       }}
     >
-      <NowPlayingBackdrop palette={palette} artworkUrl={art?.url} />
+      {!sig && <NowPlayingBackdrop palette={palette} artworkUrl={art?.url} />}
+      {sig && (
+        <SignaturePlayer
+          {...props}
+          art={art}
+          lyrics={lyrics}
+          lyricsStatus={lyricsStatus}
+          hasLyrics={hasLyrics}
+          queueOpen={sheetOpen}
+          onToggleQueue={toggleSheet}
+          reduceMotion={reduceMotion}
+          lyricsPaused={revealing}
+          onOpenLyricsPicker={openLyricsPicker}
+          onOpenStyle={() => setWheelOpen((v) => !v)}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={() => void toggleFullscreen()}
+        />
+      )}
 
       {/* Hover the left edge to summon the style wheel. */}
       <div
@@ -432,6 +452,7 @@ function NowPlayingScreen(props: NowPlayingProps) {
         />
       )}
 
+      {!sig && (
       <header className="np-topbar">
         {/* Flow only (shown by CSS): the song that is playing, in the top pill. */}
         <div className="np-topbar-song" aria-hidden="true">
@@ -495,7 +516,9 @@ function NowPlayingScreen(props: NowPlayingProps) {
           </button>
         )}
       </header>
+      )}
 
+      {!sig && (
       <motion.main
         className={`np-stage ${lyricsBeside ? "has-lyrics" : "art-only"} ${compact && lyricsBeside ? "lyrics-only" : ""}`}
         style={{ opacity: stageOpacity, scale: stageScale, y: stageY }}
@@ -611,6 +634,7 @@ function NowPlayingScreen(props: NowPlayingProps) {
           </motion.div>
         </LayoutGroup>
       </motion.main>
+      )}
 
       {skin === "flow" && (
         <FlowBar
@@ -635,6 +659,7 @@ function NowPlayingScreen(props: NowPlayingProps) {
         />
       )}
 
+      {!sig && (
       <div className="np-card-dock">
         <motion.div
           id="np-card"
@@ -731,12 +756,15 @@ function NowPlayingScreen(props: NowPlayingProps) {
           </motion.div>
         </motion.div>
       </div>
+      )}
 
       {/* A down chevron, not inward arrows: those read as "exit full screen", which is the
           top bar's button. Closing also leaves full screen if this view entered it. */}
+      {!sig && (
       <button type="button" className="np-minimize" onClick={onClose} aria-label="Close now playing" title="Close player">
         <ChevronDown size={24} />
       </button>
+      )}
     </motion.div>
   );
 }

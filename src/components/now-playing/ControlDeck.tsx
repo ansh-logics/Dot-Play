@@ -38,7 +38,7 @@ interface SliderProps {
 }
 
 /** Pointer-captured slider. Shared by the progress bar and the volume control. */
-function Slider({ value, max, label, valueText, disabled, step, className = "", onScrub, onCommit }: SliderProps) {
+export function Slider({ value, max, label, valueText, disabled, step, className = "", onScrub, onCommit }: SliderProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [dragValue, setDragValue] = useState<number | null>(null);
   const shown = dragValue ?? value;

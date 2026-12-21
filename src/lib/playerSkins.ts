@@ -1,5 +1,5 @@
 /** Visual styles for the full-screen player. Same layout and behaviour; only the look changes. */
-export type PlayerSkinId = "apple" | "nothing" | "vinyl" | "cassette" | "flow"
+export type PlayerSkinId = "signature" | "apple" | "nothing" | "vinyl" | "cassette" | "flow"
 
 export interface PlayerSkin {
   id: PlayerSkinId
@@ -12,6 +12,7 @@ export interface PlayerSkin {
 export const PLAYER_SKINS: PlayerSkin[] = [
   { id: "cassette", label: "Cassette" },
   { id: "flow", label: "Flow" },
+  { id: "signature", label: "Signature" },
   { id: "apple", label: "Apple" },
   { id: "nothing", label: "Nothing" },
   { id: "vinyl", label: "Vinyl" },
@@ -20,15 +21,24 @@ export const PLAYER_SKINS: PlayerSkin[] = [
 const STORAGE_KEY = "dot_player_skin"
 export const DEFAULT_SKIN: PlayerSkinId = "apple"
 
+/** Until a style is picked: the Signature player in the Signature app look, Apple in Glass. */
+function defaultSkin(): PlayerSkinId {
+  try {
+    return document.documentElement.dataset.appSkin === "signature" ? "signature" : DEFAULT_SKIN
+  } catch {
+    return DEFAULT_SKIN
+  }
+}
+
 const isSelectable = (id: unknown): id is PlayerSkinId =>
   PLAYER_SKINS.some((s) => s.id === id && !s.soon)
 
 export function loadSkin(): PlayerSkinId {
   try {
     const v = localStorage.getItem(STORAGE_KEY)
-    return isSelectable(v) ? v : DEFAULT_SKIN
+    return isSelectable(v) ? v : defaultSkin()
   } catch {
-    return DEFAULT_SKIN
+    return defaultSkin()
   }
 }
 

@@ -1,0 +1,453 @@
+/* ==========================================================================
+   The Signature player: three stacked cards on the dark base, the Android player laid
+   out wide. Plain colours only: no glass, no blur, no album wash. The accent appears in one
+   place, the progress bar.
+
+   The player is dark in both themes, so it uses each family's dark side
+   (Android: ui/Palette.kt), whatever the page is.
+   ========================================================================== */
+
+.np-root[data-skin="signature"] {
+  --sigp-base: #000000;
+  --sigp-card: #151517;
+  --sigp-raised: #212124;
+  --sigp-line: #2e2e32;
+  --sigp-text: #edeae2;
+  --sigp-text2: #a09d99;
+  --sigp-accent: #ff5a5f;
+  --sigp-r: clamp(24px, 2.4vw, 34px);
+  --sigp-gap: 10px;
+  --np-text-dim: var(--sigp-text2);
+  background: var(--sigp-base);
+  color: var(--sigp-text);
+}
+
+html[data-family="coffee"] .np-root[data-skin="signature"] {
+  --sigp-base: #080504;
+  --sigp-card: #1c1511;
+  --sigp-raised: #2c211a;
+  --sigp-line: #3b2e24;
+  --sigp-text: #f3eae0;
+  --sigp-text2: #b29f8e;
+  --sigp-accent: #e3a86f;
+}
+
+html[data-family="grey"] .np-root[data-skin="signature"] {
+  --sigp-base: #050506;
+  --sigp-card: #17181a;
+  --sigp-raised: #27292b;
+  --sigp-line: #34363a;
+  --sigp-text: #f1f1ef;
+  --sigp-text2: #a2a5a8;
+  --sigp-accent: #ff6b6b;
+}
+
+/* The same grain as the rest of the app, also when the app look is Glass. */
+.np-root[data-skin="signature"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0.1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- Layout: cover | controls over lyrics ---------- */
+
+.sigp {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: var(--sigp-gap);
+  padding: var(--sigp-gap);
+  /* Room for the window's traffic lights on macOS. */
+  padding-top: max(var(--sigp-gap), env(titlebar-area-height, 0px));
+  animation: sigp-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sigp-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.99);
+  }
+}
+
+.sigp-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sigp-gap);
+  min-width: 0;
+  min-height: 0;
+}
+
+.sigp-card {
+  border-radius: var(--sigp-r);
+  background: var(--sigp-card);
+}
+
+/* ---------- Cover card ---------- */
+
+.sigp-cover {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--sigp-r);
+  overflow: hidden;
+  background: var(--sigp-card);
+}
+
+.sigp-cover .np-art {
+  position: absolute;
+  inset: 0;
+}
+
+.sigp-cover-bar {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sigp-cover-gap {
+  flex: 1;
+}
+
+/* Round buttons floating on the cover: a solid dark disc, so they read on any artwork. */
+.sigp-float {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(12, 12, 14, 0.62);
+  color: #f4f3f1;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.sigp-float:hover {
+  background: rgba(12, 12, 14, 0.82);
+}
+
+.sigp-float:active {
+  transform: scale(0.92);
+}
+
+/* ---------- Controls card ---------- */
+
+.sigp-controls {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 1.8vh, 20px);
+  padding: clamp(18px, 2.6vh, 28px) clamp(20px, 2.4vw, 34px);
+}
+
+.sigp-song {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 10px;
+}
+
+.sigp-song-side {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.sigp-song-side.is-end {
+  justify-content: flex-end;
+}
+
+.sigp-song-text {
+  min-width: 0;
+  text-align: center;
+}
+
+.sigp-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(20px, 2.1vw, 30px);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sigp-artist {
+  margin: 4px 0 0;
+  font-size: clamp(13px, 1.1vw, 15px);
+  color: var(--sigp-text2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sigp-artist.is-error {
+  color: var(--sigp-accent);
+}
+
+.sigp-artist a,
+.sigp-artist button {
+  color: inherit;
+}
+
+/* Times sit above the bar, as on the phone. */
+.sigp-times {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 2px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--sigp-text2);
+}
+
+.sigp .np-slider-rail {
+  background: color-mix(in srgb, var(--sigp-text) 14%, transparent);
+}
+
+/* The one place the accent is used. */
+.sigp-progress .np-slider-fill {
+  background: var(--sigp-accent);
+}
+
+.sigp-progress .np-slider-knob {
+  background: var(--sigp-text);
+}
+
+.sigp-volume .np-slider-fill {
+  background: var(--sigp-text);
+}
+
+.sigp-volume .np-slider-knob {
+  background: var(--sigp-text);
+}
+
+.sigp-transport {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Quiet icon button: no fill until hovered or switched on. */
+.sigp-quiet {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--sigp-text2);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.sigp-quiet:hover {
+  background: color-mix(in srgb, var(--sigp-text) 8%, transparent);
+  color: var(--sigp-text);
+}
+
+.sigp-quiet:active {
+  transform: scale(0.92);
+}
+
+.sigp-quiet.is-on,
+.sigp-quiet.is-liked {
+  color: var(--sigp-text);
+}
+
+.sigp-quiet.is-on {
+  background: color-mix(in srgb, var(--sigp-text) 12%, transparent);
+}
+
+/* Previous / next: a raised disc. */
+.sigp-round {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: clamp(46px, 4.2vw, 56px);
+  height: clamp(46px, 4.2vw, 56px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sigp-raised);
+  color: var(--sigp-text);
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.sigp-round:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sigp-raised) 84%, var(--sigp-text));
+}
+
+.sigp-round:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+/* Play / pause: the wide pill in the text colour, the phone's signature button. */
+.sigp-play {
+  display: grid;
+  place-items: center;
+  flex: 0 1 clamp(104px, 11vw, 150px);
+  height: clamp(46px, 4.2vw, 56px);
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sigp-text);
+  color: var(--sigp-base);
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.sigp-play:hover:not(:disabled) {
+  transform: scale(1.03);
+}
+
+.sigp-play:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.sigp-round:disabled,
+.sigp-play:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.sigp-extras {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sigp-volume {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: min(200px, 46%);
+}
+
+.sigp-volume .np-slider {
+  flex: 1;
+}
+
+/* ---------- Lower card: lyrics or the queue ---------- */
+
+.sigp-lower {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: clamp(14px, 2vh, 20px) clamp(20px, 2.4vw, 34px) 0;
+}
+
+.sigp-tabs {
+  flex: none;
+  display: flex;
+  gap: 4px;
+}
+
+.sigp-tab {
+  height: 30px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sigp-text2);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.sigp-tab:hover:not(:disabled) {
+  color: var(--sigp-text);
+}
+
+.sigp-tab.is-active {
+  background: var(--sigp-raised);
+  color: var(--sigp-text);
+}
+
+.sigp-tab:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.sigp-lower-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  padding-top: 6px;
+}
+
+/* The queue fills the card with the card's own padding. */
+.sigp-lower-body .np-queue {
+  padding: 6px 0 0;
+}
+
+.sigp-lower-body .np-queue-head {
+  padding: 0 0 8px;
+}
+
+.sigp-lower-body .np-segmented {
+  background: transparent;
+  border-color: var(--sigp-line);
+}
+
+.sigp-lower-body .np-segmented button.is-active {
+  background: var(--sigp-raised);
+}
+
+/* Lyric tools: plain chips, no blur. */
+.sigp-lower-body :is(.np-lyrics-mode, .np-lyrics-offset) {
+  background: var(--sigp-raised);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.sigp :is(.sigp-float, .sigp-quiet, .sigp-round, .sigp-play, .sigp-tab):focus-visible {
+  outline: 2px solid var(--sigp-text);
+  outline-offset: 2px;
+}
+
+/* ---------- Narrow or short windows: the cover becomes a banner on top ---------- */
+
+@media (max-width: 819px), (max-height: 599px) {
+  .sigp {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(120px, 30vh) minmax(0, 1fr);
+  }
+}
+
+@media (max-height: 599px) and (min-width: 820px) {
+  .sigp {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .sigp-extras {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sigp {
+    animation: none;
+  }
+}
