@@ -22,6 +22,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import "./scurve-player.css";
+import { artAccentStyle } from "../../lib/artAccent";
 import { cleanDisplayTitle } from "../../lib/displayText";
 import { formatTime } from "../../lib/formatTime";
 import { formatRemaining, useTimeDisplay } from "../../lib/timeDisplay";
@@ -157,7 +158,7 @@ export function SCurvePlayer(props: SignaturePlayerProps) {
   );
 
   return (
-    <div className="scp">
+    <div className="scp" style={artAccentStyle(props.art?.palette)}>
       <div className="scp-frame">
         {/* Notches cut into the card's top corners, in the base colour: close on the left;
             style, immersive and full screen on the right, growing out when the card is hovered. */}

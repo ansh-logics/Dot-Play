@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type Mo
 import { AnimatePresence, motion } from "motion/react";
 import { SkipBack, SkipForward } from "lucide-react";
 import "./wave-player.css";
+import { artAccentStyle } from "../../lib/artAccent";
 import { cleanDisplayTitle } from "../../lib/displayText";
 import { formatTime } from "../../lib/formatTime";
 import { ArtistLinks } from "../ArtistLinks";
@@ -110,7 +111,7 @@ export function WavePlayer(props: SignaturePlayerProps) {
   const at = (p: { x: number; y: number }) => ({ left: p.x, top: p.y });
 
   return (
-    <div className="scp wav">
+    <div className="scp wav" style={artAccentStyle(props.art?.palette)}>
       <div className="scp-frame">
         <SigCornerNotches {...props} />
         <section className="scp-stage wav-stage">

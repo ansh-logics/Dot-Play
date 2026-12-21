@@ -11,6 +11,8 @@
 
 .orb-left {
   position: relative;
+  /* The ring is sized from this box (cq units), so it fills the space on any screen. */
+  container-type: size;
   min-width: 0;
   min-height: 0;
   display: flex;
@@ -27,7 +29,8 @@
 
 /* The ring's box: a square sized to the space. The ring runs at 48% of it, the cover at 41%. */
 .orb-ring {
-  --orb-d: min(58vh, 34vw);
+  /* As big as the space allows, leaving room for the label above and the song below. */
+  --orb-d: min(calc(100cqh - 250px), 92cqw);
   position: relative;
   width: var(--orb-d);
   height: var(--orb-d);
@@ -69,7 +72,7 @@
 }
 
 .orb-fill {
-  stroke: var(--sigp-text);
+  stroke: var(--accent-fill);
   stroke-width: 6px;
 }
 
@@ -99,26 +102,15 @@
 }
 
 .orb-socket.is-play {
-  left: 50%;
-  top: 98%;
   width: 104px;
   height: 104px;
 }
 
-/* At 0.585 and 0.415 of a turn: either side of play/pause, inside the opening. */
+/* Either side of play/pause, just past the cover's edge (placed in OrbitPlayer). */
 .orb-socket.is-prev,
 .orb-socket.is-next {
-  top: 91.3%;
   width: 70px;
   height: 70px;
-}
-
-.orb-socket.is-prev {
-  left: 25.6%;
-}
-
-.orb-socket.is-next {
-  left: 74.4%;
 }
 
 /* The times at the gauge's two ends: where it starts and where it finishes. */
@@ -147,8 +139,9 @@
 .orb-play {
   width: 76px;
   height: 76px;
-  background: var(--sigp-text);
-  color: var(--sigp-card);
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+  transition: transform 0.18s var(--sigp-ease), background 0.6s ease, color 0.6s ease;
 }
 
 .orb-step {
@@ -186,7 +179,7 @@
   justify-content: center;
   gap: 16px;
   max-width: 100%;
-  margin-top: 30px;
+  margin-top: 18px;
 }
 
 .orb-song-text {
@@ -195,7 +188,7 @@
 }
 
 .orb-title {
-  font-size: clamp(28px, 2.6vw, 40px);
+  font-size: clamp(34px, 3.4vw, 56px);
 }
 
 .orb-artist {

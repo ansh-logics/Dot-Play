@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gaugeAt, ringPoint } from "./OrbitPlayer";
+import { fillArc, gaugeAt, ringPoint } from "./OrbitPlayer";
 import { bendAround, curvePathUpTo, fractionNear, pointAt, pointAtX, sampleCurve, type Cubic } from "./curveGeometry";
 
 const WAVE: Cubic[] = [
@@ -62,5 +62,16 @@ describe("orbit gauge", () => {
     const p = ringPoint(0.64);
     expect(p.x).toBeLessThan(50);
     expect(p.y).toBeGreaterThan(50);
+  });
+});
+
+describe("orbit fill arc", () => {
+  it("is empty at the start and a single arc from the gauge's start otherwise", () => {
+    expect(fillArc(0)).toBe("");
+    const half = fillArc(0.5);
+    expect(half.startsWith("M ")).toBe(true);
+    expect(half.split(" A ").length).toBe(2);
+    expect(fillArc(0.3)).toContain(" 0 0 1 ");
+    expect(fillArc(0.9)).toContain(" 0 1 1 ");
   });
 });

@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { SkipBack, SkipForward } from "lucide-react";
 import "./orbit-player.css";
@@ -9,6 +9,8 @@ import { LikeButton } from "../LikeButton";
 import { SettledArt } from "./SettledArt";
 import type { SignaturePlayerProps } from "./SignaturePlayer";
 import { PlayGlyph, SigCornerNotches, SigDock, SigQueueLyricsPanel, slideTransition } from "./sigPlayerParts";
+import { bendAround } from "./curveGeometry";
+import { artAccentStyle } from "../../lib/artAccent";
 
 /** The ring's radius in its 100 x 100 box. */
 const R = 48;
@@ -21,15 +23,38 @@ const GAP = 0.14;
 const START = 0.5 + GAP;
 const SPAN = 1 - 2 * GAP;
 
-/** A point on the ring at `turn` (share of a full turn, clockwise from 12 o'clock), in %. */
-export function ringPoint(turn: number): { x: number; y: number } {
+/** A point at `turn` (share of a full turn, clockwise from 12 o'clock) and `radius`, in %. */
+export function ringPoint(turn: number, radius = R): { x: number; y: number } {
   const a = turn * 2 * Math.PI;
-  return { x: 50 + R * Math.sin(a), y: 50 - R * Math.cos(a) };
+  return { x: 50 + radius * Math.sin(a), y: 50 - radius * Math.cos(a) };
 }
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
-const A = ringPoint(START);
-const B = ringPoint(START + SPAN);
+/** The cover's radius in the ring's box, and where the controls sit: just past its edge. */
+const COVER = 41;
+const CONTROLS = 43.5;
+const PLAY_AT = ringPoint(0.5, CONTROLS);
+const PREV_AT = ringPoint(0.585, CONTROLS);
+const NEXT_AT = ringPoint(0.415, CONTROLS);
+/** Button sizes, the space the cover keeps round them, and how round its bends are. */
+const PLAY = 76;
+const STEP = 50;
+const CLEAR = 10;
+const FILLET = 22;
+
+/** The filled part of the gauge, from its start to `progress`, as an arc. */
+export function fillArc(progress: number): string {
+  const p = Math.min(1, Math.max(0, progress));
+  if (p <= 0) return "";
+  const end = ringPoint(START + p * SPAN);
+  const large = p * SPAN > 0.5 ? 1 : 0;
+  return `M ${r2(A.x)},${r2(A.y)} A ${R},${R} 0 ${large} 1 ${r2(end.x)},${r2(end.y)}`;
+}
+
+function r2(n: number) {
+  return Math.round(n * 100) / 100;
+}
+const A = { x: 50 + R * Math.sin(START * 2 * Math.PI), y: 50 - R * Math.cos(START * 2 * Math.PI) };
+const B = { x: 50 + R * Math.sin((START + SPAN) * 2 * Math.PI), y: 50 - R * Math.cos((START + SPAN) * 2 * Math.PI) };
 /** The gauge as one arc, clockwise, so its dash fills from the start. */
 const RING = `M ${r2(A.x)},${r2(A.y)} A ${R},${R} 0 1 1 ${r2(B.x)},${r2(B.y)}`;
 
@@ -65,6 +90,31 @@ export function OrbitPlayer(props: SignaturePlayerProps) {
   const knob = { left: `${head.x}%`, top: `${head.y}%` };
 
   const ringRef = useRef<HTMLDivElement>(null);
+
+  // The cover is a circle bent smoothly round the three controls, worked out from the ring's
+  // measured size so it follows the screen.
+  const [d, setD] = useState(0);
+  useLayoutEffect(() => {
+    const el = ringRef.current;
+    if (!el) return;
+    const update = () => setD(el.getBoundingClientRect().width);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const coverClip = useMemo(() => {
+    if (d <= 0) return undefined;
+    const c = (COVER / 50) * d; // the cover box's side in px
+    const off = (50 - COVER) / 100 * d; // the cover box's offset inside the ring box
+    const at = (p: { x: number; y: number }, size: number) => ({ x: (p.x / 100) * d - off, y: (p.y / 100) * d - off, radius: size / 2 + CLEAR });
+    const circle = Array.from({ length: 360 }, (_, i) => {
+      const a = (i / 360) * 2 * Math.PI;
+      return { x: c / 2 + (c / 2) * Math.sin(a), y: c / 2 - (c / 2) * Math.cos(a) };
+    });
+    const bent = bendAround(circle, [at(PLAY_AT, PLAY), at(PREV_AT, STEP), at(NEXT_AT, STEP)], FILLET);
+    return `path("M ${bent.map((p) => `${r2(p.x)} ${r2(p.y)}`).join(" L ")} Z")`;
+  }, [d]);
   const timeAt = (e: PointerEvent) => {
     const rect = ringRef.current!.getBoundingClientRect();
     return gaugeAt(turnAt(e.clientX - (rect.left + rect.width / 2), e.clientY - (rect.top + rect.height / 2))) * duration;
@@ -96,25 +146,19 @@ export function OrbitPlayer(props: SignaturePlayerProps) {
   };
 
   return (
-    <div className="scp orb">
+    <div className="scp orb" style={artAccentStyle(props.art?.palette)}>
       <div className="scp-frame">
         <SigCornerNotches {...props} />
         <section className="scp-stage orb-stage">
           <div className="orb-left">
             <span className="scp-kicker">Now playing</span>
             <div className="orb-ring" ref={ringRef}>
-              <div className="orb-cover" onClick={onCoverClick} title={isPlaying ? "Pause" : "Play"}>
+              <div className="orb-cover" style={{ clipPath: coverClip }} onClick={onCoverClick} title={isPlaying ? "Pause" : "Play"}>
                 <SettledArt art={props.art} alt={`${track.title} artwork`} />
               </div>
               <svg className="orb-svg" viewBox="0 0 100 100" aria-hidden="true">
                 <path className="orb-rail" d={RING} vectorEffect="non-scaling-stroke" />
-                <path
-                  className="orb-fill"
-                  d={RING}
-                  pathLength={100}
-                  vectorEffect="non-scaling-stroke"
-                  style={{ strokeDasharray: `${progress * 100} 100` }}
-                />
+                <path className="orb-fill" d={fillArc(progress)} vectorEffect="non-scaling-stroke" />
                 <path
                   className={`orb-hit ${canSeek ? "" : "is-disabled"}`}
                   d={RING}
@@ -143,17 +187,17 @@ export function OrbitPlayer(props: SignaturePlayerProps) {
               <span className="orb-end is-end" style={{ left: `${B.x}%`, top: `${B.y}%` }}>
                 {formatTime(duration)}
               </span>
-              <div className="orb-socket is-play">
+              <div className="orb-socket is-play" style={{ left: `${PLAY_AT.x}%`, top: `${PLAY_AT.y}%` }}>
                 <button type="button" className="orb-play" onClick={props.onPlayPause} disabled={!isReady} aria-label={isPlaying ? "Pause" : "Play"}>
                   <PlayGlyph props={props} size={26} />
                 </button>
               </div>
-              <div className="orb-socket is-prev">
+              <div className="orb-socket is-prev" style={{ left: `${PREV_AT.x}%`, top: `${PREV_AT.y}%` }}>
                 <button type="button" className="orb-step" onClick={props.onPrevious} disabled={!isReady} aria-label="Previous">
                   <SkipBack size={19} fill="currentColor" strokeWidth={1.5} />
                 </button>
               </div>
-              <div className="orb-socket is-next">
+              <div className="orb-socket is-next" style={{ left: `${NEXT_AT.x}%`, top: `${NEXT_AT.y}%` }}>
                 <button type="button" className="orb-step" onClick={props.onNext} disabled={!isReady} aria-label="Next">
                   <SkipForward size={19} fill="currentColor" strokeWidth={1.5} />
                 </button>

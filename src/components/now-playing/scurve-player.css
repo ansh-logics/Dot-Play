@@ -7,6 +7,10 @@
    (--sigp-*), set on .np-root for every family in light and dark. */
 
 .scp {
+  /* The cover's accent (artAccent.ts) for the small things: the progress fill, its knob and
+     the play button. Without one (grey covers), the plain ink. */
+  --accent-fill: var(--art-dark, var(--sigp-text));
+  --accent-ink: var(--art-dark-ink, var(--sigp-card));
   position: absolute;
   inset: 0;
   display: flex;
@@ -30,6 +34,11 @@
   width: 0;
   height: 0;
   pointer-events: none;
+}
+
+html[data-theme="light"] .scp {
+  --accent-fill: var(--art-light, var(--sigp-text));
+  --accent-ink: var(--art-light-ink, var(--sigp-card));
 }
 
 /* ---------- Buttons ---------- */
@@ -225,7 +234,7 @@
 }
 
 .scp-spine-fill {
-  stroke: var(--sigp-text);
+  stroke: var(--accent-fill);
   stroke-width: 5px;
   stroke-linejoin: round;
 }
@@ -257,8 +266,8 @@
   height: clamp(56px, 5vw, 72px);
   border: none;
   border-radius: 50%;
-  background: var(--sigp-text);
-  color: var(--sigp-card);
+  background: var(--accent-fill);
+  color: var(--accent-ink);
   transform: translate(-50%, -50%);
   cursor: pointer;
   transition: transform 0.2s var(--sigp-ease);
@@ -283,7 +292,7 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--sigp-text);
+  background: var(--accent-fill);
   box-shadow: 0 0 0 4px var(--sigp-card);
   transform: translate(-50%, -50%);
   pointer-events: none;
