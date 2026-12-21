@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addListening, addPlay, artistNames, dayKey, emptyStats, estimateFromHistory, formatMinutes, summarize } from "./listeningStats";
+import { addListening, addPlay, artistNames, dayKey, emptyStats, estimateFromHistory, formatMinutes, historyEstimate, mergeStats, shelfDate, summarize } from "./listeningStats";
 
 const song = { videoId: "a1", title: "Sadqay", artist: "Aashir Wajahat, NAYEL & Nehaal Naseem", thumbnailUrl: "x.jpg" };
 const other = { videoId: "b2", title: "Satya", artist: "DIVINE", thumbnailUrl: "y.jpg" };
@@ -64,5 +64,38 @@ describe("listening stats", () => {
     expect(estimateFromHistory(10)).toBe(2100);
     expect(estimateFromHistory(-1)).toBe(0);
     expect(formatMinutes(2100)).toBe("35");
+  });
+});
+
+describe("history estimate", () => {
+  const since = now - 2 * DAY;
+  const shelves = [
+    { title: "Today", items: [song] },
+    { title: "Last week", items: [other, song] },
+    { title: "November", items: [{ ...other, videoId: "c3", title: "Old" }] },
+    { title: "Weird", items: [song] },
+  ];
+
+  it("dates shelves roughly", () => {
+    expect(shelfDate("Yesterday", now)).toBe(now - DAY);
+    expect(dayKey(shelfDate("November", now)!)).toBe("2026-11-15");
+    expect(dayKey(shelfDate("March", now)!)).toBe("2026-03-15");
+    expect(dayKey(shelfDate("December 2025", now)!)).toBe("2025-12-15");
+    expect(shelfDate("Weird", now)).toBeNull();
+  });
+
+  it("counts each older song once, at an average length, and skips shelves after tracking began", () => {
+    const est = historyEstimate(shelves, since, now);
+    expect(Object.keys(est.tracks).sort()).toEqual(["a1", "b2", "c3"]);
+    expect(est.tracks.b2).toMatchObject({ s: 210, p: 1 });
+    expect(summarize(est, now).totalSeconds).toBe(630);
+    expect(est.since).toBeLessThan(since);
+  });
+
+  it("adds measured and estimated together", () => {
+    const real = addListening(emptyStats(since), song, 100, now);
+    const both = mergeStats(real, historyEstimate(shelves, since, now));
+    expect(both.tracks.a1.s).toBe(310);
+    expect(summarize(both, now).totalSeconds).toBe(730);
   });
 });

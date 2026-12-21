@@ -166,15 +166,35 @@
   overflow: hidden;
 }
 
-.stats-bar-fill {
+/* A day's bar: estimated listening (from history) on top, lighter; measured below. */
+.stats-bar-stack {
   width: 100%;
   min-height: 3px;
-  border-radius: 10px;
-  background: var(--st-text);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.stats-bar.is-today .stats-bar-fill {
+.stats-bar-fill {
+  width: 100%;
+  flex-basis: 0;
+  min-height: 3px;
+  border-radius: 10px;
+  background: var(--st-text);
+}
+
+.stats-bar-fill.is-estimated {
+  background: color-mix(in srgb, var(--st-text) 32%, transparent);
+}
+
+.stats-approx {
+  margin-right: 0.08em;
+  font-weight: 700;
+  color: var(--st-text2);
+}
+
+.stats-bar.is-today .stats-bar-fill:not(.is-estimated) {
   background: var(--st-accent);
 }
 

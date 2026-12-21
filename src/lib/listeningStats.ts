@@ -243,3 +243,64 @@ export function useListeningStats(): ListeningStats {
 export function resetStatsMemory(): void {
   current = null;
 }
+
+// ---------- Before tracking: an estimate from the listening history ----------
+
+const MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+
+/**
+ * A rough date for a history shelf ("Today", "Yesterday", "This week", "Last week", "March",
+ * "March 2025"), or null for a title it can't read.
+ */
+export function shelfDate(title: string, now = Date.now()): number | null {
+  const t = title.trim().toLowerCase();
+  if (t === "today") return now;
+  if (t === "yesterday") return now - 86_400_000;
+  if (t === "this week") return now - 3 * 86_400_000;
+  if (t === "last week") return now - 10 * 86_400_000;
+  const m = /^([a-z]+)(?:\s+(\d{4}))?$/.exec(t);
+  const month = m ? MONTH_NAMES.indexOf(m[1]) : -1;
+  if (!m || month === -1) return null;
+  const current = new Date(now);
+  let year = m[2] ? Number(m[2]) : current.getFullYear();
+  if (!m[2] && month > current.getMonth()) year -= 1;
+  // Mid-month, but never inside the last two weeks (those have their own shelves).
+  return Math.min(new Date(year, month, 15, 12).getTime(), now - 15 * 86_400_000);
+}
+
+export interface HistoryShelf {
+  title: string;
+  items: StatTrack[];
+}
+
+/**
+ * The listening history as stats: each song once, as one play of an average song's length,
+ * on its shelf's date. Shelves from the day tracking began onward are left out, so nothing is
+ * counted twice.
+ */
+export function historyEstimate(shelves: HistoryShelf[], since: number, now = Date.now()): ListeningStats {
+  let est = emptyStats(since);
+  const seen = new Set<string>();
+  const sinceDay = dayKey(since);
+  for (const shelf of shelves) {
+    const at = shelfDate(shelf.title, now);
+    if (at === null || dayKey(at) >= sinceDay) continue;
+    for (const item of shelf.items) {
+      if (!item.videoId || seen.has(item.videoId)) continue;
+      seen.add(item.videoId);
+      est = addPlay(addListening(est, item, AVERAGE_SONG_SECONDS, at), item, at);
+      est.since = Math.min(est.since, at);
+    }
+  }
+  return est;
+}
+
+/** Two sets of stats added together (measured + estimated). */
+export function mergeStats(a: ListeningStats, b: ListeningStats): ListeningStats {
+  const add = <T extends Tally>(x: Record<string, T>, y: Record<string, T>): Record<string, T> => {
+    const out: Record<string, T> = { ...x };
+    for (const [k, v] of Object.entries(y)) out[k] = out[k] ? { ...out[k], ...v, s: out[k].s + v.s, p: out[k].p + v.p } : v;
+    return out;
+  };
+  return { version: 1, since: Math.min(a.since, b.since), days: add(a.days, b.days), tracks: add(a.tracks, b.tracks), artists: add(a.artists, b.artists) };
+}

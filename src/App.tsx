@@ -1358,7 +1358,7 @@ function App() {
       );
     }
     if (activeNav === "stats") {
-      return <StatsView historyCount={historySections.reduce((n, s) => n + s.items.length, 0)} />;
+      return <StatsView history={historySections} />;
     }
     if (activeNav === "together") {
       return (

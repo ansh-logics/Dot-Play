@@ -1,24 +1,28 @@
 import { memo, useMemo } from "react";
 import { Flame } from "lucide-react";
 import "../styles/stats.css";
-import { estimateFromHistory, formatMinutes, summarize, useListeningStats } from "../lib/listeningStats";
+import { AVERAGE_SONG_SECONDS, formatMinutes, historyEstimate, mergeStats, summarize, useListeningStats, type HistoryShelf } from "../lib/listeningStats";
 
 interface StatsViewProps {
-  /** Songs in the listening history, for the estimate of time before stats began. */
-  historyCount: number;
+  /** The listening history's shelves, for the estimate of listening before stats began. */
+  history: HistoryShelf[];
 }
 
 /**
  * Listening stats: total minutes (big, like the posters), today / this week / this month, the
- * last two weeks as bars, the listening streak, and the top songs and artists by minutes. All
- * from real listening time kept on this device; time before tracking began is shown apart, as
- * an estimate from the history.
+ * last two weeks as bars, the listening streak, and the top songs and artists by minutes.
+ * Measured time (kept on this device since stats began) and the history from before that
+ * (each song as one play of an average length) are shown together; the estimated part is
+ * marked "≈" and drawn lighter in the bars.
  */
-export const StatsView = memo(function StatsView({ historyCount }: StatsViewProps) {
+export const StatsView = memo(function StatsView({ history }: StatsViewProps) {
   const stats = useListeningStats();
+  const estimated = useMemo(() => historyEstimate(history, stats.since), [history, stats.since]);
   // Re-summarised when the stats change (every few seconds while playing).
-  const s = useMemo(() => summarize(stats), [stats]);
-  const estimate = estimateFromHistory(historyCount);
+  const s = useMemo(() => summarize(mergeStats(stats, estimated)), [stats, estimated]);
+  const measured = useMemo(() => summarize(stats), [stats]);
+  const estSeconds = s.totalSeconds - measured.totalSeconds;
+  const approx = estSeconds > 0 ? "≈ " : "";
   const peak = Math.max(60, ...s.recent.map((d) => d.seconds));
   const since = new Date(stats.since).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
   const empty = s.totalSeconds < 60;
@@ -28,16 +32,20 @@ export const StatsView = memo(function StatsView({ historyCount }: StatsViewProp
       <header className="stats-hero">
         <span className="stats-kicker">Your listening</span>
         <div className="stats-total">
-          <span className="stats-total-number">{formatMinutes(s.totalSeconds)}</span>
+          <span className="stats-total-number">
+            {approx && <span className="stats-approx">≈</span>}
+            {formatMinutes(s.totalSeconds)}
+          </span>
           <span className="stats-total-unit">minutes</span>
         </div>
         <p className="stats-since">
-          Since {since}
-          {s.totalPlays > 0 && ` · ${s.totalPlays.toLocaleString()} plays`}
+          {formatMinutes(measured.totalSeconds)} min measured since {since}
+          {s.totalPlays > 0 && ` · ${approx}${s.totalPlays.toLocaleString()} plays`}
         </p>
-        {estimate > 0 && (
+        {estSeconds > 0 && (
           <p className="stats-estimate">
-            Plus about {formatMinutes(estimate)} minutes before stats began, estimated from your history.
+            ≈ {formatMinutes(estSeconds)} min from your history before that, counting each song as about{" "}
+            {Math.round(AVERAGE_SONG_SECONDS / 60 * 10) / 10} minutes. Lighter in the bars.
           </p>
         )}
       </header>
@@ -73,14 +81,21 @@ export const StatsView = memo(function StatsView({ historyCount }: StatsViewProp
           <section className="stats-panel" aria-label="Last two weeks">
             <h3 className="stats-panel-title">Last two weeks</h3>
             <div className="stats-bars">
-              {s.recent.map((d) => (
-                <div key={d.key} className={`stats-bar ${d.isToday ? "is-today" : ""}`} title={`${d.key}: ${formatMinutes(d.seconds)} min`}>
+              {s.recent.map((d, i) => {
+                const real = measured.recent[i]?.seconds ?? 0;
+                const est = Math.max(0, d.seconds - real);
+                return (
+                <div key={d.key} className={`stats-bar ${d.isToday ? "is-today" : ""}`} title={`${d.key}: ${est > 0 ? "≈ " : ""}${formatMinutes(d.seconds)} min`}>
                   <div className="stats-bar-track">
-                    <div className="stats-bar-fill" style={{ height: `${(d.seconds / peak) * 100}%` }} />
+                    <div className="stats-bar-stack" style={{ height: `${(d.seconds / peak) * 100}%` }}>
+                      {est > 0 && <div className="stats-bar-fill is-estimated" style={{ flexGrow: est }} />}
+                      {real > 0 && <div className="stats-bar-fill" style={{ flexGrow: real }} />}
+                    </div>
                   </div>
                   <span className="stats-bar-label">{d.label.slice(0, 2)}</span>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </section>
 
@@ -97,6 +112,7 @@ export const StatsView = memo(function StatsView({ historyCount }: StatsViewProp
                       <span className="stats-row-sub">{t.artist}</span>
                     </span>
                     <span className="stats-row-value">
+                      {estimated.tracks[t.videoId] ? "≈ " : ""}
                       {formatMinutes(t.seconds)} min
                       <small>{t.plays} {t.plays === 1 ? "play" : "plays"}</small>
                     </span>
@@ -114,6 +130,7 @@ export const StatsView = memo(function StatsView({ historyCount }: StatsViewProp
                       <span className="stats-row-title">{a.name}</span>
                     </span>
                     <span className="stats-row-value">
+                      {estimated.artists[a.name] ? "≈ " : ""}
                       {formatMinutes(a.seconds)} min
                       <small>{a.plays} {a.plays === 1 ? "play" : "plays"}</small>
                     </span>
