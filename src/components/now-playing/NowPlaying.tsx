@@ -30,6 +30,7 @@ import { ControlDeck } from "./ControlDeck";
 import { QueuePanel, type QueueContextMenuHandler } from "./QueuePanel";
 import { useLyrics } from "./useLyrics";
 import { SkinWheel } from "./SkinWheel";
+import { SCurvePlayer } from "./SCurvePlayer";
 import { VinylRecord } from "./VinylRecord";
 import { CassetteDeck } from "./CassetteDeck";
 import { FlowStage } from "./FlowStage";
@@ -38,7 +39,8 @@ import { SignaturePlayer } from "./SignaturePlayer";
 import { useWindowFullscreen } from "../../lib/useWindowFullscreen";
 import { useSettledArtwork } from "./useSettledArtwork";
 import { SettledArt } from "./SettledArt";
-import { loadSkin, saveSkin, type PlayerSkinId } from "../../lib/playerSkins";
+import { PLAYER_LOOKS, getSkin, lookOf, nextSkin, saveSkin, type PlayerSkinId } from "../../lib/playerSkins";
+import { useAppSkin } from "../../lib/appTheme";
 import { StatsForNerds } from "./StatsForNerds";
 import type { DeckStatsSnapshot } from "../../lib/usePlayback";
 
@@ -115,7 +117,7 @@ function NowPlayingScreen(props: NowPlayingProps) {
 
   const [lyricsOn, setLyricsOn] = useState(() => !window.matchMedia("(max-width: 819px), (max-height: 599px)").matches);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [skin, setSkin] = useState<PlayerSkinId>(loadSkin);
+  const [skin, setSkin] = useState<PlayerSkinId>(getSkin);
   const [wheelOpen, setWheelOpen] = useState(false);
   // Open state of the "Stats for nerds" panel; it lasts only as long as this view.
   const [statsOpen, setStatsOpen] = useState(false);
@@ -189,13 +191,31 @@ function NowPlayingScreen(props: NowPlayingProps) {
     },
     [revealSkin],
   );
+
+  // Each app look keeps its own player style: when the look changes, show that look's pick.
+  const appSkin = useAppSkin();
+  useEffect(() => {
+    const id = getSkin();
+    if (id !== skinRef.current) {
+      skinRef.current = id;
+      setSkin(id);
+    }
+  }, [appSkin]);
   const { data: lyrics, status: lyricsStatus } = useLyrics(track, props.duration);
   const hasLyrics = lyricsStatus === "synced" || lyricsStatus === "plain" || lyricsStatus === "loading";
   const showLyrics = lyricsOn && hasLyrics;
   // The Cassette deck fills the stage and shows lyrics on its own screen, not beside it.
   const onDeck = skin === "cassette";
   // The Signature player draws the whole screen itself: cover, controls and lyrics/queue cards.
-  const sig = skin === "signature";
+  const sig = lookOf(skin) === "signature";
+  // The Signature look's styles each draw the whole screen; S-Curve is the second one.
+  const SigPlayer = skin === "scurve" ? SCurvePlayer : SignaturePlayer;
+  // Glass picks its style on the spinning wheel; Signature's style button steps to the next.
+  const wheelPicker = PLAYER_LOOKS[lookOf(skin)].picker === "wheel";
+  const openStyle = useCallback(() => {
+    if (wheelPicker) setWheelOpen((v) => !v);
+    else chooseSkin(nextSkin(skin));
+  }, [wheelPicker, chooseSkin, skin]);
   const lyricsBeside = showLyrics && !onDeck;
   const layoutKey = `${lyricsBeside}-${compact}`;
 
@@ -372,12 +392,12 @@ function NowPlayingScreen(props: NowPlayingProps) {
         else setLyricsOn((v) => !v);
       } else if (action === "npStyle") {
         e.preventDefault();
-        setWheelOpen((v) => !v);
+        openStyle();
       }
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [sheetOpen, wheelOpen, statsOpen, lyricsPickerOpen, lyricsExpanded, sig, setSheet, onClose]);
+  }, [sheetOpen, wheelOpen, statsOpen, lyricsPickerOpen, lyricsExpanded, sig, setSheet, onClose, openStyle]);
 
   useEffect(() => {
     if (sheetOpen) listScrollRef.current?.querySelector<HTMLElement>("[role='tab'][aria-selected='true']")?.focus({ preventScroll: true });
@@ -387,7 +407,8 @@ function NowPlayingScreen(props: NowPlayingProps) {
     <motion.div
       ref={rootRef}
       className="np-root"
-      data-skin={skin}
+      data-skin={sig ? "signature" : skin}
+      data-style={skin}
       role="dialog"
       aria-modal="true"
       aria-label={`Now playing: ${track.title} by ${track.artist}`}
@@ -403,7 +424,7 @@ function NowPlayingScreen(props: NowPlayingProps) {
     >
       {!sig && <NowPlayingBackdrop palette={palette} artworkUrl={art?.url} />}
       {sig && (
-        <SignaturePlayer
+        <SigPlayer
           {...props}
           art={art}
           lyrics={lyrics}
@@ -414,7 +435,7 @@ function NowPlayingScreen(props: NowPlayingProps) {
           reduceMotion={reduceMotion}
           lyricsPaused={revealing}
           onOpenLyricsPicker={openLyricsPicker}
-          onOpenStyle={() => setWheelOpen((v) => !v)}
+          onOpenStyle={openStyle}
           isFullscreen={isFullscreen}
           onToggleFullscreen={() => void toggleFullscreen()}
           expanded={lyricsExpanded}
@@ -423,7 +444,7 @@ function NowPlayingScreen(props: NowPlayingProps) {
       )}
 
       {/* Hover the left edge to summon the style wheel. */}
-      <div
+      {wheelPicker && <div
         className="np-wheel-hotzone"
         aria-hidden="true"
         onPointerEnter={() => {
@@ -432,14 +453,14 @@ function NowPlayingScreen(props: NowPlayingProps) {
         onPointerLeave={() => {
           if (edgeTimer.current) window.clearTimeout(edgeTimer.current);
         }}
-      />
-      <SkinWheel
+      />}
+      {wheelPicker && <SkinWheel
         open={wheelOpen}
         skin={skin}
         onSelect={chooseSkin}
         onClose={closeWheel}
         reduceMotion={reduceMotion}
-      />
+      />}
       {statsOpen && props.getDeckStats && (
         <StatsForNerds
           getStats={props.getDeckStats}

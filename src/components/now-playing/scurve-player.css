@@ -1,0 +1,385 @@
+/* ---------- The S-curve player (a second Signature player style) ----------
+
+   One card on the base: the cover on the left cut by an S-shaped edge, the play button riding
+   the edge where it turns, a progress spine along the edge; the queue or lyrics on the right
+   with the seek line and transport under them. Uses the Signature player's colour tokens
+   (--sigp-*), set on .np-root for every family in light and dark. */
+
+.scp {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px clamp(12px, 2vw, 28px) clamp(12px, 2vw, 28px);
+  /* Room for the window's traffic lights on macOS. */
+  padding-top: max(12px, env(titlebar-area-height, 0px));
+  color: var(--sigp-text);
+  animation: scp-in 0.5s var(--sigp-ease) both;
+}
+
+@keyframes scp-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.99);
+  }
+}
+
+.scp-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* ---------- Top bar ---------- */
+
+.scp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* Clear the macOS traffic lights on the left. */
+  padding-left: 72px;
+}
+
+.scp-bar-end,
+.scp-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.scp-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--sigp-card);
+  color: var(--sigp-text2);
+  cursor: pointer;
+  transition: background 0.15s var(--sigp-ease), color 0.15s var(--sigp-ease), transform 0.15s var(--sigp-ease);
+}
+
+.scp-icon:hover:not(:disabled) {
+  background: var(--sigp-raised);
+  color: var(--sigp-text);
+}
+
+.scp-icon:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.scp-icon:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.scp-icon.is-bare {
+  background: transparent;
+}
+
+.scp-icon.is-strong {
+  color: var(--sigp-text);
+}
+
+.scp-icon.is-on {
+  color: var(--sigp-text);
+  background: var(--sigp-raised);
+}
+
+.scp-icon.is-soft {
+  background: color-mix(in srgb, var(--sigp-card) 80%, transparent);
+}
+
+/* ---------- The stage ---------- */
+
+.scp-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  border-radius: var(--sigp-r);
+  background: var(--sigp-grain, none), var(--sigp-card);
+  overflow: hidden;
+}
+
+/* ---------- Left wing: cover, song, spine and the play button ---------- */
+
+.scp-wing {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+.scp-art {
+  position: absolute;
+  inset: 0;
+}
+
+.scp-art .np-art {
+  position: absolute;
+  inset: 0;
+}
+
+/* The foot of the cover darkens into the card so the song reads over it. */
+.scp-art-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, color-mix(in srgb, var(--sigp-card) 92%, transparent) 0%, color-mix(in srgb, var(--sigp-card) 25%, transparent) 38%, transparent 62%);
+  pointer-events: none;
+}
+
+.scp-song {
+  position: absolute;
+  left: clamp(20px, 2.6vw, 36px);
+  right: 22%;
+  bottom: clamp(20px, 2.6vw, 34px);
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.scp-song-text {
+  min-width: 0;
+}
+
+.scp-kicker {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sigp-card) 82%, transparent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sigp-text2);
+}
+
+.scp-title {
+  margin: 0;
+  font-family: var(--font-heading, inherit);
+  font-size: clamp(26px, 3vw, 44px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  color: var(--sigp-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scp-artist {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sigp-text2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scp-artist.is-error {
+  color: var(--sigp-accent);
+}
+
+.scp-spine {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.scp-spine path {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.scp-spine-rail {
+  stroke: color-mix(in srgb, var(--sigp-text) 14%, transparent);
+  stroke-width: 4px;
+}
+
+.scp-spine-fill {
+  stroke: var(--sigp-text);
+  stroke-width: 5px;
+  stroke-dasharray: 1 1;
+  transition: stroke-dashoffset 0.3s linear;
+}
+
+/* The play button on the curve's turn, ringed in the card colour so it looks cut into it. */
+.scp-orb {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: clamp(56px, 5vw, 72px);
+  height: clamp(56px, 5vw, 72px);
+  border: none;
+  border-radius: 50%;
+  background: var(--sigp-text);
+  color: var(--sigp-card);
+  box-shadow: 0 0 0 8px var(--sigp-card);
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  transition: transform 0.2s var(--sigp-ease);
+}
+
+.scp-orb:hover:not(:disabled) {
+  transform: translate(-50%, -50%) scale(1.05);
+}
+
+.scp-orb:active:not(:disabled) {
+  transform: translate(-50%, -50%) scale(0.95);
+}
+
+.scp-orb:disabled {
+  cursor: default;
+}
+
+.scp-orb-icon {
+  position: absolute;
+  display: grid;
+  place-items: center;
+}
+
+/* ---------- Right wing ---------- */
+
+.scp-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(20px, 2.4vw, 32px) clamp(20px, 2.4vw, 32px) clamp(18px, 2vw, 26px) clamp(40px, 4.2vw, 60px);
+}
+
+.scp-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.scp-tabs {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--sigp-base);
+}
+
+html[data-theme="light"] .scp-tabs {
+  background: var(--sigp-raised);
+}
+
+.scp-tab {
+  position: relative;
+  min-width: 84px;
+  height: 34px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sigp-text2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.scp-tab:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.scp-tab.is-active {
+  color: var(--sigp-card);
+}
+
+.scp-tab-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--sigp-text);
+}
+
+.scp-tab-label {
+  position: relative;
+}
+
+.scp-time {
+  border: none;
+  background: none;
+  padding: 4px 6px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--sigp-text2);
+  cursor: pointer;
+}
+
+.scp-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.scp-deck {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sigp-text) 10%, transparent);
+}
+
+.scp-transport {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.scp .np-slider-rail {
+  background: color-mix(in srgb, var(--sigp-text) 14%, transparent);
+}
+
+.scp .np-slider-fill,
+.scp .np-slider-knob {
+  background: var(--sigp-text);
+}
+
+.scp-volume {
+  width: clamp(64px, 7vw, 110px);
+}
+
+/* ---------- Narrow windows: cover on top, the rest below ---------- */
+
+@media (max-width: 819px) {
+  .scp-stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(260px, 52vh) minmax(0, 1fr);
+  }
+
+  .scp-side {
+    padding-left: clamp(20px, 2.4vw, 32px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scp {
+    animation: none;
+  }
+
+  .scp-spine-fill {
+    transition: none;
+  }
+}
