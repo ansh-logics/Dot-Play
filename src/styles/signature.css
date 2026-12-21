@@ -1,0 +1,486 @@
+/* ==========================================================================
+   Signature: the desktop app's look from 2.0.
+   The menu sits on a dark base, the page is one big sheet with deep curves, the player is a
+   pill floating at the bottom of the sheet, and a light grain lies over everything.
+
+   Light and dark come from <html data-theme> (lib/appTheme.ts). Only the page sheet changes
+   with it: the frame, the menu, the player pill, Now Playing, menus and dialogs stay dark.
+   ========================================================================== */
+
+:root {
+  --sig-base: #000000;
+  --sig-sheet: #0b0b0c;
+  --sig-pill: #212124;
+  --sig-pill-rim: rgba(255, 255, 255, 0.08);
+  --sig-accent: #ff5a5f;
+  --sig-r-sheet: 30px;
+  --sig-r-card: 20px;
+  --sig-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sidebar-width: 232px;
+}
+
+html[data-theme="light"] {
+  --sig-base: #0b0b0c;
+  --sig-sheet: #f0ede6;
+  --sig-pill: #151413;
+  --sig-pill-rim: rgba(255, 255, 255, 0.04);
+  --sig-accent: #d71921;
+}
+
+/* ---------- The frame: dark base, menu on it, one page sheet ---------- */
+
+.music-app-layout {
+  background: var(--sig-base);
+}
+
+/* The old two-panel frame is gone. */
+.app-body-container::before,
+.app-body-container::after {
+  display: none;
+}
+
+.app-sidebar {
+  margin: 0;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 22px 12px 16px 14px;
+}
+
+.app-main-area {
+  margin: 8px 8px 8px 0;
+  height: calc(100% - 16px);
+  border: 0;
+  border-radius: var(--sig-r-sheet);
+  background: var(--sig-sheet);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+/* Room under the page for the floating player. */
+.app-main-content {
+  padding-bottom: 120px;
+}
+
+/* Grain over everything, like film: one fixed layer, painted once. */
+.music-app-layout::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- Light sheet: chalk page, ink text ---------- */
+
+html[data-theme="light"] .app-main-area {
+  color-scheme: light;
+  color: #151413;
+  box-shadow: none;
+  --bg-oled: #f0ede6;
+  --bg-surface: #f7f5f1;
+  --bg-card: rgba(21, 20, 19, 0.05);
+  --bg-card-hover: rgba(21, 20, 19, 0.09);
+  --bg-elevated: #ffffff;
+  --text-primary: #151413;
+  --text-secondary: #66625d;
+  --text-tertiary: #7a756f;
+  --border-subtle: rgba(21, 20, 19, 0.07);
+  --border-glass: rgba(21, 20, 19, 0.12);
+  --border-active: rgba(21, 20, 19, 0.24);
+  --glass-fill: rgba(255, 255, 255, 0.72);
+  --glass-fill-hover: #ffffff;
+  --glass-fill-strong: #ffffff;
+  --glass-rim: rgba(21, 20, 19, 0.1);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --glass-shadow: 0 10px 28px -14px rgba(40, 30, 20, 0.35);
+  --glass-panel-fill: rgba(255, 255, 255, 0.94);
+  --glass-panel-rim: rgba(21, 20, 19, 0.1);
+}
+
+html[data-theme="light"] .app-top-bar {
+  background: linear-gradient(180deg, #f0ede6 0%, rgba(240, 237, 230, 0.7) 60%, rgba(240, 237, 230, 0) 100%);
+}
+
+html[data-theme="light"] .top-search-input {
+  box-shadow: var(--glass-highlight), 0 8px 22px -12px rgba(40, 30, 20, 0.35);
+}
+
+html[data-theme="light"] .top-search-input::placeholder {
+  color: var(--text-tertiary);
+}
+
+html[data-theme="light"] .top-search-input:focus {
+  border-color: var(--border-active);
+}
+
+html[data-theme="light"] .top-search-panel {
+  border-top-color: var(--border-subtle);
+  box-shadow: 0 26px 50px -20px rgba(40, 30, 20, 0.35);
+}
+
+html[data-theme="light"] .top-search-row.is-active,
+html[data-theme="light"] .top-search-row-remove:hover {
+  background: rgba(21, 20, 19, 0.07);
+}
+
+html[data-theme="light"] .app-main-area :is(.section-heading, .carousel-heading-label),
+html[data-theme="light"] .app-main-area :is(.search-clear-btn, .top-search-row-remove, .carousel-arrow-btn):hover {
+  color: var(--text-primary);
+}
+
+html[data-theme="light"] .app-main-content::-webkit-scrollbar-thumb {
+  background: rgba(21, 20, 19, 0.14);
+}
+
+html[data-theme="light"] .app-main-content::-webkit-scrollbar-thumb:hover {
+  background: rgba(21, 20, 19, 0.26);
+}
+
+/* ---------- Home ---------- */
+
+/* Section titles: bigger and tighter, like the Android app. */
+.app-main-area .section-heading,
+.app-main-area .carousel-heading-label {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+/* Covers get the deeper Signature curve. */
+.app-main-area :is(.card-thumb-wrap, .mood-tile) {
+  border-radius: var(--sig-r-card);
+}
+
+/* On chalk, covers lift with a soft warm shadow instead of a hairline. */
+html[data-theme="light"] .app-main-area .card-thumb-wrap {
+  background: #e4e0d8;
+  box-shadow: 0 10px 24px -14px rgba(40, 30, 20, 0.45);
+}
+
+html[data-theme="light"] .app-main-area .track-card:is(:hover, :focus-visible) .card-thumb-wrap {
+  box-shadow: 0 18px 32px -16px rgba(40, 30, 20, 0.55);
+}
+
+html[data-theme="light"] .app-main-area .track-card:focus-visible .card-thumb-wrap {
+  box-shadow: 0 0 0 2px #151413, 0 18px 32px -16px rgba(40, 30, 20, 0.55);
+}
+
+html[data-theme="light"] .app-main-area .artwork-image-container {
+  background: #e4e0d8;
+}
+
+/* ---------- The floating player ---------- */
+
+.player-pill-dock {
+  /* Dark in both themes: the pill keeps the app's dark colours whatever the page is. */
+  color-scheme: dark;
+  --text-primary: #f4f3f1;
+  --text-secondary: #a09d99;
+  --text-tertiary: #86827d;
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-glass: rgba(255, 255, 255, 0.12);
+  --border-active: rgba(255, 255, 255, 0.22);
+  --bg-card: rgba(255, 255, 255, 0.05);
+  --bg-card-hover: rgba(255, 255, 255, 0.09);
+  --glass-fill: rgba(255, 255, 255, 0.06);
+  --glass-fill-hover: rgba(255, 255, 255, 0.1);
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  z-index: 45;
+  width: min(880px, calc(100% - 40px));
+  transform: translateX(-50%);
+  color: var(--text-primary);
+  pointer-events: none;
+}
+
+.player-pill {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  height: 66px;
+  padding: 0 14px 0 9px;
+  border-radius: 999px;
+  background: var(--sig-pill);
+  box-shadow: 0 0 0 1px var(--sig-pill-rim), 0 22px 50px -18px rgba(0, 0, 0, 0.7);
+  pointer-events: auto;
+  animation: player-pill-rise 0.5s var(--sig-ease) both;
+}
+
+@keyframes player-pill-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+.player-pill-song {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.player-pill-art {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: pointer;
+  background: #2c2c30;
+  transition: transform 0.25s var(--sig-ease);
+}
+
+.player-pill-art:hover {
+  transform: scale(1.05);
+}
+
+.player-pill-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.player-pill-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.player-pill-title {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: 650;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.player-pill-artist {
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-pill-artist.is-error {
+  color: var(--sig-accent);
+}
+
+.player-pill-like {
+  flex: none;
+}
+
+.player-pill-transport {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.player-pill-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.player-pill-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+}
+
+.player-pill-btn:active {
+  transform: scale(0.92);
+}
+
+.player-pill-btn.is-active {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text-primary);
+}
+
+/* Play / pause: a chalk circle, the one bright thing on the pill. */
+.player-pill-play {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #f4f3f1;
+  color: #151413;
+  cursor: pointer;
+  transition: transform 0.2s var(--sig-ease);
+}
+
+.player-pill-play:hover {
+  transform: scale(1.06);
+}
+
+.player-pill-play:active {
+  transform: scale(0.94);
+}
+
+.player-pill-spin {
+  animation: player-pill-spin 0.9s linear infinite;
+}
+
+@keyframes player-pill-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.player-pill-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+}
+
+.player-pill-time {
+  margin-right: 8px;
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.player-pill-volume {
+  display: flex;
+  align-items: center;
+}
+
+.player-pill-volume input {
+  width: 0;
+  opacity: 0;
+  margin: 0;
+  accent-color: #f4f3f1;
+  transition: width 0.25s var(--sig-ease), opacity 0.2s ease;
+}
+
+.player-pill-volume:hover input,
+.player-pill-volume:focus-within input {
+  width: 76px;
+  opacity: 1;
+}
+
+/* The song's progress: a hairline along the bottom of the pill that thickens under the mouse. */
+.player-pill-scrubber {
+  position: absolute;
+  left: 34px;
+  right: 34px;
+  bottom: 0;
+  height: 10px;
+  margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.player-pill-scrubber::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--sig-accent) calc(var(--played) * 100%), rgba(255, 255, 255, 0.14) calc(var(--played) * 100%));
+  transition: height 0.15s ease;
+}
+
+.player-pill-scrubber:hover::-webkit-slider-runnable-track {
+  height: 4px;
+}
+
+.player-pill-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 10px;
+  height: 10px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: #f4f3f1;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.player-pill-scrubber:hover::-webkit-slider-thumb {
+  opacity: 1;
+  margin-top: -3px;
+}
+
+.player-pill-scrubber:disabled {
+  cursor: default;
+}
+
+/* ---------- The queue: a dark card above the pill ---------- */
+
+.player-pill-queue {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  width: min(400px, 100%);
+  padding: 14px 12px 12px;
+  border-radius: 26px;
+  background: var(--sig-pill);
+  box-shadow: 0 0 0 1px var(--sig-pill-rim), 0 30px 70px -24px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  transform: translateY(14px) scale(0.98);
+  transform-origin: 100% 100%;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.32s var(--sig-ease);
+}
+
+.player-pill-queue.is-open {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.player-pill-queue .sidebar-player-queue.open {
+  margin-top: 0;
+  padding-top: 0;
+  border-top-color: transparent;
+}
+
+.player-pill-queue .sidebar-queue-list {
+  max-height: min(52vh, 460px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player-pill,
+  .player-pill-queue {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Narrow windows: drop the times and the volume slider first. */
+@media (max-width: 1100px) {
+  .player-pill-time,
+  .player-pill-volume input {
+    display: none;
+  }
+}

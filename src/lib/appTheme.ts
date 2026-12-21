@@ -1,0 +1,53 @@
+/**
+ * The app's light / dark look (the Signature theme). The page sheet follows it; the frame,
+ * the sidebar, Now Playing and menus stay dark in both.
+ *
+ * "system" follows the computer's setting and changes with it. The choice is stored, and the
+ * result is written to <html data-theme="light|dark"> for the CSS (styles/signature.css).
+ */
+
+export type ThemeChoice = "system" | "light" | "dark";
+export type AppTheme = "light" | "dark";
+
+const STORAGE_KEY = "dot_app_theme";
+const listeners = new Set<() => void>();
+const media = typeof window !== "undefined" ? window.matchMedia?.("(prefers-color-scheme: light)") : undefined;
+
+export function loadThemeChoice(): ThemeChoice {
+  try {
+    const value = localStorage.getItem(STORAGE_KEY);
+    return value === "light" || value === "dark" ? value : "system";
+  } catch {
+    return "system";
+  }
+}
+
+/** The theme the app shows for a choice, right now. */
+export function resolveTheme(choice: ThemeChoice, systemPrefersLight: boolean): AppTheme {
+  if (choice === "system") return systemPrefersLight ? "light" : "dark";
+  return choice;
+}
+
+function apply(): void {
+  if (typeof document === "undefined") return;
+  document.documentElement.dataset.theme = resolveTheme(loadThemeChoice(), media?.matches ?? false);
+  listeners.forEach((fn) => fn());
+}
+
+export function saveThemeChoice(choice: ThemeChoice): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, choice);
+  } catch {
+    // storage unavailable: the choice lasts until the app closes
+  }
+  apply();
+}
+
+/** Notifies when the shown theme changes (a new choice, or the system switching). */
+export function subscribeTheme(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+apply();
+media?.addEventListener?.("change", apply);

@@ -1,0 +1,207 @@
+import { memo, useEffect, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { ListMusic, Loader2, Maximize2, MonitorPlay, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
+import { ArtworkImage } from "./ArtworkImage";
+import { ArtistLinks } from "./ArtistLinks";
+import { LikeButton } from "./LikeButton";
+import type { PlaybackState } from "../lib/engine/deck";
+import { cleanDisplayTitle } from "../lib/displayText";
+import { formatTime } from "../lib/formatTime";
+import type { SearchResult } from "../lib/search";
+import { isTauriEnvironment } from "../lib/search";
+import { openImmersive } from "../lib/immersive";
+import { keyHint, useKeyOverrides } from "../lib/keyBindings";
+
+interface PlayerPillProps {
+  track: SearchResult;
+  isQueueOpen: boolean;
+  isPlayerReady: boolean;
+  playerState: PlaybackState;
+  currentTime: number;
+  duration: number;
+  playbackError: string | null;
+  volume: number;
+  isMuted: boolean;
+  onToggleQueue: () => void;
+  onOpenNowPlaying: () => void;
+  onBeginScrub: () => void;
+  onScrub: (seconds: number) => void;
+  onEndScrub: (seconds: number) => void;
+  onToggleMute: () => void;
+  onVolumeChange: (volume: number) => void;
+  onPrevious: () => void;
+  onPlayPause: () => void;
+  onNext: () => void;
+  canLike: boolean;
+  onToggleLike: () => void;
+  /** Right-click on the cover or title: the song menu. */
+  onContextMenu: (e: ReactMouseEvent) => void;
+  /** The queue, shown in a card above the pill while it is open. */
+  children: ReactNode;
+}
+
+/**
+ * The player as a black pill floating at the bottom of the page (the Signature look). The cover
+ * and title open Now Playing; the queue opens in a card above the pill.
+ */
+export const PlayerPill = memo(function PlayerPill({
+  track,
+  isQueueOpen,
+  isPlayerReady,
+  playerState,
+  currentTime,
+  duration,
+  playbackError,
+  volume,
+  isMuted,
+  onToggleQueue,
+  onOpenNowPlaying,
+  onBeginScrub,
+  onScrub,
+  onEndScrub,
+  onToggleMute,
+  onVolumeChange,
+  onPrevious,
+  onPlayPause,
+  onNext,
+  canLike,
+  onToggleLike,
+  onContextMenu,
+  children,
+}: PlayerPillProps) {
+  const keyOverrides = useKeyOverrides();
+  const isPlaying = playerState === "playing";
+  const isBusy = playerState === "buffering" || !isPlayerReady;
+  const played = duration > 0 ? Math.min(1, Math.max(0, currentTime / duration)) : 0;
+
+  // Escape closes the queue card.
+  useEffect(() => {
+    if (!isQueueOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onToggleQueue();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isQueueOpen, onToggleQueue]);
+
+  return (
+    <div className="player-pill-dock">
+      <div className={`player-pill-queue ${isQueueOpen ? "is-open" : ""}`} aria-hidden={!isQueueOpen}>
+        {isQueueOpen && children}
+      </div>
+
+      <div className="player-pill" role="group" aria-label="Player">
+        <div className="player-pill-song" onContextMenu={onContextMenu}>
+          <button
+            type="button"
+            className={`player-pill-art ${isPlaying ? "is-playing" : ""}`}
+            onClick={onOpenNowPlaying}
+            aria-label="Open Now Playing"
+            title={`Open Now Playing${keyHint("nowPlaying", keyOverrides)}`}
+          >
+            <ArtworkImage src={track.thumbnailUrl} videoId={track.videoId} alt="" variant="hero" priority />
+          </button>
+          <div className="player-pill-text">
+            <button type="button" className="player-pill-title" onClick={onOpenNowPlaying} title={track.title}>
+              {cleanDisplayTitle(track.title)}
+            </button>
+            <span className={`player-pill-artist ${playbackError ? "is-error" : ""}`} title={playbackError || track.artist}>
+              {playbackError || <ArtistLinks artist={track.artist} artists={track.artists} />}
+            </span>
+          </div>
+          <LikeButton className="player-pill-like" size={16} videoId={track.videoId} enabled={canLike} onToggle={onToggleLike} />
+        </div>
+
+        <div className="player-pill-transport">
+          <button type="button" className="player-pill-btn" onClick={onPrevious} aria-label="Previous" title="Previous">
+            <SkipBack size={18} fill="currentColor" />
+          </button>
+          <button
+            type="button"
+            className="player-pill-play"
+            onClick={onPlayPause}
+            disabled={!isPlayerReady}
+            aria-label={isBusy ? "Loading" : isPlaying ? "Pause" : "Play"}
+            title={isPlaying ? "Pause" : "Play"}
+          >
+            {isBusy ? (
+              <Loader2 size={18} className="player-pill-spin" />
+            ) : isPlaying ? (
+              <Pause size={18} fill="currentColor" />
+            ) : (
+              <Play size={18} fill="currentColor" />
+            )}
+          </button>
+          <button type="button" className="player-pill-btn" onClick={onNext} aria-label="Next" title="Next">
+            <SkipForward size={18} fill="currentColor" />
+          </button>
+        </div>
+
+        <div className="player-pill-tools">
+          <span className="player-pill-time">
+            {formatTime(currentTime)} / {formatTime(duration)}
+          </span>
+          <button
+            type="button"
+            className={`player-pill-btn ${isQueueOpen ? "is-active" : ""}`}
+            onClick={onToggleQueue}
+            aria-pressed={isQueueOpen}
+            aria-label="Queue"
+            title="Queue"
+          >
+            <ListMusic size={18} />
+          </button>
+          <div className="player-pill-volume">
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={isMuted ? 0 : volume}
+              onChange={(e) => onVolumeChange(Number(e.target.value))}
+              aria-label="Volume"
+              style={{ "--level": (isMuted ? 0 : volume) / 100 } as CSSProperties}
+            />
+            <button type="button" className="player-pill-btn" onClick={onToggleMute} aria-label={isMuted ? "Unmute" : "Mute"} title={isMuted ? "Unmute" : "Mute"}>
+              {isMuted || volume === 0 ? <VolumeX size={18} /> : <Volume2 size={18} />}
+            </button>
+          </div>
+          {isTauriEnvironment() && (
+            <button
+              type="button"
+              className="player-pill-btn"
+              onClick={() => openImmersive()}
+              aria-label="Immersive mode"
+              title={`Immersive mode${keyHint("immersive", keyOverrides)}`}
+            >
+              <MonitorPlay size={17} />
+            </button>
+          )}
+          <button
+            type="button"
+            className="player-pill-btn"
+            onClick={onOpenNowPlaying}
+            aria-label="Open Now Playing"
+            title={`Open Now Playing${keyHint("nowPlaying", keyOverrides)}`}
+          >
+            <Maximize2 size={16} />
+          </button>
+        </div>
+
+        <input
+          type="range"
+          className="player-pill-scrubber"
+          min="0"
+          max={duration || 0}
+          step="0.1"
+          value={Math.min(currentTime, duration || 0)}
+          onPointerDown={onBeginScrub}
+          onChange={(event) => onScrub(Number(event.target.value))}
+          onPointerUp={(event) => onEndScrub(Number(event.currentTarget.value))}
+          disabled={!isPlayerReady || duration <= 0}
+          aria-label="Seek track"
+          style={{ "--played": played } as CSSProperties}
+        />
+      </div>
+    </div>
+  );
+});

@@ -24,3 +24,5 @@
 @import "./styles/context-menu.css";
 @import "./styles/import.css";
 @import "./styles/command-palette.css";
+/* The Signature look (2.0): loaded last so it wins over the styles above. */
+@import "./styles/signature.css";

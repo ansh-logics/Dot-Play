@@ -2,6 +2,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { MotionConfig } from "motion/react";
 import "./index.css";
+// Sets <html data-theme> (light / dark) before the first paint.
+import "./lib/appTheme";
 import App from "./App.tsx";
 import { syncPauseForOtherAudio } from "./lib/pauseForOtherAudio";
 import { syncWallpaperSettings } from "./lib/wallpaperSettings";
