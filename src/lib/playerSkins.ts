@@ -33,8 +33,18 @@ function defaultSkin(): PlayerSkinId {
 const isSelectable = (id: unknown): id is PlayerSkinId =>
   PLAYER_SKINS.some((s) => s.id === id && !s.soon)
 
+/** Set once the 2.0 switch below has run, so a style picked afterwards is kept. */
+const SIGNATURE_SWITCH_KEY = "dot_player_skin_signature_switch"
+
 export function loadSkin(): PlayerSkinId {
   try {
+    // 2.0: the Signature look opens with the Signature player once, even when an older style
+    // was saved before the update. Any style picked on the wheel after that is kept.
+    if (document.documentElement.dataset.appSkin === "signature" && !localStorage.getItem(SIGNATURE_SWITCH_KEY)) {
+      localStorage.setItem(SIGNATURE_SWITCH_KEY, "1")
+      localStorage.setItem(STORAGE_KEY, "signature")
+      return "signature"
+    }
     const v = localStorage.getItem(STORAGE_KEY)
     return isSelectable(v) ? v : defaultSkin()
   } catch {
