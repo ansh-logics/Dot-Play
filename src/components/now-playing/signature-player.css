@@ -693,10 +693,10 @@ html[data-family="grey"] .np-root[data-skin="signature"] {
   }
 }
 
-/* ---------- Style wheel: a disc of the page's black grown out of the left edge ---------- */
+/* ---------- Style wheel: a tab of the page's black grown out of the left edge ---------- */
 
-/* No frosted glass: the disc is the base colour, big enough to hold the labels, so it reads
-   as the background swelling into the cover and growing back. The labels need no scrim. */
+/* No frosted glass: a short rounded tab in the base colour behind the chosen style and its
+   neighbours, growing out of the edge when the wheel opens. */
 .np-root[data-skin="signature"] .np-wheel {
   --np-wheel-ink: 237, 234, 226;
 }
@@ -714,26 +714,28 @@ html[data-family="grey"] .np-root[data-skin="signature"] .np-wheel {
 }
 
 .np-root[data-skin="signature"] .np-wheel-disc {
-  left: -350px;
-  width: 680px;
-  height: 680px;
-  margin-top: -340px;
+  left: -40px;
+  width: 370px;
+  height: 176px;
+  margin-top: -88px;
   border: 0;
+  border-radius: 0 88px 88px 0;
   background: var(--sigp-base);
   box-shadow: none;
-  animation: sigp-wheel-grow 0.55s var(--sigp-ease) both;
+  transform-origin: 0 50%;
+  animation: sigp-wheel-grow 0.5s var(--sigp-ease) both;
 }
 
 @keyframes sigp-wheel-grow {
   from {
-    transform: scale(0.15);
+    transform: scaleX(0.1) scaleY(0.6);
   }
 }
 
 /* The selection mark sits just before the labels, in the accent. */
 .np-root[data-skin="signature"] .np-wheel-disc::after {
   right: auto;
-  left: 438px;
+  left: 128px;
   width: 8px;
   height: 8px;
   margin-top: -4px;
