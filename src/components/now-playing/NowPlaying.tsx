@@ -31,6 +31,8 @@ import { QueuePanel, type QueueContextMenuHandler } from "./QueuePanel";
 import { useLyrics } from "./useLyrics";
 import { SkinWheel } from "./SkinWheel";
 import { SCurvePlayer } from "./SCurvePlayer";
+import { OrbitPlayer } from "./OrbitPlayer";
+import { WavePlayer } from "./WavePlayer";
 import { VinylRecord } from "./VinylRecord";
 import { CassetteDeck } from "./CassetteDeck";
 import { FlowStage } from "./FlowStage";
@@ -208,8 +210,8 @@ function NowPlayingScreen(props: NowPlayingProps) {
   const onDeck = skin === "cassette";
   // The Signature player draws the whole screen itself: cover, controls and lyrics/queue cards.
   const sig = lookOf(skin) === "signature";
-  // The Signature look's styles each draw the whole screen; S-Curve is the second one.
-  const SigPlayer = skin === "scurve" ? SCurvePlayer : SignaturePlayer;
+  // The Signature look's styles each draw the whole screen.
+  const SigPlayer = skin === "scurve" ? SCurvePlayer : skin === "orbit" ? OrbitPlayer : skin === "wave" ? WavePlayer : SignaturePlayer;
   // Glass picks its style on the spinning wheel; Signature's style button steps to the next.
   const wheelPicker = PLAYER_LOOKS[lookOf(skin)].picker === "wheel";
   const openStyle = useCallback(() => {
@@ -456,6 +458,8 @@ function NowPlayingScreen(props: NowPlayingProps) {
       />}
       {wheelPicker && <SkinWheel
         open={wheelOpen}
+        skins={PLAYER_LOOKS[lookOf(skin)].styles}
+        variant={sig ? "signature" : "glass"}
         skin={skin}
         onSelect={chooseSkin}
         onClose={closeWheel}

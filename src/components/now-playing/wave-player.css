@@ -1,0 +1,200 @@
+/* ---------- The Wave player (a Signature player style) ----------
+
+   The cover fills the top with a wave for its bottom edge (its clip is built in WavePlayer);
+   the progress line follows the wave just under it with play/pause in the trough and
+   previous/next beside it. Lyrics and up next below. Shares the frame, notches and dock with
+   S-Curve (scurve-player.css). */
+
+.wav-stage {
+  display: flex;
+  flex-direction: column;
+}
+
+.wav-top {
+  position: relative;
+  flex: 0 0 58%;
+  min-height: 0;
+}
+
+.wav-cover {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+
+.wav-cover .np-art {
+  position: absolute;
+  inset: 0;
+}
+
+.wav-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, color-mix(in srgb, var(--sigp-card) 88%, transparent) 10%, color-mix(in srgb, var(--sigp-card) 20%, transparent) 42%, transparent 62%);
+  pointer-events: none;
+}
+
+/* The song sits over the cover's lower left, above the wave's crest. */
+.wav-song {
+  position: absolute;
+  left: clamp(24px, 3vw, 44px);
+  right: 45%;
+  bottom: 31%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.wav-song :is(a, button) {
+  pointer-events: auto;
+}
+
+.wav-title {
+  font-size: clamp(32px, 4vw, 58px);
+  letter-spacing: -0.04em;
+}
+
+.wav-svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.wav-svg path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wav-rail {
+  stroke: color-mix(in srgb, var(--sigp-text) 14%, transparent);
+  stroke-width: 5px;
+}
+
+.wav-fill {
+  stroke: var(--sigp-text);
+  stroke-width: 5px;
+}
+
+.wav-hit {
+  stroke: transparent;
+  stroke-width: 30px;
+  pointer-events: stroke;
+  cursor: grab;
+}
+
+.wav-hit:active {
+  cursor: grabbing;
+}
+
+.wav-hit.is-disabled {
+  pointer-events: none;
+}
+
+.wav .scp-knob {
+  z-index: 3;
+}
+
+/* Play and the steps sit on the line; a ring of the card colour stops the line round them. */
+.wav-play,
+.wav-step {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  transition: transform 0.18s var(--sigp-ease);
+}
+
+.wav-play {
+  width: 78px;
+  height: 78px;
+  background: var(--sigp-text);
+  color: var(--sigp-card);
+  box-shadow: 0 0 0 9px var(--sigp-card);
+}
+
+.wav-step {
+  width: 50px;
+  height: 50px;
+  background: var(--sigp-raised);
+  color: var(--sigp-text);
+  box-shadow: 0 0 0 8px var(--sigp-card);
+}
+
+.wav-play:hover:not(:disabled),
+.wav-step:hover:not(:disabled) {
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.wav-play:active:not(:disabled),
+.wav-step:active:not(:disabled) {
+  transform: translate(-50%, -50%) scale(0.94);
+}
+
+.wav-play:disabled,
+.wav-step:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ---------- Under the wave: lyrics left, up next right ---------- */
+
+.wav-lower {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: clamp(24px, 3vw, 48px);
+  /* The bottom is kept clear for the transport notch. */
+  padding: 26px clamp(24px, 3vw, 44px) 84px;
+}
+
+.wav-col {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wav-col-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.wav-col-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sigp-text2);
+}
+
+.wav-like {
+  margin-left: auto;
+  width: 36px;
+  height: 36px;
+}
+
+.wav-empty {
+  margin: 8px 0 0;
+  font-size: 15px;
+  color: var(--sigp-text2);
+}
+
+@media (max-width: 819px) {
+  .wav-lower {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wav-lower > .wav-col:last-child {
+    display: none;
+  }
+}

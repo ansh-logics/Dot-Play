@@ -24,9 +24,11 @@ describe("player styles per app look", () => {
   })
 
   it("each look lists only its own styles", () => {
-    expect(PLAYER_LOOKS.signature.styles.map((s) => s.id)).toEqual(["signature", "scurve"])
+    expect(PLAYER_LOOKS.signature.styles.map((s) => s.id)).toEqual(["signature", "scurve", "orbit", "wave"])
     expect(PLAYER_LOOKS.glass.styles.map((s) => s.id)).not.toContain("signature")
     expect(lookOf("scurve")).toBe("signature")
+    expect(lookOf("orbit")).toBe("signature")
+    expect(lookOf("wave")).toBe("signature")
     expect(lookOf("vinyl")).toBe("glass")
   })
 
@@ -64,6 +66,6 @@ describe("player styles per app look", () => {
 
   it("steps through a look's styles and wraps", () => {
     expect(nextSkin("signature")).toBe("scurve")
-    expect(nextSkin("scurve")).toBe("signature")
+    expect(nextSkin("wave")).toBe("signature")
   })
 })

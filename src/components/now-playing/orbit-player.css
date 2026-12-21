@@ -1,0 +1,207 @@
+/* ---------- The Orbit player (a Signature player style) ----------
+
+   A round cover inside a progress ring; play/pause at the ring's foot and previous/next at its
+   sides, each in a socket of the card colour that stops the ring around it. Shares the frame,
+   notches, panel and dock with S-Curve (scurve-player.css). */
+
+.orb-stage {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+}
+
+.orb-left {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(18px, 3vh, 30px);
+  padding: 48px 24px 28px;
+}
+
+.orb-left > .scp-kicker {
+  margin: 0;
+}
+
+/* The ring's box: a square sized to the space. The ring runs at 48% of it, the cover at 41%. */
+.orb-ring {
+  --orb-d: min(58vh, 34vw);
+  position: relative;
+  width: var(--orb-d);
+  height: var(--orb-d);
+  flex-shrink: 0;
+}
+
+.orb-cover {
+  position: absolute;
+  inset: 9%;
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--sigp-raised);
+}
+
+.orb-cover .np-art {
+  position: absolute;
+  inset: 0;
+}
+
+.orb-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.orb-rail,
+.orb-fill {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.orb-rail {
+  stroke: color-mix(in srgb, var(--sigp-text) 14%, transparent);
+  stroke-width: 6px;
+}
+
+.orb-fill {
+  stroke: var(--sigp-text);
+  stroke-width: 6px;
+}
+
+.orb-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 9;
+  pointer-events: stroke;
+  cursor: grab;
+}
+
+.orb-hit:active {
+  cursor: grabbing;
+}
+
+.orb-hit.is-disabled {
+  pointer-events: none;
+}
+
+/* A socket: a circle of the card colour on the ring, so the ring stops round its button. */
+.orb-socket {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--sigp-grain, none), var(--sigp-card);
+  transform: translate(-50%, -50%);
+}
+
+.orb-socket.is-play {
+  left: 50%;
+  top: 98%;
+  width: 104px;
+  height: 104px;
+}
+
+.orb-socket.is-prev,
+.orb-socket.is-next {
+  top: 50%;
+  width: 70px;
+  height: 70px;
+}
+
+.orb-socket.is-prev {
+  left: 2%;
+}
+
+.orb-socket.is-next {
+  left: 98%;
+}
+
+.orb-play,
+.orb-step {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.18s var(--sigp-ease), background 0.15s ease;
+}
+
+.orb-play {
+  width: 76px;
+  height: 76px;
+  background: var(--sigp-text);
+  color: var(--sigp-card);
+}
+
+.orb-step {
+  width: 50px;
+  height: 50px;
+  background: var(--sigp-raised);
+  color: var(--sigp-text);
+}
+
+.orb-play:hover:not(:disabled),
+.orb-step:hover:not(:disabled) {
+  transform: scale(1.06);
+}
+
+.orb-play:active:not(:disabled),
+.orb-step:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.orb-play:disabled,
+.orb-step:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.orb .scp-knob {
+  z-index: 2;
+}
+
+/* The song under the ring, centred, with the heart beside it. */
+.orb-song {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  max-width: 100%;
+  margin-top: 30px;
+}
+
+.orb-song-text {
+  min-width: 0;
+  text-align: center;
+}
+
+.orb-title {
+  font-size: clamp(28px, 2.6vw, 40px);
+}
+
+.orb-artist {
+  margin-top: 8px;
+}
+
+.orb-like {
+  flex-shrink: 0;
+  background: var(--sigp-raised);
+}
+
+@media (max-width: 819px) {
+  .orb-stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .orb-ring {
+    --orb-d: min(46vh, 70vw);
+  }
+}

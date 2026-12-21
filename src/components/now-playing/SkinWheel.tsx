@@ -10,14 +10,15 @@ import {
   type MotionValue,
 } from "motion/react";
 import {
-  PLAYER_SKINS,
   nearestSelectablePosition,
   wrapIndex,
+  type PlayerSkin,
   type PlayerSkinId,
 } from "../../lib/playerSkins";
 import { settle, tick } from "../../lib/feedback";
+import { StyleGlyph } from "./StyleGlyph";
+import "./signature-wheel.css";
 
-const N = PLAYER_SKINS.length;
 const STEP_DEG = 17;
 const RADIUS = 150; // px from disc centre to where a label starts
 const WHEEL_PX_PER_NOTCH = 48;
@@ -33,15 +34,19 @@ const SNAP_SPRING = { type: "spring", stiffness: 360, damping: 30 } as const;
 /** Visual follow: smooths coarse input (mouse-wheel clicks, jumpy deltas). */
 const FOLLOW_SPRING = { stiffness: 600, damping: 48 };
 
-/** Shortest signed distance on the loop from position `p` to item `index`, in (−N/2, N/2]. */
-function loopDistance(index: number, p: number) {
-  let d = (((index - p) % N) + N) % N;
-  if (d > N / 2) d -= N;
+/** Shortest signed distance on a loop of `n` items from position `p` to item `index`, in (−n/2, n/2]. */
+function loopDistance(index: number, p: number, n: number) {
+  let d = (((index - p) % n) + n) % n;
+  if (d > n / 2) d -= n;
   return d;
 }
 
 interface SkinWheelProps {
   open: boolean;
+  /** The styles on the wheel: the current app look's own (PLAYER_LOOKS). */
+  skins: PlayerSkin[];
+  /** Signature draws a small shape beside each style's name. */
+  variant?: "glass" | "signature";
   skin: PlayerSkinId;
   onSelect: (id: PlayerSkinId) => void;
   onClose: () => void;
@@ -49,18 +54,23 @@ interface SkinWheelProps {
 }
 
 function WheelItem({
+  item,
   index,
+  n,
   shown,
   selected,
   reduceMotion,
+  glyph,
 }: {
+  item: PlayerSkin;
   index: number;
+  n: number;
   shown: MotionValue<number>;
   selected: boolean;
   reduceMotion: boolean;
+  glyph: boolean;
 }) {
-  const item = PLAYER_SKINS[index];
-  const d = useTransform(shown, (p) => loopDistance(index, p));
+  const d = useTransform(shown, (p) => loopDistance(index, p, n));
   const transform = useTransform(d, (v) => {
     const a = Math.abs(v);
     const focus = Math.max(0, 1 - a); // 1 at the indicator, 0 one notch away
@@ -95,6 +105,11 @@ function WheelItem({
       className={`np-wheel-item ${item.soon ? "is-soon" : ""}`}
       style={{ transform, opacity }}
     >
+      {glyph && (
+        <motion.span className="np-wheel-glyph" style={{ color }} aria-hidden="true">
+          <StyleGlyph id={item.id} />
+        </motion.span>
+      )}
       <motion.span className="np-wheel-label" style={{ color, textShadow }}>
         {item.label}
       </motion.span>
@@ -108,8 +123,9 @@ function WheelItem({
  * trackpad/mouse wheel, vertical drag or ↑/↓; every notch clicks (sound + Force
  * Touch haptic). The chosen style is applied once the wheel comes to rest.
  */
-export const SkinWheel = memo(function SkinWheel({ open, skin, onSelect, onClose, reduceMotion }: SkinWheelProps) {
-  const currentIndex = PLAYER_SKINS.findIndex((s) => s.id === skin);
+export const SkinWheel = memo(function SkinWheel({ open, skins, variant = "glass", skin, onSelect, onClose, reduceMotion }: SkinWheelProps) {
+  const N = skins.length;
+  const currentIndex = skins.findIndex((s) => s.id === skin);
   /** Input position: unbounded, so the wheel loops. */
   const pos = useMotionValue(currentIndex);
   const follow = useSpring(pos, FOLLOW_SPRING);
@@ -135,7 +151,7 @@ export const SkinWheel = memo(function SkinWheel({ open, skin, onSelect, onClose
     if (notch !== lastNotch.current) {
       lastNotch.current = notch;
       tick();
-      listRef.current?.setAttribute("aria-activedescendant", `np-skin-${PLAYER_SKINS[wrapIndex(notch)].id}`);
+      listRef.current?.setAttribute("aria-activedescendant", `np-skin-${skins[wrapIndex(notch, N)].id}`);
     }
   });
 
@@ -159,9 +175,9 @@ export const SkinWheel = memo(function SkinWheel({ open, skin, onSelect, onClose
     (target: number, velocity = 0) => {
       if (idleTimer.current) window.clearTimeout(idleTimer.current);
       pendingTarget.current = null;
-      const landing = nearestSelectablePosition(target);
+      const landing = nearestSelectablePosition(target, skins);
       const finish = () => {
-        const chosen = PLAYER_SKINS[wrapIndex(landing)];
+        const chosen = skins[wrapIndex(landing, N)];
         if (chosen.id !== skin) {
           settle();
           onSelect(chosen.id);
@@ -176,7 +192,7 @@ export const SkinWheel = memo(function SkinWheel({ open, skin, onSelect, onClose
         snapAnim.current = animate(pos, landing, { ...SNAP_SPRING, velocity, onComplete: finish });
       }
     },
-    [onSelect, pos, reduceMotion, scheduleHide, skin],
+    [onSelect, pos, reduceMotion, scheduleHide, skin, skins, N],
   );
 
   const settleSoon = useCallback(() => {
@@ -187,7 +203,7 @@ export const SkinWheel = memo(function SkinWheel({ open, skin, onSelect, onClose
   // Re-sync silently whenever it opens: jump (not spring) so it doesn't spin or tick.
   useEffect(() => {
     if (!open) return;
-    const i = PLAYER_SKINS.findIndex((s) => s.id === skin);
+    const i = skins.findIndex((s) => s.id === skin);
     lastNotch.current = i;
     pendingTarget.current = null;
     pos.jump(i);
@@ -207,7 +223,7 @@ export const SkinWheel = memo(function SkinWheel({ open, skin, onSelect, onClose
       e.stopPropagation(); // don't also seek ±5s
       const dir = e.key === "ArrowDown" ? 1 : -1;
       let next = (pendingTarget.current ?? Math.round(pos.get())) + dir;
-      for (let guard = 0; PLAYER_SKINS[wrapIndex(next)].soon && guard < N; guard++) next += dir;
+      for (let guard = 0; skins[wrapIndex(next, N)].soon && guard < N; guard++) next += dir;
       pendingTarget.current = next;
       stopSnap();
       if (reduceMotion) pos.set(next);
@@ -216,7 +232,7 @@ export const SkinWheel = memo(function SkinWheel({ open, skin, onSelect, onClose
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [open, pos, reduceMotion, settleSoon]);
+  }, [open, pos, reduceMotion, settleSoon, skins, N]);
 
   const onWheel = (e: WheelEvent<HTMLDivElement>) => {
     e.stopPropagation();
@@ -263,7 +279,7 @@ export const SkinWheel = memo(function SkinWheel({ open, skin, onSelect, onClose
       const el = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.closest<HTMLElement>("[data-index]");
       if (el) {
         const p = pos.get();
-        snapTo(p + loopDistance(Number(el.dataset.index), p));
+        snapTo(p + loopDistance(Number(el.dataset.index), p, N));
         return;
       }
     }
@@ -283,7 +299,7 @@ export const SkinWheel = memo(function SkinWheel({ open, skin, onSelect, onClose
       {open && (
         <motion.div
           key="wheel"
-          className="np-wheel"
+          className={`np-wheel ${variant === "signature" ? "is-signature" : ""}`}
           initial={{ x: "-100%", opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: "-100%", opacity: 0, transition: { duration: 0.22 } }}
@@ -313,8 +329,17 @@ export const SkinWheel = memo(function SkinWheel({ open, skin, onSelect, onClose
             aria-activedescendant={`np-skin-${skin}`}
             tabIndex={0}
           >
-            {PLAYER_SKINS.map((s, i) => (
-              <WheelItem key={s.id} index={i} shown={shown} selected={s.id === skin} reduceMotion={reduceMotion} />
+            {skins.map((s, i) => (
+              <WheelItem
+                key={s.id}
+                item={s}
+                index={i}
+                n={N}
+                shown={shown}
+                selected={s.id === skin}
+                reduceMotion={reduceMotion}
+                glyph={variant === "signature"}
+              />
             ))}
           </ul>
         </motion.div>

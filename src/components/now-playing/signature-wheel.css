@@ -1,0 +1,31 @@
+/* ---------- The Signature style wheel ----------
+
+   The same turning wheel as Glass, for the Signature look's own styles: each name has a small
+   drawing of its shape beside it, the names are set heavy and tight like Signature's titles,
+   and the scrim is the frame's own colour instead of a dark glow. */
+
+.np-wheel.is-signature .np-wheel-item {
+  gap: 14px;
+  font-family: var(--font-heading), system-ui, sans-serif;
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+.np-wheel.is-signature .np-wheel-glyph {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--sigp-raised, #212124) 90%, transparent);
+}
+
+.np-wheel.is-signature .np-wheel-glyph svg {
+  width: 24px;
+  height: 24px;
+}
+
+.np-wheel.is-signature .np-wheel-scrim {
+  background: radial-gradient(60% 55% at 0% 50%, color-mix(in srgb, var(--sigp-base, #000) 70%, transparent), transparent 100%);
+}

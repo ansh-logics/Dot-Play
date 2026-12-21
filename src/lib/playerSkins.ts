@@ -1,7 +1,7 @@
 import { loadAppSkin, subscribeTheme, type AppSkin } from "./appTheme"
 
 /** Visual styles for the full-screen player. Same behaviour; only the look changes. */
-export type PlayerSkinId = "signature" | "scurve" | "apple" | "nothing" | "vinyl" | "cassette" | "flow"
+export type PlayerSkinId = "signature" | "scurve" | "orbit" | "wave" | "apple" | "nothing" | "vinyl" | "cassette" | "flow"
 
 export interface PlayerSkin {
   id: PlayerSkinId
@@ -29,9 +29,11 @@ export const PLAYER_LOOKS: Record<AppSkin, PlayerLook> = {
     styles: [
       { id: "signature", label: "Signature" },
       { id: "scurve", label: "S-Curve" },
+      { id: "orbit", label: "Orbit" },
+      { id: "wave", label: "Wave" },
     ],
     fallback: "signature",
-    picker: "step",
+    picker: "wheel",
   },
   glass: {
     styles: [
@@ -124,20 +126,21 @@ export function resetSkinMemory(): void {
 
 const N = PLAYER_SKINS.length
 
-/** Wraps any (possibly negative) wheel position to a skin index. */
-export const wrapIndex = (i: number) => ((Math.round(i) % N) + N) % N
+/** Wraps any (possibly negative) wheel position to an index in a wheel of `n` styles. */
+export const wrapIndex = (i: number, n: number = N) => ((Math.round(i) % n) + n) % n
 
 /**
  * The wheel loops, so `pos` is unbounded. Returns the integer position closest to `pos`
  * whose skin is selectable, so snapping never spins the long way round.
  */
-export function nearestSelectablePosition(pos: number): number {
+export function nearestSelectablePosition(pos: number, skins: PlayerSkin[] = PLAYER_SKINS): number {
+  const n = skins.length
   const base = Math.round(pos)
-  for (let step = 0; step <= N; step++) {
+  for (let step = 0; step <= n; step++) {
     // Prefer the side `pos` is already leaning towards on ties.
     const order = pos >= base ? [base + step, base - step] : [base - step, base + step]
     for (const candidate of order) {
-      if (!PLAYER_SKINS[wrapIndex(candidate)].soon) return candidate
+      if (!skins[wrapIndex(candidate, n)].soon) return candidate
     }
   }
   return base
