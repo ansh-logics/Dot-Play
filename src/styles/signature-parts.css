@@ -577,9 +577,9 @@ html[data-app-skin="signature"][data-theme="light"] .update-prompt-points li {
 /* ---------- The player, fixed to the bottom of the page ---------- */
 
 /* Like the full-screen player: the bar sits on the page sheet's bottom edge across its full
-   width, in the frame's own black, so it reads as the frame rising into the page. Only its
-   top corners are rounded; the sheet's bottom corners go square under it, so nothing of the
-   page can show at those corners. */
+   width, in the frame's own black, so it reads as the frame rising into the page. Its top
+   edge is straight; the sheet's bottom corners go square under it, so nothing of the page
+   can show at those corners. */
 html[data-app-skin="signature"] .app-main-area:has(> .player-pill-dock) {
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
@@ -596,7 +596,7 @@ html[data-app-skin="signature"] .player-pill-dock {
 html[data-app-skin="signature"] .player-pill {
   height: 74px;
   padding: 0 22px 0 16px;
-  border-radius: 24px 24px 0 0;
+  border-radius: 0;
   background: var(--sig-base);
   box-shadow: none;
 }
