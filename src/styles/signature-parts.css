@@ -655,62 +655,92 @@ html[data-app-skin="signature"] .app-main-area {
   box-shadow: none;
 }
 
-/* ---------- Card play button, in a notch cut from the cover's bottom right corner ---------- */
+/* ---------- Card play button, in a notch that opens in the cover's corner ---------- */
 
-/* The same notch as the account picture's: a block of the page colour in the corner with a
-   rounded inner corner, and two fillet squares curving the cut back into the cover's bottom
-   and right edges. The play button is a disc inside it. The cover's own corner goes square
-   under the notch, so no artwork shows there. Hovering grows the notch out of the corner. */
+/* At rest a card is just its cover. On hover a notch opens in the bottom right corner: the
+   cover itself is cut by a smooth SVG shape (a mask), so the real page shows through, with
+   no painted block, no border and anti-aliased curves. The cut leaves the cover's edges in
+   gentle curves and has a rounded inner corner; the play disc grows into it. */
+@property --sig-notch {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+html[data-app-skin="signature"] .app-main-area .track-card:not(.artist) .artwork-image-container {
+  --sig-notch: 0px;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cpath d='M60 0C60 8 56 12 48 12H30C19 12 12 19 12 30V48C12 56 8 60 0 60H60Z'/%3E%3C/svg%3E"), linear-gradient(#000, #000);
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cpath d='M60 0C60 8 56 12 48 12H30C19 12 12 19 12 30V48C12 56 8 60 0 60H60Z'/%3E%3C/svg%3E"), linear-gradient(#000, #000);
+  -webkit-mask-size: var(--sig-notch) var(--sig-notch), 100% 100%;
+  mask-size: var(--sig-notch) var(--sig-notch), 100% 100%;
+  -webkit-mask-position: right bottom, 0 0;
+  mask-position: right bottom, 0 0;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  transition: --sig-notch 0.42s var(--sig-ease);
+}
+
+html[data-app-skin="signature"] .app-main-area .track-card:not(.artist):is(:hover, :focus-visible, .active) .artwork-image-container {
+  --sig-notch: 62px;
+}
+
+/* The cut shows the page, so the frame behind the cover must be clear (its shadow would
+   draw a square there). In light the cover keeps a soft lift that follows the cut shape. */
 html[data-app-skin="signature"] .app-main-area .track-card:not(.artist) .card-thumb-wrap {
-  border-bottom-right-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-app-skin="signature"][data-theme="light"] .app-main-area .track-card:not(.artist) .card-thumb-wrap {
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 8px 14px rgba(40, 30, 20, 0.22));
 }
 
 html[data-app-skin="signature"] .app-main-area .card-play-indicator {
-  --sig-fillet: 14px;
-  right: -1px;
-  bottom: -1px;
-  width: 46px;
-  height: 46px;
+  right: 7px;
+  bottom: 7px;
+  width: 36px;
+  height: 36px;
   border: 0;
-  border-radius: 20px 0 0 0;
+  border-radius: 50%;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  background: radial-gradient(circle at 50% 50%, var(--sig-text) 0 16px, var(--sig-sheet) 16.5px);
+  background: var(--sig-text);
   color: var(--sig-sheet);
+  opacity: 0;
+  transform: scale(0.4);
+  transform-origin: 70% 70%;
+  transition:
+    opacity 0.22s var(--sig-ease),
+    transform 0.42s var(--sig-ease);
+}
+
+html[data-app-skin="signature"] .app-main-area .track-card:is(:hover, :focus-visible, .active) .card-play-indicator {
   opacity: 1;
   transform: none;
-  transform-origin: 100% 100%;
-  transition: transform 0.35s var(--sig-ease);
+  transition-delay: 0.06s;
 }
 
-html[data-app-skin="signature"] .app-main-area .card-play-indicator::before,
-html[data-app-skin="signature"] .app-main-area .card-play-indicator::after {
-  content: "";
-  position: absolute;
-  width: var(--sig-fillet);
-  height: var(--sig-fillet);
-  pointer-events: none;
-  background: radial-gradient(circle at 0 0, transparent calc(var(--sig-fillet) - 0.5px), var(--sig-sheet) var(--sig-fillet));
+/* Keyboard focus: a ring round the cover (its shadow, which used to draw it, is gone). */
+html[data-app-skin="signature"] .app-main-area .track-card:not(.artist):focus-visible .card-thumb-wrap {
+  outline: 2px solid var(--sig-text);
+  outline-offset: 3px;
 }
 
-html[data-app-skin="signature"] .app-main-area .card-play-indicator::before {
-  right: 0;
-  bottom: 100%;
-}
-
-html[data-app-skin="signature"] .app-main-area .card-play-indicator::after {
-  right: 100%;
-  bottom: 0;
-}
-
-html[data-app-skin="signature"] .app-main-area .track-card:hover .card-play-indicator {
-  transform: scale(1.12);
-}
-
-/* The song that is playing: the disc in the accent. */
+/* The song that is playing keeps its notch open, the disc in the accent. */
 html[data-app-skin="signature"] .app-main-area .track-card.active .card-play-indicator {
-  background: radial-gradient(circle at 50% 50%, var(--sig-accent) 0 16px, var(--sig-sheet) 16.5px);
+  background: var(--sig-accent);
   color: var(--sig-on-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-app-skin="signature"] .app-main-area .track-card .artwork-image-container,
+  html[data-app-skin="signature"] .app-main-area .card-play-indicator {
+    transition: none;
+  }
 }
 
 /* ---------- Artist page: centred picture over the name written huge and faded ---------- */
