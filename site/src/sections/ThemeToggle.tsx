@@ -28,6 +28,16 @@ export function ThemeToggle() {
 
   useEffect(() => {
     setTheme(currentTheme());
+    // Until the visitor picks a theme, the page follows their system, and so does the button.
+    const system = window.matchMedia("(prefers-color-scheme: light)");
+    const follow = () => {
+      if (document.documentElement.dataset.theme) return;
+      const next = currentTheme();
+      setTheme(next);
+      window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: next }));
+    };
+    system.addEventListener("change", follow);
+    return () => system.removeEventListener("change", follow);
   }, []);
 
   const toggle = async () => {

@@ -16,6 +16,8 @@
         if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
       } catch (e) {}
     </script>
+    <!-- The headline's font, fetched first so the headline never shows in a fallback. -->
+    <link rel="preload" as="font" type="font/woff2" href="/node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2" crossorigin />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="%SITE_URL%/" />
     <meta property="og:type" content="website" />

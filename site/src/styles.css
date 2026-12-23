@@ -21,7 +21,7 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 72px; /* anchors land below the fixed nav */
+  scroll-padding-top: 96px; /* anchors land below the floating nav */
   -webkit-text-size-adjust: 100%;
 }
 
@@ -267,11 +267,6 @@ svg {
 
 .hero-title {
   margin: 0;
-  font-family: Doto, monospace;
-  font-weight: 800;
-  font-size: clamp(40px, min(8.4vw, 12vh), 112px);
-  line-height: 0.98;
-  letter-spacing: 0.01em;
 }
 
 .hero-line {
@@ -294,6 +289,7 @@ svg {
   font-size: clamp(17px, 1.6vw, 20px);
   line-height: 1.55;
   color: var(--dim);
+  text-wrap: balance;
 }
 
 .hero-ctas {
@@ -308,6 +304,7 @@ svg {
   margin: 16px 0 0;
   font-size: 13px;
   color: var(--faint);
+  text-wrap: balance;
 }
 
 .hero-alt {
