@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { Snowflake } from "lucide-react";
 import { isSnowSeason } from "../lib/season";
 import { startSnowCaps } from "../lib/snowCaps";
+import { THEME_EVENT, currentTheme } from "./ThemeToggle";
 
 const OFF_KEY = "dm-site-snow-off";
+/** White on the dark page; a cool blue-grey on the light one, where white can't be seen. */
+const FLAKE_COLOR = { dark: "#ffffff", light: "#a9b9cc" };
 
 interface Flake {
   x: number;
@@ -53,6 +56,7 @@ export function Snow() {
     let flakes: Flake[] = [];
     let frame = 0;
     let last = performance.now();
+    let color = FLAKE_COLOR[currentTheme()];
 
     const makeFlake = (anywhere: boolean): Flake => {
       const depth = Math.random();
@@ -83,7 +87,7 @@ export function Snow() {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = color;
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
         f.y += f.speed * dt;
@@ -106,13 +110,19 @@ export function Snow() {
     };
     const onVisibility = () => (document.hidden ? cancelAnimationFrame(frame) : start());
 
+    const onTheme = () => {
+      color = FLAKE_COLOR[currentTheme()];
+    };
+
     resize();
     start();
     window.addEventListener("resize", resize);
+    window.addEventListener(THEME_EVENT, onTheme);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
+      window.removeEventListener(THEME_EVENT, onTheme);
       document.removeEventListener("visibilitychange", onVisibility);
       ctx.clearRect(0, 0, width, height);
     };

@@ -4,8 +4,11 @@
  * pressing jolts it into an avalanche of chunks, and snow regrows unevenly over 10-15s.
  */
 
-/** What the snow settles on: every button, and the page's cards. */
-const TARGETS = [".btn", ".mood-tabs", ".community-card", ".stat", ".step", ".quick-install", ".together-demo", ".bento-tile"];
+/**
+ * What the snow settles on: the filled buttons, and the page's cards. Outline buttons have no
+ * solid edge to hold it, and on the nav's small icons it looked like spikes.
+ */
+const TARGETS = [".btn:not(.btn-ghost, .nav *)", ".mood-tabs", ".community-card", ".stat", ".step", ".quick-install", ".together-demo", ".bento-tile"];
 /** Pill-shaped controls: snow the size a button gets, and they neither shelter cards nor are sheltered. */
 const PILLS = ".btn, .mood-tabs";
 const FRESH = TARGETS.map((target) => `${target}:not([data-snow])`).join(", ");
@@ -470,7 +473,7 @@ export function startSnowCaps(): () => void {
 
     const shadowPath = document.createElementNS(SVG_NS, "path");
     shadowPath.setAttribute("fill", "#060d18");
-    shadowPath.setAttribute("opacity", "0.38");
+    shadowPath.setAttribute("class", "btn-snow-shadow");
     shadowPath.setAttribute("transform", "translate(0, 1.5)");
 
     const capPath = document.createElementNS(SVG_NS, "path");
