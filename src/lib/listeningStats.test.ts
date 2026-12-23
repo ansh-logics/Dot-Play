@@ -22,6 +22,19 @@ describe("listening stats", () => {
     expect(addListening(s, { ...song, videoId: "" }, 10, now)).toBe(s);
   });
 
+  it("keeps counting a new song when the song list is already full", () => {
+    let s = emptyStats(now);
+    for (let i = 0; i < 500; i += 1) {
+      s = addListening(s, { videoId: `old-${i}`, title: `Old ${i}`, artist: `Artist ${i % 40}`, thumbnailUrl: "" }, 600, now);
+    }
+    expect(Object.keys(s.tracks)).toHaveLength(500);
+    s = addListening(s, song, 5, now);
+    s = addListening(s, song, 5, now);
+    s = addPlay(s, song, now);
+    expect(s.tracks.a1).toMatchObject({ s: 10, p: 1 });
+    expect(Object.keys(s.tracks)).toHaveLength(500);
+  });
+
   it("counts plays apart from time", () => {
     const s = addPlay(addPlay(emptyStats(now), song, now), song, now);
     expect(s.tracks.a1.p).toBe(2);
