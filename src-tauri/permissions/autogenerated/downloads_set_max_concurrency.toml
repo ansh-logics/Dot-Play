@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-downloads-set-max-concurrency"
+description = "Enables the downloads_set_max_concurrency command without any pre-configured scope."
+commands.allow = ["downloads_set_max_concurrency"]
+
+[[permission]]
+identifier = "deny-downloads-set-max-concurrency"
+description = "Denies the downloads_set_max_concurrency command without any pre-configured scope."
+commands.deny = ["downloads_set_max_concurrency"]

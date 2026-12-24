@@ -1,0 +1,1807 @@
+/* ---------- Downloads library (Signature) ----------
+
+   The Downloads page as a library, in the Stats page's poster language: the number of songs
+   huge with "Saved" written faint behind it, the newest covers fanned out beside it, one strip
+   of totals, then what there is to play: mixes as tiles with a stack of covers, artists as
+   round photos, and the song list with storage (a ring in the Orbit shape) and sound quality
+   (a meter) beside it. A mix, an artist or a quality picks which songs the list shows.
+   60-30-10: plain surfaces and ink; the accent only for downloads in the storage ring, the
+   song playing now, a song that has just arrived and the "downloading" light.
+   Built on the tokens and cards of downloads.css; Glass has its own block at the end. */
+
+.dlx {
+  --dl-ease: var(--sig-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+/* ---------- Covers ---------- */
+
+.dlib-cover {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--dl-text3);
+  background: color-mix(in srgb, var(--dl-text) 7%, transparent);
+}
+
+.dlib-cover-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- Header: the count and the fan of covers ---------- */
+
+.dlib-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 28px;
+  padding: 10px 0 8px;
+}
+
+.dlib-hero-main {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+/* "Saved" written huge and faint behind the number, fading downwards (as Stats). */
+.dlib-total::before {
+  content: "Saved";
+  position: absolute;
+  z-index: -1;
+  left: -0.06em;
+  top: 50%;
+  width: max-content;
+  padding: 0 0.14em;
+  transform: translateY(-57%);
+  font-family: var(--font-heading);
+  font-size: min(15cqw, 210px);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.055em;
+  color: var(--dl-text);
+  opacity: 0.07;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+  pointer-events: none;
+}
+
+.dlib-total {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  margin: 6px 0 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.dlib-total-number {
+  font-family: var(--font-heading);
+  font-size: min(13cqw, 168px);
+  font-weight: 900;
+  line-height: 0.92;
+  letter-spacing: -0.055em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dlib-total-unit {
+  margin-top: 2px;
+  font-family: var(--font-heading);
+  font-size: clamp(22px, 2.4vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--dl-text2);
+}
+
+.dlib-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  max-width: 62ch;
+  margin-top: 12px;
+}
+
+/* Downloading right now: a small light. */
+.dlib-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px 3px 9px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--dl-text);
+  background: color-mix(in srgb, var(--dl-accent) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dl-accent) 38%, transparent);
+}
+
+.dlib-live i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dl-accent);
+  animation: dlib-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes dlib-pulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+}
+
+.dlib-hero .dlx-hero-actions {
+  flex-wrap: wrap;
+}
+
+/* The newest covers, fanned: the newest in the middle and in front. Each sits at its slot
+   (--p, with --a its distance from the middle), is dealt in one after another (--d), and the
+   fan opens a little under the pointer. */
+.dlib-fan {
+  position: relative;
+  height: clamp(190px, 21cqw, 260px);
+  aspect-ratio: 1.9;
+  margin-right: clamp(0px, 1.5cqw, 20px);
+}
+
+.dlib-fan-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: var(--z);
+  height: 74%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 14%;
+  overflow: hidden;
+  background: var(--dl-surface);
+  cursor: pointer;
+  box-shadow:
+    0 26px 46px -26px rgba(0, 0, 0, 0.75),
+    0 3px 10px rgba(0, 0, 0, 0.22);
+  transform: translate(-50%, -50%) translateX(calc(var(--p) * 40% * var(--spread, 1)))
+    translateY(calc(var(--a) * 5% - var(--lift, 0%))) rotate(calc(var(--p) * 5.5deg))
+    scale(calc(1 - var(--a) * 0.1 + var(--grow, 0)));
+  transition: transform 0.5s var(--dl-ease);
+  animation: dlib-deal 0.75s var(--dl-ease) both;
+  animation-delay: calc(var(--d) * 70ms + 100ms);
+}
+
+/* A light rim over the picture. */
+.dlib-fan-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+}
+
+.dlib-fan-card:disabled {
+  cursor: default;
+}
+
+.dlib-fan:hover {
+  --spread: 1.1;
+}
+
+.dlib-fan-card:not(:disabled):is(:hover, :focus-visible) {
+  --lift: 5%;
+  --grow: 0.04;
+}
+
+.dlib-fan-card:focus-visible {
+  outline: 2px solid var(--dl-accent);
+  outline-offset: 3px;
+}
+
+.dlib-fan-cover {
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes dlib-deal {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -38%) rotate(0deg) scale(0.8);
+  }
+}
+
+html[data-theme="light"] .dlib-fan-card {
+  box-shadow:
+    0 26px 46px -28px rgba(0, 0, 0, 0.4),
+    0 3px 10px rgba(0, 0, 0, 0.12);
+}
+
+/* ---------- The totals strip ---------- */
+
+.dlib-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-radius: var(--dl-r);
+  background: var(--sig-grain, none), var(--dl-surface);
+  box-shadow: inset 0 0 0 1px var(--dl-border);
+  overflow: hidden;
+}
+
+.dlib-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 20px 24px;
+  animation: dlib-rise 0.55s var(--dl-ease) both;
+}
+
+.dlib-cell:nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.dlib-cell:nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.dlib-cell:nth-child(4) {
+  animation-delay: 180ms;
+}
+
+.dlib-cell + .dlib-cell {
+  box-shadow: inset 1px 0 0 var(--dl-divider, var(--dl-border));
+}
+
+.dlib-cell-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dl-text2);
+}
+
+.dlib-cell-value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--font-heading);
+  font-size: clamp(30px, 3.2cqw, 42px);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dlib-cell-value small {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--dl-text2);
+}
+
+.dlib-cell-sub {
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--dl-text3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@keyframes dlib-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* ---------- Shelves: mixes and artists ---------- */
+
+.dlib-shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dlib-shelf-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 0 4px;
+}
+
+.dlib-h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.dlib-shelf-hint {
+  font-size: 13px;
+  color: var(--dl-text3);
+}
+
+.dlib-link {
+  margin-left: auto;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--dl-text2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: color 0.16s ease;
+}
+
+.dlib-link:hover {
+  color: var(--dl-text);
+}
+
+.dlib-link:focus-visible {
+  outline: 2px solid var(--dl-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* As many tiles to a row as fit at 190px, and never more columns than there are mixes (four
+   at least), so a full set fills the row instead of leaving an empty column. */
+.dlib-mixes {
+  --cols: max(var(--mixes, 5), 4);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(190px, calc((100% - (var(--cols) - 1) * 14px) / var(--cols))), 1fr));
+  gap: 14px;
+}
+
+.dlib-mix {
+  position: relative;
+  border-radius: 22px;
+  background: var(--sig-grain, none), var(--dl-surface);
+  box-shadow: inset 0 0 0 1px var(--dl-border);
+  transition:
+    transform 0.3s var(--dl-ease),
+    box-shadow 0.2s ease;
+  animation: dlib-rise 0.55s var(--dl-ease) both;
+  animation-delay: calc(var(--i) * 55ms + 120ms);
+}
+
+.dlib-mix:hover {
+  transform: translateY(-3px);
+}
+
+/* The mix shown in the list below: an ink ring. */
+.dlib-mix.is-on {
+  box-shadow: inset 0 0 0 2px var(--dl-text);
+}
+
+.dlib-mix-open {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  padding: 16px 16px 15px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dlib-mix-open:focus-visible {
+  outline: 2px solid var(--dl-accent);
+  outline-offset: 2px;
+}
+
+/* Three covers, each a little further and smaller (--k); they spread under the pointer. */
+.dlib-mix-stack {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 70px;
+  margin-bottom: 12px;
+}
+
+.dlib-mix-cover {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: calc(3 - var(--k));
+  width: 66px;
+  height: 66px;
+  border-radius: 13px;
+  box-shadow:
+    0 10px 18px -10px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(0, 0, 0, 0.18);
+  transform: translateX(calc(var(--k) * var(--mix-step, 30px) * var(--fan, 1))) rotate(calc((var(--k) - 0.5) * 5deg))
+    scale(calc(1 - var(--k) * 0.08));
+  transform-origin: left center;
+  transition: transform 0.45s var(--dl-ease);
+}
+
+.dlib-mix:is(:hover, :focus-within) {
+  --fan: 1.3;
+}
+
+.dlib-mix-title {
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+}
+
+.dlib-mix-meta {
+  font-size: 12.5px;
+  color: var(--dl-text2);
+  font-variant-numeric: tabular-nums;
+}
+
+.dlib-mix-hint {
+  font-size: 12px;
+  color: var(--dl-text3);
+}
+
+/* Play, in ink, beside the covers: comes up when the tile is pointed at or focused. */
+.dlib-mix-play {
+  position: absolute;
+  right: 14px;
+  top: 30px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0 0 0 2px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--dl-base, #000);
+  background: var(--dl-text);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(6px) scale(0.92);
+  transition:
+    opacity 0.2s ease,
+    transform 0.3s var(--dl-ease);
+}
+
+.dlib-mix:is(:hover, :focus-within) .dlib-mix-play {
+  opacity: 1;
+  transform: none;
+}
+
+.dlib-mix .dlib-mix-play:hover {
+  transform: scale(1.07);
+}
+
+.dlib-mix .dlib-mix-play:active {
+  transform: scale(0.95);
+}
+
+.dlib-mix-play:focus-visible {
+  outline: 2px solid var(--dl-accent);
+  outline-offset: 3px;
+}
+
+@media (hover: none) {
+  .dlib-mix-play {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Artists: one row that scrolls sideways; "All artists" lets it wrap. */
+.dlib-artists {
+  display: flex;
+  gap: 4px;
+  margin: 0 -8px;
+  padding: 2px 44px 6px 8px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  /* The row runs on past the edge: it fades out there. */
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent);
+}
+
+.dlib-artists::-webkit-scrollbar {
+  display: none;
+}
+
+.dlib-artists.is-all {
+  flex-wrap: wrap;
+  row-gap: 10px;
+  padding-right: 8px;
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.dlib-artist {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 108px;
+  padding: 8px 6px 10px;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: background-color 0.18s ease;
+}
+
+.dlib-artist:hover {
+  background: color-mix(in srgb, var(--dl-text) 5%, transparent);
+}
+
+.dlib-artist:focus-visible {
+  outline: 2px solid var(--dl-accent);
+  outline-offset: -2px;
+}
+
+/* The photo sits inside a clear gap and a ring; the ring shows in ink for the picked artist. */
+.dlib-avatar {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 86px;
+  height: 86px;
+  margin-bottom: 7px;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--dl-text) 9%, transparent) content-box;
+  font-family: var(--font-heading);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--dl-text2);
+  transition:
+    transform 0.35s var(--dl-ease),
+    border-color 0.2s ease;
+}
+
+.dlib-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.dlib-artist:hover .dlib-avatar {
+  transform: scale(1.05);
+}
+
+.dlib-artist.is-on .dlib-avatar {
+  border-color: var(--dl-text);
+}
+
+.dlib-artist-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dlib-artist-count {
+  font-size: 12px;
+  color: var(--dl-text3);
+}
+
+/* ---------- The song list with storage and quality beside it ---------- */
+
+.dlib-browser {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+
+/* Narrow: the songs come first; storage and quality follow, side by side when there is room. */
+.dlib-rail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 18px;
+  min-width: 0;
+}
+
+/* Wide: beside the list. */
+@container (min-width: 940px) {
+  .dlib-browser {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+
+  .dlib-rail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* They stay in view while the list scrolls, in a window tall enough to show both cards.
+   The page's own top padding already clears the floating top bar, so they stick at 0. */
+@media (min-height: 860px) {
+  @container (min-width: 940px) {
+    .dlib-rail {
+      position: sticky;
+      top: 0;
+    }
+  }
+}
+
+.dlx-card.dlib-list {
+  container: dlib-list / inline-size;
+  padding-bottom: 14px;
+  /* Lands below the floating top bar, level with the cards beside it, when a tile brings
+     it into view. */
+  scroll-margin-top: calc(var(--topbar-height, 60px) + 28px);
+}
+
+.dlib-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 6px;
+}
+
+.dlib-list-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  min-width: 0;
+}
+
+.dlib-list-meta {
+  font-size: 13px;
+  color: var(--dl-text3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Back to all songs. */
+.dlib-chip {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--dl-text2);
+  background: color-mix(in srgb, var(--dl-text) 8%, transparent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    color 0.16s ease,
+    background-color 0.16s ease;
+  animation: dlib-rise 0.3s var(--dl-ease) both;
+}
+
+.dlib-chip:hover {
+  color: var(--dl-text);
+  background: color-mix(in srgb, var(--dl-text) 14%, transparent);
+}
+
+.dlib-chip:focus-visible {
+  outline: 2px solid var(--dl-accent);
+  outline-offset: 2px;
+}
+
+.dlib-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dlib-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 9px 0 12px;
+  border-radius: 999px;
+  color: var(--dl-text3);
+  background: color-mix(in srgb, var(--dl-text) 6%, transparent);
+  box-shadow: inset 0 0 0 1px var(--dl-border);
+  transition:
+    color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.dlib-search:focus-within {
+  color: var(--dl-text);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--dl-text) 42%, transparent);
+}
+
+.dlib-search input {
+  width: 138px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--dl-text);
+  font: inherit;
+  font-size: 13.5px;
+  transition: width 0.3s var(--dl-ease);
+}
+
+.dlib-search input:is(:focus, :not(:placeholder-shown)) {
+  width: 190px;
+}
+
+.dlib-search input::placeholder {
+  color: var(--dl-text3);
+}
+
+.dlib-search-clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--dl-text2);
+  background: color-mix(in srgb, var(--dl-text) 12%, transparent);
+  cursor: pointer;
+}
+
+.dlib-search-clear:hover {
+  color: var(--dl-text);
+}
+
+.dlib-sort {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 13px 0 12px;
+  border-radius: 999px;
+  color: var(--dl-text2);
+  box-shadow: inset 0 0 0 1px var(--dl-border);
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+
+.dlib-sort:hover {
+  background: color-mix(in srgb, var(--dl-text) 5%, transparent);
+}
+
+.dlib-sort:focus-within {
+  outline: 2px solid var(--dl-accent);
+  outline-offset: 2px;
+}
+
+.dlib-sort select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--dl-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+/* The system's own list of choices: plain dark on light, readable in every theme. */
+.dlib-sort option {
+  color: #111;
+  background: #fff;
+}
+
+.dlib-tool {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--dl-text);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--dl-border);
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.dlib-tool:hover {
+  background: color-mix(in srgb, var(--dl-text) 6%, transparent);
+}
+
+.dlib-tool.is-play {
+  padding-left: 2px;
+  color: var(--dl-base, #000);
+  background: var(--dl-text);
+  box-shadow: none;
+}
+
+.dlib-tool.is-play:hover {
+  transform: scale(1.06);
+}
+
+.dlib-tool:active {
+  transform: scale(0.95);
+}
+
+.dlib-tool:focus-visible {
+  outline: 2px solid var(--dl-accent);
+  outline-offset: 3px;
+}
+
+.dlib-nothing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 14px 0 8px;
+}
+
+.dlib-nothing .dlib-link {
+  margin-left: 0;
+}
+
+.dlib-group-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 2px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dl-text2);
+}
+
+.dlib-group-label span {
+  font-weight: 600;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--dl-text3);
+}
+
+.dlib-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* A row: the song (number, cover, words) as one button, then its length, size, the day it was
+   added and delete. The page's own badges sit on a line under the words, or beside them when
+   the list is wide. Rows come in one after another (--n) when the list changes. */
+.dlib-row {
+  --indent: 94px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+  margin: 0 -10px;
+  padding: 7px 10px;
+  border-radius: 14px;
+  transition: background-color 0.16s ease;
+  animation: dlib-row-in 0.34s var(--dl-ease) both;
+  animation-delay: calc(var(--n) * 20ms);
+}
+
+.dlib-row:hover {
+  background: color-mix(in srgb, var(--dl-text) 5%, transparent);
+}
+
+@keyframes dlib-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* A song that has just finished downloading lights up, then settles. */
+.dlib-row.is-new {
+  animation:
+    dlib-row-in 0.34s var(--dl-ease) both,
+    dlib-arrive 2.4s ease-out;
+}
+
+@keyframes dlib-arrive {
+  0%,
+  30% {
+    background-color: color-mix(in srgb, var(--dl-accent) 20%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.dlib-row-play {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dlib-row-play:disabled {
+  cursor: default;
+}
+
+.dlib-row-play:focus-visible {
+  outline: 2px solid var(--dl-accent);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+
+.dlib-row-index {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  width: 26px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dl-text3);
+}
+
+.dlib-row-art {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
+.dlib-row-art .dlib-cover {
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+}
+
+.dlib-row-art-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.dlib-row-play:not(:disabled):hover .dlib-row-art-play,
+.dlib-row-play:focus-visible .dlib-row-art-play {
+  opacity: 1;
+}
+
+.dlib-row-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dlib-row-title {
+  overflow: hidden;
+  font-size: 14.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dlib-row-title > .hires-tag {
+  top: -1px;
+  margin-right: 7px;
+  font-size: 9px;
+}
+
+.dlib-row-sub {
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--dl-text2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dlib-row.is-current .dlib-row-title {
+  color: var(--dl-accent);
+}
+
+/* The song playing now: three bars, moving while it plays. */
+.dlib-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 13px;
+}
+
+.dlib-bars i {
+  width: 3px;
+  height: 100%;
+  border-radius: 1.5px;
+  background: var(--dl-accent);
+  transform: scaleY(0.45);
+  transform-origin: bottom;
+}
+
+.dlib-bars i:nth-child(2) {
+  transform: scaleY(0.9);
+}
+
+.dlib-bars i:nth-child(3) {
+  transform: scaleY(0.6);
+}
+
+.dlib-bars.is-playing i {
+  animation: dlib-bar 0.9s ease-in-out infinite;
+}
+
+.dlib-bars.is-playing i:nth-child(2) {
+  animation-delay: -0.3s;
+}
+
+.dlib-bars.is-playing i:nth-child(3) {
+  animation-delay: -0.6s;
+}
+
+@keyframes dlib-bar {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.dlib-row-plays,
+.dlib-row-len,
+.dlib-row-size,
+.dlib-row-date {
+  flex: none;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--dl-text2);
+}
+
+.dlib-row-plays {
+  width: 76px;
+}
+
+/* "Played 3 days ago" needs more room than a play count. */
+.dlib-row-plays.is-wide {
+  width: 118px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dlib-row-len {
+  width: 44px;
+}
+
+.dlib-row-size {
+  width: 66px;
+}
+
+.dlib-row-date {
+  width: 84px;
+  color: var(--dl-text3);
+}
+
+/* The page's own badges: a line of their own under the words. */
+.dlib-row-badges {
+  order: 9;
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  margin-top: -1px;
+  padding: 0 0 3px var(--indent);
+}
+
+.dlib-row-badges .dlx-badges {
+  margin-top: 0;
+}
+
+/* Delete stays out of the way until the row is pointed at (or reached by keyboard). */
+@media (hover: hover) {
+  .dlib-row:not(:hover) .dlib-row-delete:not(.is-confirming):not(:focus-visible) {
+    opacity: 0;
+  }
+}
+
+/* Nothing to point with (a touch screen): it is always there, faint. */
+@media (hover: none) {
+  .dlib-row-delete:not(.is-confirming) {
+    opacity: 0.45;
+  }
+}
+
+.dlib-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 42px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 14px;
+  color: var(--dl-text);
+  background: color-mix(in srgb, var(--dl-text) 6%, transparent);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+
+.dlib-more:hover {
+  background: color-mix(in srgb, var(--dl-text) 10%, transparent);
+}
+
+.dlib-more:focus-visible {
+  outline: 2px solid var(--dl-accent);
+  outline-offset: 2px;
+}
+
+.dlib-more span {
+  font-weight: 500;
+  color: var(--dl-text3);
+}
+
+/* A wide list: the badges move up beside the words. */
+@container dlib-list (min-width: 860px) {
+  .dlib-row-badges {
+    order: 0;
+    flex: none;
+    max-width: 46%;
+    margin: 0;
+    padding: 0;
+  }
+
+  .dlib-row-badges .dlx-badges {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+  }
+}
+
+/* A narrow list: drop the day, then the size, then the number. */
+@container dlib-list (max-width: 600px) {
+  .dlib-row-date {
+    display: none;
+  }
+
+  .dlib-search input,
+  .dlib-search input:is(:focus, :not(:placeholder-shown)) {
+    width: 110px;
+  }
+}
+
+@container dlib-list (max-width: 500px) {
+  .dlib-row-size,
+  .dlib-row-plays.is-wide ~ .dlib-row-len {
+    display: none;
+  }
+
+  /* The tools no longer fit on one line: search takes a line, the order and play the next. */
+  .dlib-tools {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+
+  .dlib-search {
+    flex: 1 1 100%;
+  }
+
+  .dlib-search input,
+  .dlib-search input:is(:focus, :not(:placeholder-shown)) {
+    flex: 1;
+    width: auto;
+  }
+
+  .dlib-sort {
+    flex: 1 1 auto;
+  }
+
+  .dlib-sort select {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+@container dlib-list (max-width: 420px) {
+  .dlib-row {
+    --indent: 56px;
+  }
+
+  .dlib-row-index {
+    display: none;
+  }
+}
+
+/* ---------- Storage and sound quality ---------- */
+
+.dlx-card.dlib-side {
+  container: dlib-side / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+}
+
+.dlib-side-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.dlib-storage-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* A roomy card: the ring on the left, the numbers beside it. */
+@container dlib-side (min-width: 400px) {
+  .dlib-storage-body {
+    flex-direction: row;
+    align-items: center;
+    gap: 26px;
+  }
+
+  .dlib-storage-body .dlib-ring {
+    margin: 0;
+  }
+
+  .dlib-storage-body .dlib-legend {
+    flex: 1;
+  }
+}
+
+/* The disk as a ring open at the bottom (the Orbit shape): downloads, then everything else. */
+.dlib-ring {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 170px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+
+.dlib-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.dlib-ring path {
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.dlib-ring-rail {
+  stroke: color-mix(in srgb, var(--dl-text) 10%, transparent);
+}
+
+.dlib-ring-used {
+  stroke: color-mix(in srgb, var(--dl-text) 40%, transparent);
+}
+
+.dlib-ring-downloads {
+  stroke: var(--dl-accent);
+}
+
+/* Drawn in once, from the start of the ring. */
+.dlib-ring-used,
+.dlib-ring-downloads {
+  stroke-dasharray: 1;
+  animation: dlib-draw 1s var(--dl-ease) 0.15s both;
+}
+
+@keyframes dlib-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.dlib-ring-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.dlib-ring-number {
+  font-family: var(--font-heading);
+  font-size: 38px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dlib-ring-label {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dl-text2);
+}
+
+/* In the ring's opening at the bottom. */
+.dlib-ring-total {
+  position: absolute;
+  bottom: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11.5px;
+  white-space: nowrap;
+  color: var(--dl-text3);
+}
+
+.dlib-legend {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  color: var(--dl-text2);
+}
+
+.dlib-legend li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.dlib-legend b {
+  margin-left: auto;
+  padding-left: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--dl-text);
+}
+
+/* The colour keys, shared by the ring's legend and the quality rows. */
+.dlib-key {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.dlib-key.is-downloads {
+  background: var(--dl-accent);
+}
+
+.dlib-key.is-other {
+  background: color-mix(in srgb, var(--dl-text) 40%, transparent);
+}
+
+.dlib-key.is-free {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--dl-text) 30%, transparent);
+}
+
+.dlib-key.is-hires,
+.dlib-meter .is-hires {
+  background: var(--dl-text);
+}
+
+.dlib-key.is-lossless,
+.dlib-meter .is-lossless {
+  background: color-mix(in srgb, var(--dl-text) 46%, transparent);
+}
+
+.dlib-key.is-standard,
+.dlib-meter .is-standard {
+  background: color-mix(in srgb, var(--dl-text) 18%, transparent);
+}
+
+.dlib-clear {
+  align-self: flex-end;
+}
+
+/* The quality meter: 24 cells, lit from the left. */
+.dlib-meter {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.dlib-meter i {
+  height: 12px;
+  border-radius: 3px;
+  transform-origin: bottom;
+  animation: dlib-lit 0.4s ease-out both;
+  animation-delay: calc(var(--k) * 16ms + 200ms);
+}
+
+@keyframes dlib-lit {
+  from {
+    opacity: 0;
+    transform: scaleY(0.3);
+  }
+}
+
+.dlib-q-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 -8px;
+  padding: 0;
+}
+
+.dlib-q-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.dlib-q-row {
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+
+button.dlib-q-row:hover {
+  background: color-mix(in srgb, var(--dl-text) 6%, transparent);
+}
+
+button.dlib-q-row:focus-visible {
+  outline: 2px solid var(--dl-accent);
+  outline-offset: -2px;
+}
+
+.dlib-q-row.is-on {
+  background: color-mix(in srgb, var(--dl-text) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dl-text) 30%, transparent);
+}
+
+.dlib-q-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dlib-q-name {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.dlib-q-hint {
+  font-size: 12px;
+  color: var(--dl-text3);
+}
+
+.dlib-q-numbers {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.dlib-q-numbers b {
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.dlib-q-numbers span {
+  font-size: 12px;
+  color: var(--dl-text3);
+}
+
+.dlib-q-best {
+  margin: 0;
+  font-size: 12px;
+  color: var(--dl-text3);
+}
+
+/* ---------- Narrow windows ---------- */
+
+@container (max-width: 900px) {
+  .dlib-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dlib-cell:nth-child(3) {
+    box-shadow: inset 0 1px 0 var(--dl-divider, var(--dl-border));
+  }
+
+  .dlib-cell:nth-child(4) {
+    box-shadow:
+      inset 1px 0 0 var(--dl-divider, var(--dl-border)),
+      inset 0 1px 0 var(--dl-divider, var(--dl-border));
+  }
+}
+
+@container (max-width: 820px) {
+  .dlib-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dlib-fan {
+    display: none;
+  }
+}
+
+/* A small window (the app's starting size): the mixes become short tiles, covers beside the
+   words, so the songs are not a long scroll away. */
+@container (max-width: 620px) {
+  .dlib-mixes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .dlib-mix {
+    --mix-step: 11px;
+    border-radius: 18px;
+  }
+
+  .dlib-mix-open {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 1px 10px;
+    padding: 12px;
+  }
+
+  .dlib-mix-stack {
+    grid-row: 1 / span 2;
+    width: 62px;
+    height: 42px;
+    margin: 0;
+  }
+
+  .dlib-mix-cover {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+  }
+
+  .dlib-mix-title {
+    align-self: end;
+    font-size: 15px;
+  }
+
+  .dlib-mix-meta {
+    align-self: start;
+  }
+
+  .dlib-mix-title,
+  .dlib-mix-meta {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dlib-mix-hint,
+  .dlib-mix-time,
+  .dlib-mix-play {
+    display: none;
+  }
+}
+
+/* The smallest window: the covers pile up, so the mix's name still fits. */
+@container (max-width: 420px) {
+  .dlib-mix {
+    --mix-step: 4px;
+  }
+
+  .dlib-mix-open {
+    column-gap: 9px;
+    padding: 11px;
+  }
+
+  .dlib-mix-stack {
+    width: 46px;
+    height: 38px;
+  }
+
+  .dlib-mix-cover {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+  }
+
+  .dlib-mix-title {
+    font-size: 14px;
+  }
+}
+
+/* ---------- Less motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .dlx [class^="dlib-"],
+  .dlx [class*=" dlib-"],
+  .dlx :is(.dlib-live, .dlib-bars, .dlib-meter) i {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- Downloads library in Glass ----------
+
+   Glass's own language, as on Stats: pure black, frosted see-through panels with a fine light
+   edge and a top sheen, dot-matrix numbers (Doto), the storage ring as a ring of dots with a
+   glowing fill, the quality meter as lit dots like an LED panel. */
+
+html[data-app-skin="glass"] .dlx {
+  --dl-glow: var(--accent-red-glow, rgba(215, 25, 33, 0.45));
+}
+
+/* Frosted panels (the cards get theirs from downloads.css). */
+html[data-app-skin="glass"] .dlx :is(.dlib-strip, .dlib-mix) {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0.04));
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  box-shadow:
+    inset 0 0 0 1px var(--dl-border),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 24px 60px -30px rgba(0, 0, 0, 0.7);
+}
+
+html[data-app-skin="glass"] .dlx .dlib-mix.is-on {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 0 34px -10px rgba(255, 255, 255, 0.4);
+}
+
+html[data-app-skin="glass"] .dlx .dlib-strip {
+  --dl-divider: rgba(255, 255, 255, 0.08);
+}
+
+/* Dot-matrix numbers. */
+html[data-app-skin="glass"] .dlx :is(.dlib-total-number, .dlib-cell-value, .dlib-ring-number, .dlib-row-index, .dlib-legend b, .dlib-q-numbers b, .dlib-group-label span) {
+  font-family: var(--font-dot), monospace;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+/* The count is a few digits at most: it can run large, in heavier dots. */
+html[data-app-skin="glass"] .dlx .dlib-total-number {
+  font-size: min(14cqw, 190px);
+  font-weight: 800;
+}
+
+html[data-app-skin="glass"] .dlx .dlib-total::before {
+  content: "SAVED";
+  font-family: var(--font-dot), monospace;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  opacity: 0.06;
+}
+
+/* Labels as small caps with a red dot in front of the page's name, Glass's mark. */
+html[data-app-skin="glass"] .dlx :is(.dlib-hero .dlx-kicker, .dlib-cell-label, .dlib-ring-label, .dlib-group-label) {
+  font-family: var(--font-dot), monospace;
+  letter-spacing: 0.14em;
+}
+
+html[data-app-skin="glass"] .dlx .dlib-hero .dlx-kicker::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 9px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: var(--dl-accent);
+  box-shadow: 0 0 10px var(--dl-glow);
+}
+
+html[data-app-skin="glass"] .dlx .dlib-live i {
+  box-shadow: 0 0 10px var(--dl-glow);
+}
+
+/* Covers get a glass rim. */
+html[data-app-skin="glass"] .dlx .dlib-fan-card::after {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+/* The ring: a rail of dots, the fills glowing. */
+html[data-app-skin="glass"] .dlx .dlib-ring-rail {
+  stroke: rgba(255, 255, 255, 0.28);
+  stroke-width: 3;
+  stroke-dasharray: 0.01 4.2;
+}
+
+/* Solid, so the rail's dots don't show through it. */
+html[data-app-skin="glass"] .dlx .dlib-ring-used {
+  stroke: #8a8a8f;
+  stroke-width: 5;
+}
+
+html[data-app-skin="glass"] .dlx .dlib-ring-downloads {
+  stroke-width: 6;
+  filter: drop-shadow(0 0 4px var(--dl-glow));
+}
+
+html[data-app-skin="glass"] .dlx .dlib-key.is-downloads {
+  box-shadow: 0 0 8px var(--dl-glow);
+}
+
+/* The quality meter as lit dots. */
+html[data-app-skin="glass"] .dlx .dlib-meter {
+  gap: 4px;
+}
+
+html[data-app-skin="glass"] .dlx .dlib-meter i {
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform-origin: center;
+}
+
+html[data-app-skin="glass"] .dlx :is(.dlib-meter, .dlib-key).is-hires,
+html[data-app-skin="glass"] .dlx .dlib-meter .is-hires {
+  background: #fff;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
+}
+
+html[data-app-skin="glass"] .dlx .dlib-meter .is-lossless {
+  background: rgba(255, 255, 255, 0.45);
+}
+
+html[data-app-skin="glass"] .dlx .dlib-meter .is-standard {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+html[data-app-skin="glass"] .dlx .dlib-bars i {
+  box-shadow: 0 0 6px var(--dl-glow);
+}
+
+html[data-app-skin="glass"] .dlx .dlib-artist.is-on .dlib-avatar {
+  box-shadow: 0 0 22px -4px rgba(255, 255, 255, 0.5);
+}

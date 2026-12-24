@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-downloads-list-providers"
+description = "Enables the downloads_list_providers command without any pre-configured scope."
+commands.allow = ["downloads_list_providers"]
+
+[[permission]]
+identifier = "deny-downloads-list-providers"
+description = "Denies the downloads_list_providers command without any pre-configured scope."
+commands.deny = ["downloads_list_providers"]

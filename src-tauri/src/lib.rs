@@ -5,6 +5,7 @@ mod beat_engine;
 mod credits;
 mod desktop;
 mod discord;
+mod downloads;
 mod feed;
 mod fsutil;
 mod genre;
@@ -18,6 +19,7 @@ mod lyrics;
 mod media_controls;
 mod other_playback;
 mod models;
+mod offline_extras;
 mod moods;
 mod playback;
 mod player_server;
@@ -31,6 +33,7 @@ mod session;
 mod shortcuts;
 #[cfg(windows)]
 mod smtc;
+mod storage;
 mod thumbnails;
 mod tray;
 mod updater;
@@ -168,6 +171,26 @@ const MAIN_WINDOW_PERMISSIONS: &[&str] = &[
     "allow-beat-sync-start",
     "allow-beat-sync-stop",
     "allow-beat-sync-status",
+    "allow-downloads-list-providers",
+    "allow-downloads-set-provider-order",
+    "allow-downloads-enqueue",
+    "allow-downloads-cancel",
+    "allow-downloads-get-queue",
+    "allow-downloads-set-max-concurrency",
+    "allow-downloads-list-offline",
+    "allow-downloads-remove-offline",
+    "allow-downloads-verify-file",
+    "allow-downloads-yt-dlp-status",
+    "allow-downloads-install-yt-dlp",
+    "allow-downloads-remove-yt-dlp",
+    "allow-storage-downloads-space",
+    "allow-storage-download-folder",
+    "allow-storage-choose-download-folder",
+    "allow-storage-reset-download-folder",
+    "allow-offline-extras-save",
+    "allow-offline-extras-read-lyrics",
+    "allow-offline-extras-cover",
+    "allow-offline-extras-remove",
 ];
 
 /// Mirrors capabilities/aux-windows.json (a test keeps them in sync).
@@ -226,6 +249,7 @@ pub fn run() {
         .manage(updater::PendingUpdate::default())
         .manage(desktop::GlobalKeys::default())
         .manage(remote::RemoteHub::default())
+        .manage(downloads::DownloadState::default())
         // First of all plugins: a second launch hands over to the running copy and quits
         // before anything else starts.
         .plugin(desktop::single_instance_plugin())
@@ -234,6 +258,7 @@ pub fn run() {
         .plugin(tauri_plugin_log::Builder::default().level(log::LevelFilter::Info).build())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(desktop::window_state_plugin())
         .plugin(desktop::autostart_plugin())
         .plugin(desktop::global_shortcut_plugin());
@@ -254,6 +279,8 @@ pub fn run() {
     builder
         .setup(move |app| {
             media_controls::init(app.handle());
+            // Downloads saved in a folder the listener chose can be played.
+            storage::allow_chosen_folders(app.handle());
 
             #[cfg(debug_assertions)]
             let tray_url: Option<tauri::Url> = None;
@@ -403,7 +430,27 @@ pub fn run() {
             audio_probe::audio_tap_probe,
             beat_engine::beat_sync_start,
             beat_engine::beat_sync_stop,
-            beat_engine::beat_sync_status
+            beat_engine::beat_sync_status,
+            downloads::downloads_list_providers,
+            downloads::downloads_set_provider_order,
+            downloads::downloads_enqueue,
+            downloads::downloads_cancel,
+            downloads::downloads_get_queue,
+            downloads::downloads_set_max_concurrency,
+            downloads::downloads_list_offline,
+            downloads::downloads_remove_offline,
+            downloads::downloads_verify_file,
+            downloads::downloads_yt_dlp_status,
+            downloads::downloads_install_yt_dlp,
+            downloads::downloads_remove_yt_dlp,
+            storage::storage_downloads_space,
+            storage::storage_download_folder,
+            storage::storage_choose_download_folder,
+            storage::storage_reset_download_folder,
+            offline_extras::offline_extras_save,
+            offline_extras::offline_extras_read_lyrics,
+            offline_extras::offline_extras_cover,
+            offline_extras::offline_extras_remove
         ])
         // Closing the main window keeps the music playing; the menu bar icon controls it.
         // Quit from the tray menu or with Cmd+Q.

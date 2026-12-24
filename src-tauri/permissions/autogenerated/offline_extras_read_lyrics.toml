@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-offline-extras-read-lyrics"
+description = "Enables the offline_extras_read_lyrics command without any pre-configured scope."
+commands.allow = ["offline_extras_read_lyrics"]
+
+[[permission]]
+identifier = "deny-offline-extras-read-lyrics"
+description = "Denies the offline_extras_read_lyrics command without any pre-configured scope."
+commands.deny = ["offline_extras_read_lyrics"]

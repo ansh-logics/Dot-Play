@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { isTauriEnvironment } from "./search";
 import { DEFAULT_PROVIDERS, getPin, providerOrderArg, readProviderSettings } from "./lyricsPrefs";
+import { readOfflineLyrics } from "./offlineLyrics";
 
 export interface LyricWord {
   text: string;
@@ -562,6 +563,16 @@ export async function fetchLyricsMultiProvider(
   const cacheKey = `${baseKey}::${providerOrder?.join("|") ?? "default"}::${pinned ?? ""}`;
   if (lyricsCache.has(cacheKey)) {
     return lyricsCache.get(cacheKey)!;
+  }
+
+  // A downloaded song uses the lyrics saved with it (works offline). A version the listener
+  // picked by hand ("Wrong lyrics?") still comes from the providers.
+  if (videoId && !pinned) {
+    const saved = await readOfflineLyrics(videoId);
+    if (saved) {
+      rememberLyrics(cacheKey, saved);
+      return saved;
+    }
   }
 
   const cleanTitle = cleanTrackTitle(title);

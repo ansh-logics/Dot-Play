@@ -1,5 +1,6 @@
 import { memo } from "react";
-import { BarChart3, HelpCircle, History, Home, Library, Search, Settings, Users } from "lucide-react";
+import { BarChart3, Download, HelpCircle, History, Home, Library, Search, Settings, Users } from "lucide-react";
+import { isTauriEnvironment } from "../../lib/search";
 import type { CardContextMenuHandler, NavTab } from "../../views/types";
 import { ArtworkImage } from "../ArtworkImage";
 import { pinAsCard, usePinnedPlaylists } from "../../lib/pinnedPlaylists";
@@ -90,6 +91,14 @@ export const SidebarNav = memo(function SidebarNav({
         active={activeNav === "stats" && !hasSearchQuery && !hasOpenPlaylist}
         onClick={() => onNavigate("stats")}
       />
+      {isTauriEnvironment() && (
+        <NavItem
+          label="Downloads"
+          icon={Download}
+          active={activeNav === "downloads" && !hasSearchQuery && !hasOpenPlaylist}
+          onClick={() => onNavigate("downloads")}
+        />
+      )}
       <NavItem
         label="Listen Together"
         icon={Users}

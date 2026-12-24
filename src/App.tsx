@@ -25,7 +25,11 @@ import { ArtworkBackdrop, useArtworkTheme } from "./components/ArtworkTheme";
 import { HomeView } from "./views/HomeView";
 import { HistoryView } from "./views/HistoryView";
 import { StatsView } from "./views/StatsView";
+import { DownloadsView } from "./views/DownloadsView";
 import { useListeningTracker } from "./lib/useListeningTracker";
+import { startOfflineExtras } from "./lib/offlineExtras";
+import { useAutoDownload } from "./lib/useAutoDownload";
+import { resumeDownloads } from "./lib/downloads";
 import { LibraryView } from "./views/LibraryView";
 import { PlaylistView } from "./views/PlaylistView";
 import { ArtistView } from "./views/ArtistView";
@@ -317,6 +321,14 @@ function App() {
   const { currentTrack, selectTrack } = playback;
   // Real listening time for the Stats page (counted only while a song is playing).
   useListeningTracker(playback.clock, currentTrack ?? null, playback.playerState === "playing");
+  // Saves each download's cover and lyrics next to it (and fills in older downloads), and puts
+  // songs that hadn't finished downloading when the app closed back in the queue.
+  useEffect(() => {
+    startOfflineExtras();
+    void resumeDownloads();
+  }, []);
+  // Downloads a song by itself once enough of it is heard (when turned on in Downloads).
+  useAutoDownload(playback.clock, currentTrack ?? null, playback.playerState === "playing", playback.duration);
   // What a new room starts with: the song on now, at its position at that moment.
   const roomSeedRef = useRef<() => RoomSeed | null>(() => null);
   useEffect(() => {
@@ -1187,6 +1199,7 @@ function App() {
       { id: "go-library", title: "Playlists & Library", group: "Go to", keywords: "albums artists songs liked saved", run: () => handleNavigate("library") },
       { id: "go-history", title: "History", group: "Go to", keywords: "recently played", run: () => handleNavigate("history") },
       { id: "go-stats", title: "Stats", group: "Go to", keywords: "minutes listened top songs artists streak", run: () => handleNavigate("stats") },
+      { id: "go-downloads", title: "Downloads", group: "Go to", keywords: "offline flac hi-res queue progress", run: () => handleNavigate("downloads") },
       { id: "go-together", title: "Listen Together", group: "Go to", keywords: "friends party room", run: () => handleNavigate("together") },
       { id: "go-import", title: "Import Playlist", group: "Go to", keywords: "spotify apple transfer", run: openImport },
       { id: "play-pause", title: "Play / pause", group: "Playback", keywords: "stop resume", keys: keys("playPause"), run: playback.togglePlayPause },
@@ -1359,6 +1372,16 @@ function App() {
     }
     if (activeNav === "stats") {
       return <StatsView history={historySections} />;
+    }
+    if (activeNav === "downloads") {
+      return (
+        <DownloadsView
+          onPlay={selectTrack}
+          onContextMenu={handleContextMenu}
+          currentVideoId={currentTrack?.videoId}
+          isPlaying={playback.playerState === "playing"}
+        />
+      );
     }
     if (activeNav === "together") {
       return (

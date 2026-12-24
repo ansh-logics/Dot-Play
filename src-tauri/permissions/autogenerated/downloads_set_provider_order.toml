@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-downloads-set-provider-order"
+description = "Enables the downloads_set_provider_order command without any pre-configured scope."
+commands.allow = ["downloads_set_provider_order"]
+
+[[permission]]
+identifier = "deny-downloads-set-provider-order"
+description = "Denies the downloads_set_provider_order command without any pre-configured scope."
+commands.deny = ["downloads_set_provider_order"]

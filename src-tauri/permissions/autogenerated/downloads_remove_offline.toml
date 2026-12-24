@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-downloads-remove-offline"
+description = "Enables the downloads_remove_offline command without any pre-configured scope."
+commands.allow = ["downloads_remove_offline"]
+
+[[permission]]
+identifier = "deny-downloads-remove-offline"
+description = "Denies the downloads_remove_offline command without any pre-configured scope."
+commands.deny = ["downloads_remove_offline"]

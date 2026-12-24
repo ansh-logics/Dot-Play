@@ -108,6 +108,26 @@
     "allow-audio-tap-probe",
     "allow-beat-sync-start",
     "allow-beat-sync-stop",
-    "allow-beat-sync-status"
+    "allow-beat-sync-status",
+    "allow-downloads-list-providers",
+    "allow-downloads-set-provider-order",
+    "allow-downloads-enqueue",
+    "allow-downloads-cancel",
+    "allow-downloads-get-queue",
+    "allow-downloads-set-max-concurrency",
+    "allow-downloads-list-offline",
+    "allow-downloads-remove-offline",
+    "allow-downloads-verify-file",
+    "allow-downloads-yt-dlp-status",
+    "allow-downloads-install-yt-dlp",
+    "allow-downloads-remove-yt-dlp",
+    "allow-storage-downloads-space",
+    "allow-storage-download-folder",
+    "allow-storage-choose-download-folder",
+    "allow-storage-reset-download-folder",
+    "allow-offline-extras-save",
+    "allow-offline-extras-read-lyrics",
+    "allow-offline-extras-cover",
+    "allow-offline-extras-remove"
   ]
 }

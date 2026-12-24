@@ -24,6 +24,7 @@ import {
 import "./scurve-player.css";
 import { artAccentStyle } from "../../lib/artAccent";
 import { cleanDisplayTitle } from "../../lib/displayText";
+import { ArtistWithSource, HiResTag } from "../PlaybackSourceBadge";
 import { formatTime } from "../../lib/formatTime";
 import { formatRemaining, useTimeDisplay } from "../../lib/timeDisplay";
 import { openImmersive } from "../../lib/immersive";
@@ -209,10 +210,15 @@ export function SCurvePlayer(props: SignaturePlayerProps) {
               >
                 <span className="scp-kicker">Now playing</span>
                 <h1 className="scp-title" title={track.title}>
+                  <HiResTag videoId={track.videoId} />
                   {cleanDisplayTitle(track.title)}
                 </h1>
-                <p className={`scp-artist ${props.playbackError ? "is-error" : ""}`} title={props.playbackError ?? track.artist}>
-                  {props.playbackError ?? <ArtistLinks artist={track.artist} artists={track.artists} />}
+                <p className={`scp-artist ${props.playbackError ? "is-error" : "has-source"}`} title={props.playbackError ?? track.artist}>
+                  {props.playbackError ?? (
+                    <ArtistWithSource videoId={track.videoId}>
+                      <ArtistLinks artist={track.artist} artists={track.artists} />
+                    </ArtistWithSource>
+                  )}
                 </p>
               </motion.div>
             </AnimatePresence>

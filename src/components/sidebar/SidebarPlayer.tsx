@@ -15,6 +15,7 @@ import {
 import { ArtworkImage } from "../ArtworkImage";
 import { ArtistLinks } from "../ArtistLinks";
 import { LikeButton } from "../LikeButton";
+import { DownloadButton } from "../DownloadButton";
 import { MiniVinyl } from "../vinyl/MiniVinyl";
 import type { PlaybackState } from "../../lib/engine/deck";
 import { cleanDisplayTitle } from "../../lib/displayText";
@@ -193,6 +194,7 @@ export function SidebarPlayer({
             enabled={canLike}
             onToggle={onToggleLike}
           />
+          <DownloadButton className="sidebar-like-btn" size={14} track={track} />
         </div>
       </div>
 

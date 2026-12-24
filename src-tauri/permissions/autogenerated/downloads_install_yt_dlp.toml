@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-downloads-install-yt-dlp"
+description = "Enables the downloads_install_yt_dlp command without any pre-configured scope."
+commands.allow = ["downloads_install_yt_dlp"]
+
+[[permission]]
+identifier = "deny-downloads-install-yt-dlp"
+description = "Denies the downloads_install_yt_dlp command without any pre-configured scope."
+commands.deny = ["downloads_install_yt_dlp"]
