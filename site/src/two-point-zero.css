@@ -1,0 +1,595 @@
+/* "New in 2.0": the four Signature players bending into each other, Stats and the colours. */
+
+.tz {
+  --tz-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  margin-inline: max(var(--gutter), calc((100% - 1320px) / 2));
+  padding-block: clamp(48px, 8vh, 96px) clamp(24px, 4vh, 48px);
+  scroll-margin-top: 24px;
+}
+
+/* The hero's link down to this section. */
+.hero-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-bottom: 22px;
+  padding: 0 16px 0 8px;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.hero-new:hover {
+  background: var(--card-high);
+}
+
+.hero-new .beta-tag {
+  margin: 0;
+}
+
+.hero-new svg {
+  color: var(--dim);
+}
+
+.tz-head {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: end;
+  gap: 24px clamp(32px, 6vw, 96px);
+  margin-bottom: clamp(28px, 4vw, 48px);
+}
+
+.tz-head .showcase-text {
+  margin: 0;
+}
+
+/* ---------- The stage ---------- */
+
+.tz-panel {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: clamp(18px, 3.4vw, 48px);
+  border-radius: var(--r-lg);
+  background: var(--ink-card);
+}
+
+/* The cover sets the colour, like in the app. */
+.tz-tint {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transition: background-color 1.3s var(--tz-ease);
+}
+
+.tz-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin-bottom: clamp(16px, 2.2vw, 30px);
+}
+
+.tz-name {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: clamp(60px, 11.4vw, 168px);
+  font-weight: 800;
+  line-height: 1.26;
+  letter-spacing: -0.06em;
+  color: var(--ink);
+  /* Each letter's slot has room for the g's tail; the row takes some of it back. */
+  margin-block: -0.2em -0.1em;
+  margin-left: -0.04em;
+}
+
+.tz-word {
+  grid-area: 1 / 1;
+  display: flex;
+}
+
+/* Each letter rolls inside its own slot. The slot is wider than the letter, so none is cut. */
+.tz-letter {
+  display: block;
+  overflow: hidden;
+  padding: 0 0.07em;
+  margin: 0 -0.07em;
+}
+
+.tz-letter > span {
+  display: block;
+}
+
+.tz-panel .mood-tabs {
+  align-self: flex-end;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.tz-panel .mood-tabs button {
+  min-height: 40px;
+}
+
+.tz-stage {
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.8);
+}
+
+.ps {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1470 / 923;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ps text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  fill: #a09d99;
+}
+
+.ps-text,
+.ps-knob {
+  pointer-events: none;
+}
+
+.ps-line {
+  pointer-events: stroke;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.ps-button {
+  cursor: pointer;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.18s var(--tz-ease);
+}
+
+@media (hover: hover) {
+  .ps-button:hover {
+    transform: scale(1.06);
+  }
+}
+
+.ps-button:active {
+  transform: scale(0.94);
+}
+
+.tz-foot {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 32px;
+  margin-top: clamp(14px, 1.8vw, 24px);
+}
+
+.tz-foot .mood-note {
+  color: rgba(244, 243, 241, 0.72);
+}
+
+/* ---------- The two cards ---------- */
+
+.tz-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 1.6vw, 20px);
+  margin-top: clamp(12px, 1.6vw, 20px);
+}
+
+.tz-cards > div {
+  display: grid;
+}
+
+.tz-card {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(18px, 2.4vw, 32px);
+  border-radius: var(--r-lg);
+  background: var(--card);
+}
+
+.tz-card h3 {
+  margin: auto 0 0;
+  padding-top: clamp(20px, 2.4vw, 32px);
+  font-size: clamp(22px, 2vw, 28px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.tz-card > p {
+  margin: 10px 0 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--dim);
+}
+
+/* Stats */
+
+.tz-stats p {
+  margin: 0;
+}
+
+.tz-stats-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.tz-total {
+  font-size: clamp(60px, 7.6vw, 112px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.tz-unit {
+  font-size: clamp(20px, 2vw, 28px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--dim);
+}
+
+.tz-gauge {
+  position: relative;
+  flex: none;
+  width: clamp(104px, 11vw, 148px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+
+/* Open at the bottom, like the Orbit player's ring. */
+.tz-gauge svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(140.4deg);
+}
+
+.tz-gauge circle {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.tz-gauge-rail {
+  stroke: color-mix(in srgb, var(--ink) 12%, transparent);
+  stroke-dasharray: 72 100;
+}
+
+.tz-gauge-fill {
+  stroke: var(--accent);
+}
+
+.tz-gauge p {
+  display: grid;
+  justify-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dim);
+}
+
+.tz-gauge b {
+  font-size: clamp(28px, 3vw, 42px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.tz-days {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: clamp(2px, 0.32vw, 5px);
+  margin-top: clamp(20px, 2.4vw, 32px);
+}
+
+.tz-days i {
+  aspect-ratio: 1;
+  border-radius: 28%;
+  background: color-mix(in srgb, var(--ink) var(--much, 7%), transparent);
+  opacity: 0;
+  transform: scale(0.2);
+  transition: opacity 0.4s ease var(--at), transform 0.6s cubic-bezier(0.34, 1.5, 0.64, 1) var(--at);
+}
+
+.tz-stats.is-in .tz-days i {
+  opacity: 1;
+  transform: none;
+}
+
+.tz-days .is-1 { --much: 22%; }
+.tz-days .is-2 { --much: 42%; }
+.tz-days .is-3 { --much: 66%; }
+.tz-days .is-4 { --much: 100%; }
+
+.tz-days .is-today {
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent);
+}
+
+.tz-days-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dim);
+}
+
+.tz-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+}
+
+.tz-streak svg {
+  color: var(--accent);
+}
+
+/* Colours: a small drawing of the app in its real colours */
+
+.tz-app {
+  display: grid;
+  grid-template-columns: 24% 1fr;
+  aspect-ratio: 1.62;
+  padding: 2.2%;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--a-base);
+}
+
+.tz-app,
+.tz-app * {
+  transition: background-color 0.7s var(--tz-ease), color 0.7s var(--tz-ease);
+}
+
+.tz-app-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 9%;
+  padding: 8% 14% 0 4%;
+  color: #edeae2;
+}
+
+.tz-app-logo {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 6%;
+  font-size: clamp(9px, 1vw, 14px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.tz-app-logo i {
+  width: 0.42em;
+  height: 0.42em;
+  margin: 0 0.08em;
+  border-radius: 50%;
+  background: var(--a-accent);
+}
+
+.tz-app-menu b {
+  height: 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.tz-app-menu b:nth-of-type(1) { width: 62%; background: #edeae2; }
+.tz-app-menu b:nth-of-type(2) { width: 78%; }
+.tz-app-menu b:nth-of-type(3) { width: 54%; }
+.tz-app-menu b:nth-of-type(4) { width: 70%; }
+
+.tz-app-sheet {
+  position: relative;
+  padding: 5% 5% 0;
+  border-radius: clamp(12px, 1.5vw, 20px);
+  background: var(--a-sheet);
+  color: var(--a-text);
+}
+
+.tz-app-sheet > p {
+  margin: 0 0 4%;
+  font-size: clamp(26px, 3.4vw, 50px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+
+.tz-app-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3.4%;
+}
+
+.tz-app-row img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 9%;
+  border-radius: clamp(8px, 0.9vw, 14px);
+}
+
+.tz-app-row b {
+  display: block;
+  width: 74%;
+  height: 5px;
+  margin-top: 6%;
+  border-radius: 5px;
+  background: var(--a-text);
+}
+
+.tz-app-row b + b {
+  width: 50%;
+  background: var(--a-high);
+}
+
+.tz-app-pill {
+  position: absolute;
+  inset: auto 5% 5%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 9px 7px 7px;
+  border-radius: 999px;
+  background: var(--a-pill);
+  color: #edeae2;
+}
+
+.tz-app-pill img {
+  width: clamp(28px, 3vw, 40px);
+  height: auto;
+  border-radius: 50%;
+}
+
+.tz-app-pill > span {
+  flex: 1;
+  display: grid;
+  gap: 6px;
+}
+
+.tz-app-pill strong {
+  font-size: clamp(11px, 1vw, 14px);
+  line-height: 1;
+}
+
+.tz-app-pill em {
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--a-accent) 42%, rgba(255, 255, 255, 0.16) 42%);
+}
+
+.tz-app-pill u {
+  display: grid;
+  place-items: center;
+  width: clamp(28px, 2.6vw, 36px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #edeae2;
+  color: #121212;
+}
+
+.tz-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.tz-pick .mood-tabs {
+  background: var(--card-high);
+  box-shadow: none;
+}
+
+.tz-pick .mood-tabs button {
+  min-height: 40px;
+}
+
+.tz-mode {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--card-high);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* ---------- Smaller screens ---------- */
+
+@media (max-width: 900px) {
+  .tz-head,
+  .tz-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .tz {
+    margin-inline: 8px;
+  }
+  .tz-head {
+    margin-inline: calc(var(--gutter) - 8px);
+  }
+  .tz-panel,
+  .tz-card {
+    border-radius: var(--r-md);
+  }
+  .tz-panel {
+    padding: 18px 10px 18px;
+  }
+  .tz-bar,
+  .tz-foot {
+    padding-inline: 8px;
+  }
+  .tz-name {
+    flex-basis: 100%;
+    margin-bottom: -0.04em;
+    font-size: 19.5vw;
+  }
+  .tz-panel .mood-tabs {
+    display: flex;
+    width: 100%;
+  }
+  .tz-panel .mood-tabs button {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 0 6px;
+    font-size: 13px;
+  }
+  /* A square window: the engine frames the cover and the controls. */
+  .ps {
+    aspect-ratio: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tz-tint,
+  .tz-days i,
+  .tz-app,
+  .tz-app *,
+  .ps-button {
+    transition: none;
+  }
+}
+
+/* The smallest phones: the Download button stuck out of the bar at the top. */
+@media (max-width: 350px) {
+  .nav {
+    gap: 8px;
+    padding: 0 8px 0 14px;
+  }
+
+  .nav .logo {
+    font-size: 17px;
+  }
+
+  .nav .theme-toggle {
+    flex-shrink: 0;
+  }
+
+  .nav-actions .btn-red {
+    margin-left: 0;
+    padding-inline: 12px;
+  }
+}

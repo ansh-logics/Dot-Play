@@ -356,9 +356,9 @@ export function FeatureBento() {
         <RemoteTile />
       </Tile>
       <article className="bento-tile bento-stat">
-        <p className="bento-stat__lead">The whole app is</p>
-        <Counter to={17} suffix="MB" />
-        <p className="bento-stat__label">Built with Tauri and Rust, not a bundled browser. A 6 MB download.</p>
+        <p className="bento-stat__lead">The Mac download is</p>
+        <Counter to={21} suffix="MB" />
+        <p className="bento-stat__label">Built with Tauri and Rust, not a bundled browser. On Windows it's 7 MB.</p>
       </article>
       <Tile lead="One click away." title="A mini player in the menu bar, over full-screen apps too.">
         <MenuBarTile />

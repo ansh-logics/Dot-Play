@@ -88,8 +88,9 @@ function Moods() {
 
   return (
     <section className="showcase moods" id="styles">
-      <Copy kicker="Styles" title="Five moods. One player.">
-        Spin the style wheel at the edge of the screen and the whole player changes. Your album art sets the colours.
+      <Copy kicker="Styles" title="Five more, in glass.">
+        Pick Glass as the app look in Settings, then spin the style wheel at the edge of the screen. The whole player
+        changes, and your album art sets the colours.
       </Copy>
       <Reveal className="mood-stage" delay={0.1}>
         <div className="mood-tabs" role="tablist" aria-label="Player style">

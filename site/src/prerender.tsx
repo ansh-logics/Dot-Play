@@ -23,7 +23,8 @@ const AUTHOR = { "@type": "Person", name: "Ansh Bhatt", url: "https://github.com
 const FEATURES = [
   "Word-synced lyrics",
   "Kinetic lyrics that move on the beat",
-  "Five player styles: Flow, Apple, Nothing, Vinyl and Cassette",
+  "Nine player styles: Signature, S-Curve, Orbit, Wave, Flow, Apple, Nothing, Vinyl and Cassette",
+  "Listening stats that stay on your device",
   "Listen Together rooms for up to 15 people",
   "Phone Remote over any network, end-to-end encrypted",
   "Playlist import from Spotify, Apple Music, Deezer and YouTube",

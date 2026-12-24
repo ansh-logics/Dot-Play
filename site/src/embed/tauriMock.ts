@@ -41,8 +41,13 @@ export function handleCommand(name: string, fn: CommandHandler) {
 }
 
 export async function invoke<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
-  if (cmd === "get_lyrics") return (await fetchLyrics()) as T;
+  if (cmd === "get_lyrics" && !commands.has(cmd)) return (await fetchLyrics()) as T;
   return (commands.get(cmd)?.(args) ?? undefined) as T;
+}
+
+/** The app turns a file on disk into an address its window may load. There are no files here. */
+export function convertFileSrc(path: string, _protocol = "asset"): string {
+  return path;
 }
 
 // ---- Lyrics --------------------------------------------------------------------

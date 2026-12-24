@@ -7,6 +7,7 @@ import { Nav } from "./sections/Nav";
 import { BuiltLight, Faq, Footer, Install } from "./sections/Rest";
 import { Showcase } from "./sections/Showcase";
 import { Snow } from "./sections/Snow";
+import { TwoPointZero } from "./sections/TwoPointZero";
 
 export function App() {
   const info = useRepoInfo();
@@ -17,6 +18,7 @@ export function App() {
       <div className="sheet">
         <main id="main">
           <Hero info={info} />
+          <TwoPointZero />
           <Showcase />
           <Android info={info} />
           <BuiltLight />

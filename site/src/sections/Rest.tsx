@@ -25,8 +25,8 @@ function Counter({ to, decimals = 0, suffix = "" }: { to: number; decimals?: num
 }
 
 const STATS = [
-  { value: <Counter to={17} suffix=" MB" />, label: "The whole app. Built with Tauri and Rust, not a bundled browser." },
-  { value: <Counter to={6} suffix=" MB" />, label: "The download." },
+  { value: <Counter to={21} suffix=" MB" />, label: "The Mac download. Built with Tauri and Rust, not a bundled browser." },
+  { value: <Counter to={7} suffix=" MB" />, label: "The Windows download." },
   { value: <Counter to={0} suffix=" MB" />, label: "Memory the menu bar player uses while it's closed." },
   { value: <span>⏯</span>, label: "Media keys, AirPods, Control Center and the lock screen, natively." },
 ];
@@ -316,7 +316,7 @@ export function Install({ info }: { info: RepoInfo }) {
 export const FAQ = [
   {
     q: "What is dot(.)music?",
-    a: "A free, open-source YouTube Music app for Mac, Windows and Linux, with an Android app in beta. It plays your YouTube Music library in its own window, with word-synced lyrics, five player styles, a phone remote and Listen Together rooms.",
+    a: "A free, open-source YouTube Music app for Mac, Windows and Linux, with an Android app in beta. It plays your YouTube Music library in its own window, with word-synced lyrics, nine player styles, a phone remote and Listen Together rooms.",
   },
   { q: "Is it free?", a: "Yes. dot(.)music is free, and the code is on GitHub." },
   { q: "Do I need a YouTube Music account?", a: "You sign in with your own YouTube Music account inside the app, so your library, playlists and history come with you." },

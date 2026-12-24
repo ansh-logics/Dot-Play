@@ -20,13 +20,13 @@ export const GUIDES: Guide[] = [
       {
         heading: "What you get on a Mac",
         paragraphs: [
-          "dot(.)music is a native app built with Tauri and Rust, not a browser wrapped in a window. The whole app is about 17 MB and the download is about 6 MB.",
+          "dot(.)music is a native app built with Tauri and Rust, not a browser wrapped in a window. The download is about 21 MB, for Apple silicon and Intel in one app.",
           "You sign in with your own YouTube Music account inside the app, so your library, playlists and history come with you.",
         ],
         list: [
           "A menu bar mini player that is one click away and uses no memory while it is closed",
           "Media keys, AirPods, Control Center and the lock screen, natively",
-          "Four player styles: Apple, Nothing, Vinyl and Cassette",
+          "Nine player styles, from Signature and Orbit to Vinyl and Cassette",
           "Word-synced lyrics, and kinetic lyrics that move on the beat",
           "Immersive mode: a full-screen clock, lyrics or artwork across your displays",
           "Updates that install themselves",
@@ -64,7 +64,7 @@ export const GUIDES: Guide[] = [
   {
     slug: "youtube-music-desktop-app-windows",
     title: "YouTube Music desktop app for Windows | dot(.)music",
-    description: "A free, open-source YouTube Music app for Windows 10 and 11: a small installer with synced lyrics, four player styles and a phone remote.",
+    description: "A free, open-source YouTube Music app for Windows 10 and 11: a small installer with synced lyrics, nine player styles and a phone remote.",
     kicker: "YouTube Music for Windows",
     h1: "A YouTube Music desktop app for Windows",
     intro:
@@ -77,7 +77,7 @@ export const GUIDES: Guide[] = [
         ],
         list: [
           "Word-synced lyrics, and kinetic lyrics that move on the beat",
-          "Four player styles: Apple, Nothing, Vinyl and Cassette",
+          "Nine player styles, from Signature and Orbit to Vinyl and Cassette",
           "Listen Together rooms with up to 15 friends, on Mac and Windows",
           "A Phone Remote that works over any internet connection",
           "Playlist import from Spotify, Apple Music, Deezer and YouTube",

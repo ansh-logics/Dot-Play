@@ -21,9 +21,9 @@ export interface RepoInfo extends Picked {
 }
 
 /** The lowest figure the site shows for downloads; the real count was past it in December 2026. */
-const DOWNLOADS_FLOOR = 300;
+const DOWNLOADS_FLOOR = 1000;
 
-/** "300+", "350+"...: the download count rounded down to a 50, never below the floor. */
+/** "1,000+", "1,050+"...: the download count rounded down to a 50, never below the floor. */
 export function downloadsLabel(downloads: number | null): string {
   const rounded = Math.floor((downloads ?? 0) / 50) * 50;
   return `${Math.max(DOWNLOADS_FLOOR, rounded).toLocaleString()}+`;
@@ -37,7 +37,7 @@ export function downloadFor(info: RepoInfo, platform: Platform) {
         url: info.exeUrl ?? ALL_RELEASES_URL,
         label: "Download for Windows",
         version: info.windowsVersion,
-        meta: `Windows 10 or 11 · 64-bit · ${info.exeSizeMb ? `${info.exeSizeMb} MB` : "~6 MB"}`,
+        meta: `Windows 10 or 11 · 64-bit · ${info.exeSizeMb ? `${info.exeSizeMb} MB` : "~7 MB"}`,
         beta: false,
       };
     case "linux":
@@ -45,7 +45,7 @@ export function downloadFor(info: RepoInfo, platform: Platform) {
         url: info.appImageUrl ?? ALL_RELEASES_URL,
         label: "Download for Linux",
         version: info.linuxVersion,
-        meta: `64-bit · AppImage or .deb · ${info.linuxSizeMb ? `${info.linuxSizeMb} MB` : "~80 MB"}`,
+        meta: `64-bit · AppImage or .deb · ${info.linuxSizeMb ? `${info.linuxSizeMb} MB` : "~150 MB"}`,
         beta: true,
       };
     case "android":
@@ -61,7 +61,7 @@ export function downloadFor(info: RepoInfo, platform: Platform) {
         url: info.dmgUrl ?? RELEASES_URL,
         label: "Download for Mac",
         version: info.macVersion,
-        meta: `macOS 13+ · Apple silicon & Intel · ${info.dmgSizeMb ? `${info.dmgSizeMb} MB` : "~19 MB"}`,
+        meta: `macOS 13+ · Apple silicon & Intel · ${info.dmgSizeMb ? `${info.dmgSizeMb} MB` : "~21 MB"}`,
         beta: false,
       };
   }

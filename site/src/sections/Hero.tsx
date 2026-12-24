@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from "motion/react";
-import { Download } from "lucide-react";
+import { ArrowDown, Download } from "lucide-react";
 import { VISITOR_PLATFORM, downloadFor, downloadsLabel, visitorDownload, type Platform, type RepoInfo } from "../lib/github";
 import { StarButton } from "./Nav";
 
@@ -51,13 +51,14 @@ export function Hero({ info }: { info: RepoInfo }) {
     <section className="hero" id="top">
       <div className="dotgrid" aria-hidden="true" />
       <div className="hero-copy">
-        <p className="kicker">
-          <span className="red-dot" /> A YouTube Music player for every screen
-        </p>
+        <a className="hero-new" href="#new">
+          <span className="beta-tag">New</span> Desktop 2.0 is here
+          <ArrowDown size={14} />
+        </a>
         <TypedHeadline />
         <p className="hero-sub">
-          Five player styles, lyrics that light up word by word, and Listen Together rooms for you and your friends. On
-          Mac, Windows and Linux, and now on Android. Free and open source.
+          A YouTube Music player with nine styles, lyrics that light up word by word, and Listen Together rooms for you
+          and your friends. On Mac, Windows and Linux, and now on Android. Free and open source.
         </p>
         <div className="hero-ctas">
           <a className="btn btn-red btn-lg" href={main.url}>

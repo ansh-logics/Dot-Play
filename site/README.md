@@ -44,7 +44,19 @@ npm run capture   # → public/shots/*.jpg (needs Google Chrome)
 - `src/embed/song.ts` defines the featured song. Its cover comes from the iTunes Search API
   when you capture.
 - Captures leave the lyrics panel closed.
+- `src/embed/demoSongs.ts` has made-up songs with drawn covers, e.g. `?skin=orbit&song=orbit`.
 - These pages are only used for capturing and aren't part of the deployed site.
+
+### The players in "New in 2.0"
+
+```bash
+npm run dev       # then, in another terminal:
+npm run players   # → public/players/*.webp and src/sections/playerShapes.json (needs cwebp)
+```
+
+This measures the four Signature players in the real app (cover outline, progress line, buttons)
+and captures their text and icons on their own. `src/sections/PlayerStage.tsx` draws the rest and
+bends one player into the next. Run it again after changing a player.
 
 ## Social preview
 
@@ -53,6 +65,7 @@ npm run capture   # → public/shots/*.jpg (needs Google Chrome)
 
 ```bash
 npm run dev   # then, in another terminal:
+npm run capture app-scurve   # the picture on the card
 npm run og    # → public/og.png (needs Google Chrome)
 ```
 
