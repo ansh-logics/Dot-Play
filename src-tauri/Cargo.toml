@@ -21,20 +21,27 @@ tauri-build = { version = "2.7.1", features = [] }
 serde_json = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 log = "0.4"
-tauri = { version = "2.12.1", features = ["tray-icon", "macos-private-api", "image-png"] }
+tauri = { version = "2.12.1", features = ["tray-icon", "macos-private-api", "image-png", "protocol-asset"] }
 tauri-plugin-log = "2"
-reqwest = { version = "0.12", features = ["json"] }
+reqwest = { version = "0.12", features = ["json", "gzip", "deflate", "brotli"] }
 sha1 = "0.10"
 tauri-plugin-localhost = "2"
 portpicker = "0.1"
-tokio = { version = "1", features = ["time", "macros", "net", "io-util", "sync", "rt"] }
+tokio = { version = "1", features = ["time", "macros", "net", "io-util", "sync", "rt", "process"] }
 getrandom = "0.3"
 tokio-tungstenite = { version = "0.28", features = ["native-tls"] }
 futures-util = { version = "0.3.34", default-features = false, features = ["sink", "std"] }
 aes-gcm = "0.10"
 hkdf = "0.12"
+lofty = "0.22"
 sha2 = "0.10"
 base64 = "0.22"
+p256 = { version = "0.13", features = ["ecdh"] }
+aes = "0.8"
+ctr = "0.9"
+flate2 = "1"
+des = "0.8"
+cipher = "0.4"
 qrcode = { version = "0.14.1", default-features = false, features = ["svg"] }
 md-5 = "0.10"
 
@@ -52,10 +59,16 @@ objc2-core-foundation = { version = "0.3", default-features = false, features = 
 tauri-plugin-autostart = "2"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-notification = "2"
+# The folder picker for where downloads are saved (storage.rs).
+tauri-plugin-dialog = "2"
 # One running copy: opening the app again focuses it instead of starting a second one.
 tauri-plugin-single-instance = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-window-state = "2"
+
+# Free space on the downloads disk (storage.rs); already pulled in by other crates.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Other players on the session bus (MPRIS), to pause when one starts playing (other_playback.rs).
@@ -69,6 +82,6 @@ souvlaki = "0.9"
 # Other apps' media sessions, to pause when one starts playing (other_playback.rs).
 # Wdk_System_SystemServices + Win32_System_SystemInformation: the Windows build number, for the
 # tray player's Windows 11 blur (tray.rs).
-windows = { version = "0.62", features = ["Media_Control", "Foundation", "Foundation_Collections", "Win32_System_WinRT", "Wdk_System_SystemServices", "Win32_System_SystemInformation"] }
+windows = { version = "0.62", features = ["Media_Control", "Foundation", "Foundation_Collections", "Win32_System_WinRT", "Wdk_System_SystemServices", "Win32_System_SystemInformation", "Win32_Storage_FileSystem"] }
 # Lyrics requests use rustls on Windows: the system TLS was not reaching the lyrics services there.
 reqwest = { version = "0.12", features = ["rustls-tls"] }

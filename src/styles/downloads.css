@@ -1,0 +1,775 @@
+/* ---------- Downloads page (Signature) ----------
+
+   The page's colours, cards, buttons and settings, and the two cards of the queue: Downloading
+   (live bars) and Couldn't download (the error, Retry, Dismiss). The header, the mixes, the
+   artists, the song list, storage and sound quality are in downloads-library.css.
+   60-30-10: plain surfaces and ink, the accent only on progress and the confirm-delete state.
+   Falls back to the Glass tokens elsewhere. */
+
+.dlx {
+  --dl-text: var(--sig-text, var(--text-primary, #f2f2f2));
+  --dl-text2: var(--sig-text2, var(--text-secondary, #a3a3a3));
+  --dl-text3: var(--sig-text3, var(--text-tertiary, #6d6d6d));
+  --dl-surface: var(--sig-surface, rgba(255, 255, 255, 0.05));
+  --dl-border: var(--sig-border, rgba(255, 255, 255, 0.08));
+  --dl-accent: var(--sig-accent, #ff5a5f);
+  --dl-base: var(--sig-sheet, #000);
+  --dl-error: #ff6b6b;
+  --dl-r: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 26px clamp(20px, 3vw, 44px) 120px;
+  color: var(--dl-text);
+  container-type: inline-size;
+}
+
+/* ---------- Header ---------- */
+
+.dlx-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 0 10px;
+  min-width: 0;
+}
+
+/* "Offline" written huge and faint behind the title, fading downwards (as Stats). */
+.dlx-hero::before {
+  content: "Offline";
+  position: absolute;
+  z-index: -1;
+  left: -0.06em;
+  top: 50%;
+  width: max-content;
+  padding: 0 0.14em;
+  transform: translateY(-56%);
+  font-family: var(--font-heading);
+  font-size: min(15cqw, 210px);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.055em;
+  color: var(--dl-text);
+  opacity: 0.07;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+  pointer-events: none;
+}
+
+.dlx-kicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dl-text2);
+}
+
+.dlx-title {
+  margin: 6px 0 0;
+  font-family: var(--font-heading);
+  font-size: min(8cqw, 84px);
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+}
+
+.dlx-note {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--dl-text2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Cards ---------- */
+
+.dlx-card {
+  border-radius: var(--dl-r);
+  padding: 20px 22px 12px;
+  background: var(--sig-grain, none), var(--dl-surface);
+  box-shadow: inset 0 0 0 1px var(--dl-border);
+  min-width: 0;
+}
+
+.dlx-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.dlx-card-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.dlx-count {
+  min-width: 24px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--dl-text2);
+  background: var(--dl-surface);
+  box-shadow: inset 0 0 0 1px var(--dl-border);
+}
+
+.dlx-count.is-error {
+  color: var(--dl-error);
+}
+
+.dlx-empty {
+  margin: 4px 0 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--dl-text3);
+}
+
+/* ---------- Rows ---------- */
+
+.dlx-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dlx-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 8px;
+  margin: 0 -8px;
+  border-radius: 16px;
+  min-width: 0;
+  transition: background-color 0.18s ease;
+}
+
+.dlx-row + .dlx-row {
+  box-shadow: inset 0 1px 0 var(--dl-border);
+}
+
+.dlx-row:hover {
+  background: var(--dl-surface);
+}
+
+.dlx-cover {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 12px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  color: var(--dl-text3);
+  background: var(--dl-surface);
+  box-shadow: inset 0 0 0 1px var(--dl-border);
+}
+
+.dlx-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.dlx-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.dlx-row-title {
+  font-size: 15px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dlx-row-sub {
+  font-size: 13px;
+  color: var(--dl-text2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dlx-row-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--dl-error);
+  min-width: 0;
+}
+
+/* ---------- Progress ---------- */
+
+.dlx-bar {
+  position: relative;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--dl-border);
+}
+
+.dlx-bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  border-radius: inherit;
+  background: var(--dl-accent);
+  transition: width 0.3s ease;
+}
+
+.dlx-bar-fill.is-indeterminate {
+  width: 34%;
+  animation: dlx-slide 1.25s ease-in-out infinite;
+}
+
+@keyframes dlx-slide {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(310%);
+  }
+}
+
+.dlx-step {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: none;
+  font-size: 13px;
+  color: var(--dl-text2);
+}
+
+.dlx-pct {
+  min-width: 3.2ch;
+  text-align: right;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--dl-text);
+}
+
+/* ---------- Buttons ---------- */
+
+.dlx-icon-btn,
+.dlx-pill-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--dl-text2);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.dlx-icon-btn {
+  min-width: 34px;
+  padding: 0 9px;
+}
+
+.dlx-pill-btn {
+  padding: 0 14px;
+  color: var(--dl-text);
+  box-shadow: inset 0 0 0 1px var(--dl-border);
+}
+
+.dlx-icon-btn:hover,
+.dlx-pill-btn:hover {
+  color: var(--dl-text);
+  background: var(--dl-surface);
+}
+
+.dlx-icon-btn:focus-visible,
+.dlx-pill-btn:focus-visible {
+  outline: 2px solid var(--dl-accent);
+  outline-offset: 2px;
+}
+
+.dlx-icon-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.dlx-delete.is-confirming {
+  color: #fff;
+  background: var(--dl-error);
+  padding: 0 12px;
+}
+
+.dlx-row:not(:hover) .dlx-delete:not(.is-confirming):not(:focus-visible) {
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dlx-bar-fill,
+  .dlx-row {
+    transition: none;
+  }
+  .dlx-bar-fill.is-indeterminate {
+    animation: none;
+    width: 100%;
+    opacity: 0.5;
+  }
+}
+
+/* ---------- Playing downloads ---------- */
+
+.dlx-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* Play: the one solid button on the page, in ink (inverted), like the player's play. */
+.dlx-play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 20px 0 16px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--dl-base, var(--sig-base, #000));
+  background: var(--dl-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+
+.dlx-play-btn:hover {
+  transform: scale(1.03);
+}
+
+.dlx-play-btn:active {
+  transform: scale(0.97);
+}
+
+.dlx-play-btn:focus-visible {
+  outline: 2px solid var(--dl-accent);
+  outline-offset: 3px;
+}
+
+.dlx-shuffle-btn {
+  height: 40px;
+  padding: 0 16px;
+}
+
+/* ---------- Settings ---------- */
+
+.dlx-settings-btn {
+  height: 40px;
+  padding: 0 16px;
+}
+
+.dlx-settings-btn.is-on {
+  color: var(--dl-text);
+  background: var(--dl-surface);
+}
+
+.dlx-settings {
+  padding-bottom: 16px;
+}
+
+.dlx-set {
+  display: flex;
+  flex-direction: column;
+}
+
+.dlx-set-row,
+.dlx-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 14px 0;
+  min-width: 0;
+}
+
+.dlx-set > * + * {
+  box-shadow: inset 0 1px 0 var(--dl-border);
+}
+
+.dlx-set-text,
+.dlx-toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dlx-set-title {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.dlx-set-hint {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--dl-text3);
+}
+
+/* Automatic-download options sit indented under their switch. */
+.dlx-set-sub {
+  padding-left: 16px;
+  margin-left: 2px;
+  border-left: 2px solid var(--dl-border);
+}
+
+.dlx-set-sub > .dlx-set-row + .dlx-set-row {
+  box-shadow: inset 0 1px 0 var(--dl-border);
+}
+
+/* Segmented control: the picked choice in solid ink. */
+.dlx-seg {
+  flex: none;
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--dl-surface);
+  box-shadow: inset 0 0 0 1px var(--dl-border);
+}
+
+.dlx-seg-btn {
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--dl-text2);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.dlx-seg-btn:hover {
+  color: var(--dl-text);
+}
+
+.dlx-seg-btn.is-on {
+  color: var(--dl-base);
+  background: var(--dl-text);
+}
+
+.dlx-seg-btn:focus-visible {
+  outline: 2px solid var(--dl-accent);
+  outline-offset: 2px;
+}
+
+/* Switch: a native checkbox drawn as a pill. */
+.dlx-toggle {
+  cursor: pointer;
+}
+
+.dlx-switch {
+  flex: none;
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--dl-border);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.dlx-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--dl-text);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.dlx-switch:checked {
+  background: var(--dl-accent);
+}
+
+.dlx-switch:checked::after {
+  transform: translateX(18px);
+  background: #fff;
+}
+
+.dlx-switch:focus-visible {
+  outline: 2px solid var(--dl-accent);
+  outline-offset: 2px;
+}
+
+.dlx-folder-path {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12.5px;
+  color: var(--dl-text2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dlx-folder-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@container (max-width: 640px) {
+  .dlx-set-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .dlx-seg {
+    align-self: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dlx-switch,
+  .dlx-switch::after,
+  .dlx-seg-btn {
+    transition: none;
+  }
+}
+
+/* ---------- Storage ---------- */
+
+.dlx-storage-icon {
+  color: var(--dl-text2);
+}
+
+.dlx-clear {
+  margin-left: auto;
+}
+
+.dlx-clear.is-confirming {
+  color: #fff;
+  background: var(--dl-error);
+  box-shadow: none;
+}
+
+.dlx-clear:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.dlx-clear-error {
+  margin: 10px 0 0;
+}
+
+/* ---------- Glass ---------- */
+
+html[data-app-skin="glass"] .dlx {
+  --dl-text: var(--text-primary, #fff);
+  --dl-text2: var(--text-secondary, #8e8e93);
+  --dl-text3: var(--text-tertiary, #6e6e73);
+  --dl-surface: rgba(255, 255, 255, 0.04);
+  --dl-border: var(--border-glass, rgba(255, 255, 255, 0.12));
+  --dl-accent: var(--accent-red, #d71921);
+  --dl-base: #000;
+  --dl-r: 24px;
+}
+
+/* Frosted panels with a glass rim and a sheen along the top, as Stats. */
+html[data-app-skin="glass"] .dlx .dlx-card {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0.04));
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  box-shadow:
+    inset 0 0 0 1px var(--dl-border),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 24px 60px -30px rgba(0, 0, 0, 0.7);
+}
+
+/* Dot-matrix numbers. */
+html[data-app-skin="glass"] .dlx :is(.dlx-pct, .dlx-count) {
+  font-family: var(--font-dot), monospace;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+html[data-app-skin="glass"] .dlx .dlx-bar-fill {
+  box-shadow: 0 0 12px var(--accent-red-glow, rgba(215, 25, 33, 0.45));
+}
+
+/* ---------- Source & Quality Badges + Server Picker ---------- */
+
+.dlx-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.dlx-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  color: var(--dl-text2);
+  background: var(--dl-surface);
+  border: 1px solid var(--dl-border);
+}
+
+.dlx-badge.is-hires {
+  color: var(--dl-accent);
+  border-color: color-mix(in srgb, var(--dl-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--dl-accent) 12%, transparent);
+}
+
+.dlx-badge.is-lossless {
+  color: var(--dl-text);
+  border-color: color-mix(in srgb, var(--dl-text) 24%, transparent);
+}
+
+.dlx-set-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dlx-sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.dlx-source-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--dl-text);
+  background: var(--dl-surface);
+  border: 1px solid var(--dl-border);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.dlx-source-card:hover {
+  border-color: color-mix(in srgb, var(--dl-text) 28%, transparent);
+}
+
+.dlx-source-card.is-on {
+  border-color: var(--dl-accent);
+  background: color-mix(in srgb, var(--dl-accent) 10%, var(--dl-surface));
+}
+
+.dlx-source-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+}
+
+.dlx-source-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dl-text);
+}
+
+.dlx-source-spec {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--dl-text2);
+}
+
+/* ---------- yt-dlp Modal Popup ---------- */
+
+.dlx-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.dlx-modal {
+  width: min(440px, 100%);
+  padding: 20px 22px;
+  border-radius: 18px;
+  background: var(--dl-base, #111);
+  border: 1px solid var(--dl-border);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.dlx-modal-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dlx-modal-icon {
+  flex: none;
+  color: var(--dl-error);
+}
+
+.dlx-modal-title {
+  margin: 0;
+  flex: 1;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--dl-text);
+}
+
+.dlx-modal-body {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--dl-text2);
+}
+
+.dlx-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-offline-extras-cover"
+description = "Enables the offline_extras_cover command without any pre-configured scope."
+commands.allow = ["offline_extras_cover"]
+
+[[permission]]
+identifier = "deny-offline-extras-cover"
+description = "Denies the offline_extras_cover command without any pre-configured scope."
+commands.deny = ["offline_extras_cover"]

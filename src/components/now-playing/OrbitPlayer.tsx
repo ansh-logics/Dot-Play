@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { SkipBack, SkipForward } from "lucide-react";
 import "./orbit-player.css";
 import { cleanDisplayTitle } from "../../lib/displayText";
+import { ArtistWithSource, HiResTag } from "../PlaybackSourceBadge";
 import { formatTime } from "../../lib/formatTime";
 import { ArtistLinks } from "../ArtistLinks";
 import { LikeButton } from "../LikeButton";
@@ -215,10 +216,15 @@ export function OrbitPlayer(props: SignaturePlayerProps) {
                   transition={slideTransition(reduceMotion)}
                 >
                   <h1 className="scp-title orb-title" title={track.title}>
+                    <HiResTag videoId={track.videoId} />
                     {cleanDisplayTitle(track.title)}
                   </h1>
-                  <p className={`scp-artist orb-artist ${props.playbackError ? "is-error" : ""}`} title={props.playbackError ?? track.artist}>
-                    {props.playbackError ?? <ArtistLinks artist={track.artist} artists={track.artists} />}
+                  <p className={`scp-artist orb-artist ${props.playbackError ? "is-error" : "has-source"}`} title={props.playbackError ?? track.artist}>
+                    {props.playbackError ?? (
+                      <ArtistWithSource videoId={track.videoId}>
+                        <ArtistLinks artist={track.artist} artists={track.artists} />
+                      </ArtistWithSource>
+                    )}
                   </p>
                 </motion.div>
               </AnimatePresence>

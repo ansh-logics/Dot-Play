@@ -4,6 +4,7 @@ import { gapAt, isRealMove } from "../lib/reorder";
 import { Bookmark, BookmarkCheck, GripVertical, Pencil, ChevronLeft, CornerDownRight, ListEnd, ListX, Play, Radio, Search, Shuffle, Trash2, Upload, X } from "lucide-react";
 import { ArtworkImage } from "../components/ArtworkImage";
 import { ArtistLinks } from "../components/ArtistLinks";
+import { DownloadAllButton } from "../components/DownloadAllButton";
 import { cleanDisplayTitle } from "../lib/displayText";
 import { useArtwork } from "../lib/imagePipeline";
 import { SOURCE_NAMES, type ImportSource } from "../lib/imports";
@@ -411,6 +412,7 @@ export const PlaylistView = memo(function PlaylistView({
               >
                 <ListEnd size={17} />
               </button>
+              <DownloadAllButton tracks={tracks} className="album-glass-btn" />
               {onToggleSaved && (
                 <button
                   type="button"

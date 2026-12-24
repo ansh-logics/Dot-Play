@@ -1,0 +1,178 @@
+/* ---------- Playing-from badge ----------
+
+   A quiet pill saying where the song plays from: "YouTube" (streaming) or "Downloaded", with
+   a black-and-white "Hi-Res" tag in front of the song's name above CD quality. */
+
+.psrc {
+  --psrc-ink: var(--sig-text2, var(--text-secondary, rgba(255, 255, 255, 0.72)));
+  --psrc-fill: color-mix(in srgb, currentColor 9%, transparent);
+  --psrc-rim: color-mix(in srgb, currentColor 16%, transparent);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border-radius: 999px;
+  color: var(--psrc-ink);
+  background: var(--psrc-fill);
+  box-shadow: inset 0 0 0 1px var(--psrc-rim);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-transform: none;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  animation: psrc-in 0.32s ease both;
+}
+
+.psrc.is-download {
+  color: var(--sig-text, var(--text-primary, #fff));
+}
+
+.psrc svg {
+  flex: none;
+}
+
+/* On an artist line (the bottom bar and the players): smaller, no blur of its own. */
+.psrc.is-compact {
+  height: 18px;
+  gap: 4px;
+  padding: 0 7px 0 5px;
+  font-size: 10.5px;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@keyframes psrc-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .psrc {
+    animation: none;
+  }
+}
+
+/* ---------- Where it sits ----------
+   With the song's details, not at the top of the screen: on the artist line, after the artist. */
+
+/* The players: the artist's own element becomes the row. The name gives way (…), the badge
+   keeps its size, and the row stays exactly as tall as the name alone was. */
+.has-source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: visible;
+}
+
+.has-source > .psrc-artist {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.has-source > .psrc {
+  flex: none;
+  margin-block: -3px;
+  color: inherit;
+  animation: none;
+}
+
+/* Centred song details (Orbit and the Glass players): name and badge are centred as one. */
+:is(.orb-artist, .np-artist).has-source {
+  justify-content: center;
+}
+
+/* Signature's control row gives the song a third of its width. When that is tight the badge
+   keeps its icon and drops the word (its tooltip still says it), so the artist stays readable;
+   with almost no room it steps aside and the names keep what there is. */
+.sigp-song {
+  container: sigp-song / inline-size;
+}
+
+@container sigp-song (max-width: 270px) {
+  .sigp-artist > .psrc {
+    padding: 0 5px;
+  }
+
+  .sigp-artist > .psrc > .psrc-label {
+    display: none;
+  }
+}
+
+@container sigp-song (max-width: 150px) {
+  .sigp-artist > .psrc {
+    display: none;
+  }
+}
+
+/* Flow and Cassette have no song block under the cover (Flow names the song in its top pill),
+   so there the badge stays in the top bar, at its left end. */
+.np-topbar > .np-source {
+  margin-right: auto;
+}
+
+/* Bottom bar: under the title, after the artist. */
+.player-pill-source-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.player-pill-source-row > .player-pill-artist {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-pill-source-row > .psrc {
+  flex: none;
+}
+
+/* ---------- Hi-Res tag (in front of the title) ----------
+   Black and white only: white on dark looks, black on light. Its size follows the title
+   it sits in, kept between 9 and 13 px so it reads on the bottom bar and the big players. */
+
+.hires-tag {
+  display: inline-block;
+  margin-right: 0.45em;
+  padding: 0.28em 0.55em 0.24em;
+  border-radius: 0.4em;
+  font-family: var(--font-body, inherit);
+  font-size: clamp(9px, 0.26em, 13px);
+  font-weight: 800;
+  font-style: normal;
+  letter-spacing: 0.07em;
+  line-height: 1;
+  text-transform: uppercase;
+  vertical-align: middle;
+  white-space: nowrap;
+  color: #000;
+  background: #fff;
+  position: relative;
+  top: -0.08em;
+}
+
+html[data-theme="light"] .hires-tag {
+  color: #fff;
+  background: #000;
+}
+
+/* The bottom bar's title is small: a fixed small tag. */
+.player-pill-title > .hires-tag {
+  font-size: 9px;
+  margin-right: 6px;
+  top: -1px;
+}

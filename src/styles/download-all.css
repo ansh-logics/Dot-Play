@@ -1,0 +1,44 @@
+/* Playlist / album "Download all": the same round glass button as its neighbours, with a
+   thin ring around it filling as the songs finish. */
+
+.dla-btn {
+  position: relative;
+}
+
+.dla-ring {
+  position: absolute;
+  inset: -3px;
+  width: calc(100% + 6px);
+  height: calc(100% + 6px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.dla-ring circle {
+  fill: none;
+  stroke-width: 2;
+}
+
+.dla-ring-track {
+  stroke: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.dla-ring-fill {
+  stroke: currentColor;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.4s ease;
+}
+
+.dla-btn.is-busy {
+  cursor: progress;
+}
+
+.dla-btn.is-done {
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dla-ring-fill {
+    transition: none;
+  }
+}

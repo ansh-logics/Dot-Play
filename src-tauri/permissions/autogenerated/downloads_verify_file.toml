@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-downloads-verify-file"
+description = "Enables the downloads_verify_file command without any pre-configured scope."
+commands.allow = ["downloads_verify_file"]
+
+[[permission]]
+identifier = "deny-downloads-verify-file"
+description = "Denies the downloads_verify_file command without any pre-configured scope."
+commands.deny = ["downloads_verify_file"]

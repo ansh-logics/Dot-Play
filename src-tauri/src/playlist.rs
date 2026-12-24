@@ -137,7 +137,11 @@ pub(crate) async fn fetch_playlist_details(
     let mut continuation = None;
     if let Some(shelf) = shelf_opt {
         let items = shelf.get("contents").and_then(|c| c.as_array()).map(Vec::as_slice).unwrap_or_default();
-        tracks.extend(items.iter().filter_map(|item| parse_track(item, thumb)));
+        tracks.extend(
+            items
+                .iter()
+                .filter_map(|item| parse_track_with_fallback(item, thumb, artist.as_deref(), &artists)),
+        );
         continuation = continuation_token(items, shelf);
     }
 
@@ -304,6 +308,15 @@ fn continuation_token(items: &[serde_json::Value], shelf: &serde_json::Value) ->
 }
 
 pub(crate) fn parse_track(item: &serde_json::Value, fallback_thumb: &str) -> Option<PlaylistTrack> {
+    parse_track_with_fallback(item, fallback_thumb, None, &[])
+}
+
+pub(crate) fn parse_track_with_fallback(
+    item: &serde_json::Value,
+    fallback_thumb: &str,
+    fallback_artist: Option<&str>,
+    fallback_artists: &[ArtistRef],
+) -> Option<PlaylistTrack> {
     let r = item.get("musicResponsiveListItemRenderer")?;
     let video_id = r
         .pointer("/playlistItemData/videoId")
@@ -316,9 +329,17 @@ pub(crate) fn parse_track(item: &serde_json::Value, fallback_thumb: &str) -> Opt
     let artist_runs = r
         .pointer("/flexColumns/1/musicResponsiveListItemFlexColumnRenderer/text/runs")
         .and_then(|v| v.as_array());
-    let raw_artist = artist_runs
+    let parsed_artist = artist_runs
         .map(|runs| parse_ytmusic_artist_from_runs(runs))
-        .unwrap_or_else(|| "Artist".to_string());
+        .map(|a| a.trim().to_string())
+        .filter(|a| !a.is_empty());
+    let raw_artist = parsed_artist.unwrap_or_else(|| {
+        fallback_artist
+            .map(str::trim)
+            .filter(|a| !a.is_empty())
+            .unwrap_or("Artist")
+            .to_string()
+    });
     let duration = r
         .pointer("/fixedColumns/0/musicResponsiveListItemFixedColumnRenderer/text/runs/0/text")
         .and_then(|v| v.as_str())
@@ -331,9 +352,14 @@ pub(crate) fn parse_track(item: &serde_json::Value, fallback_thumb: &str) -> Opt
         .and_then(|u| u.as_str())
         .unwrap_or(fallback_thumb);
     let (title, artist) = clean_ytmusic_title_and_artist(track_title, &raw_artist);
-    let artists = artist_runs
+    let parsed_artists = artist_runs
         .map(|runs| parse_artist_refs_from_runs(runs))
         .unwrap_or_default();
+    let artists = if parsed_artists.is_empty() && !fallback_artists.is_empty() {
+        fallback_artists.to_vec()
+    } else {
+        parsed_artists
+    };
     Some(PlaylistTrack {
         video_id: video_id.to_string(),
         title,
@@ -515,5 +541,22 @@ mod tests {
 
         let last = json!({ "continuationContents": { "musicPlaylistShelfContinuation": { "contents": [row("d")] } } });
         assert_eq!(parse_continuation_page(&last).continuation, None);
+    }
+
+    #[test]
+    fn album_tracks_inherit_album_artist_when_artist_column_is_omitted() {
+        let item = json!({
+            "musicResponsiveListItemRenderer": {
+                "playlistItemData": { "videoId": "vid1" },
+                "flexColumns": [
+                    { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": "The Flow (Outro)" }] } } }
+                ]
+            }
+        });
+        let fallback_refs = vec![ArtistRef { name: "Shubh".into(), browse_id: "UC1".into() }];
+        let track = parse_track_with_fallback(&item, "", Some("Shubh"), &fallback_refs).unwrap();
+        assert_eq!(track.title, "The Flow (Outro)");
+        assert_eq!(track.artist, "Shubh");
+        assert_eq!(track.artists, fallback_refs);
     }
 }

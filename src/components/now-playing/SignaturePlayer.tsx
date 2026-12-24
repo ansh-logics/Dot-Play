@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import "./signature-player.css";
 import { cleanDisplayTitle } from "../../lib/displayText";
+import { ArtistWithSource, HiResTag } from "../PlaybackSourceBadge";
 import { formatTime } from "../../lib/formatTime";
 import { formatRemaining, useTimeDisplay } from "../../lib/timeDisplay";
 import { openImmersive } from "../../lib/immersive";
@@ -232,10 +233,15 @@ export function SignaturePlayer(props: SignaturePlayerProps) {
                 transition={slide}
               >
                 <h1 className="sigp-title" title={track.title}>
+                  <HiResTag videoId={track.videoId} />
                   {cleanDisplayTitle(track.title)}
                 </h1>
-                <p className={`sigp-artist ${props.playbackError ? "is-error" : ""}`} title={props.playbackError ?? track.artist}>
-                  {props.playbackError ?? <ArtistLinks artist={track.artist} artists={track.artists} />}
+                <p className={`sigp-artist ${props.playbackError ? "is-error" : "has-source"}`} title={props.playbackError ?? track.artist}>
+                  {props.playbackError ?? (
+                    <ArtistWithSource videoId={track.videoId}>
+                      <ArtistLinks artist={track.artist} artists={track.artists} />
+                    </ArtistWithSource>
+                  )}
                 </p>
               </motion.div>
             </AnimatePresence>

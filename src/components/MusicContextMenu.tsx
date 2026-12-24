@@ -17,8 +17,11 @@ import {
   Info,
   Pin,
   PinOff,
+  Download,
+  Check,
 } from "lucide-react";
-import type { SearchResult } from "../lib/search";
+import { isTauriEnvironment, type SearchResult } from "../lib/search";
+import { cancelDownload, enqueueDownload, useTrackDownloadState } from "../lib/downloads";
 import { ArtworkImage } from "./ArtworkImage";
 import { LiquidGlassSurface } from "./ui/LiquidGlassSurface";
 import { useLikeStatus } from "../lib/likes";
@@ -140,6 +143,7 @@ export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
 
   const likeVideoId = target?.track.itemType === "playlist" ? undefined : target?.track.videoId;
   const likeStatus = useLikeStatus(likeVideoId, canLike);
+  const downloadState = useTrackDownloadState(likeVideoId);
   const liked = likeStatus === "LIKE";
   const disliked = likeStatus === "DISLIKE";
   const blockedArtists = useBlockedArtists();
@@ -430,6 +434,35 @@ export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
               >
                 <Info size={14} className="music-context-icon" />
                 <span>Song Info</span>
+              </button>
+            )}
+            {isSong && isTauriEnvironment() && (
+              <button
+                type="button"
+                className="music-context-item"
+                role="menuitem"
+                disabled={downloadState.phase === "completed"}
+                onClick={() => {
+                  onClose();
+                  if (downloadState.phase === "active" && downloadState.jobId) {
+                    void cancelDownload(downloadState.jobId);
+                  } else if (downloadState.phase !== "completed") {
+                    void enqueueDownload(track);
+                  }
+                }}
+              >
+                {downloadState.phase === "completed" ? (
+                  <Check size={14} className="music-context-icon" />
+                ) : (
+                  <Download size={14} className="music-context-icon" />
+                )}
+                <span>
+                  {downloadState.phase === "completed"
+                    ? "Downloaded"
+                    : downloadState.phase === "active"
+                      ? "Cancel Download"
+                      : "Download"}
+                </span>
               </button>
             )}
             {canCopyLink && (

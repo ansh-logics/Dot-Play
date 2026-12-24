@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-storage-downloads-space"
+description = "Enables the storage_downloads_space command without any pre-configured scope."
+commands.allow = ["storage_downloads_space"]
+
+[[permission]]
+identifier = "deny-storage-downloads-space"
+description = "Denies the storage_downloads_space command without any pre-configured scope."
+commands.deny = ["storage_downloads_space"]

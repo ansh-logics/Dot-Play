@@ -30,6 +30,7 @@ import { ControlDeck } from "./ControlDeck";
 import { QueuePanel, type QueueContextMenuHandler } from "./QueuePanel";
 import { useLyrics } from "./useLyrics";
 import { SkinWheel } from "./SkinWheel";
+import { ArtistWithSource, HiResTag, PlaybackSourceBadge } from "../PlaybackSourceBadge";
 import { SCurvePlayer } from "./SCurvePlayer";
 import { OrbitPlayer } from "./OrbitPlayer";
 import { WavePlayer } from "./WavePlayer";
@@ -486,6 +487,8 @@ function NowPlayingScreen(props: NowPlayingProps) {
 
       {!sig && (
       <header className="np-topbar">
+        {/* Flow and Cassette have no song block under the cover: their badge stays up here. */}
+        {(skin === "flow" || onDeck) && <PlaybackSourceBadge videoId={track.videoId} className="np-source" />}
         {/* Flow only (shown by CSS): the song that is playing, in the top pill. */}
         <div className="np-topbar-song" aria-hidden="true">
           <span className="np-topbar-song-title">{cleanDisplayTitle(track.title)}</span>
@@ -658,10 +661,15 @@ function NowPlayingScreen(props: NowPlayingProps) {
           </div>
           <motion.div layout={!reduceMotion} layoutDependency={layoutKey} className="np-meta">
             <h1 className="np-title" title={track.title}>
+              <HiResTag videoId={track.videoId} />
               {cleanDisplayTitle(track.title)}
             </h1>
-            <p className={`np-artist ${props.playbackError ? "is-error" : ""}`} title={props.playbackError ?? track.artist}>
-              {props.playbackError ?? <ArtistLinks artist={track.artist} artists={track.artists} />}
+            <p className={`np-artist ${props.playbackError ? "is-error" : "has-source"}`} title={props.playbackError ?? track.artist}>
+              {props.playbackError ?? (
+                <ArtistWithSource videoId={track.videoId}>
+                  <ArtistLinks artist={track.artist} artists={track.artists} />
+                </ArtistWithSource>
+              )}
             </p>
           </motion.div>
         </LayoutGroup>

@@ -4,13 +4,14 @@
  * YouTube player can be joined later by a native engine (local files, Subsonic) without the
  * queue, crossfade, sleep timer or controls knowing which one is playing.
  *
- * Today the only implementation is the hidden YouTube player (youtubeDeck.ts).
+ * The hidden YouTube player (youtubeDeck.ts) is wrapped by localFileDeck.ts, which plays a
+ * downloaded file instead when the song has one.
  */
 
 export type PlaybackState = "buffering" | "cued" | "ended" | "paused" | "playing" | "unstarted";
 
-/** Where a deck's audio comes from. */
-export type DeckSource = "youtube";
+/** Where a deck's audio comes from: YouTube, or a downloaded file on this device. */
+export type DeckSource = "youtube" | "file";
 
 /** What a deck is asked to play. */
 export interface DeckTrack {

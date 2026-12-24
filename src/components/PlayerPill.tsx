@@ -3,6 +3,8 @@ import { ListMusic, Loader2, Maximize2, MonitorPlay, Pause, Play, SkipBack, Skip
 import { ArtworkImage } from "./ArtworkImage";
 import { ArtistLinks } from "./ArtistLinks";
 import { LikeButton } from "./LikeButton";
+import { DownloadButton } from "./DownloadButton";
+import { HiResTag, PlaybackSourceBadge } from "./PlaybackSourceBadge";
 import type { PlaybackState } from "../lib/engine/deck";
 import { cleanDisplayTitle } from "../lib/displayText";
 import { formatTime } from "../lib/formatTime";
@@ -123,13 +125,18 @@ export const PlayerPill = memo(function PlayerPill({
           </button>
           <div className="player-pill-text">
             <button type="button" className="player-pill-title" onClick={onOpenNowPlaying} title={track.title}>
+              <HiResTag videoId={track.videoId} />
               {cleanDisplayTitle(track.title)}
             </button>
-            <span className={`player-pill-artist ${playbackError ? "is-error" : ""}`} title={playbackError || track.artist}>
-              {playbackError || <ArtistLinks artist={track.artist} artists={track.artists} />}
-            </span>
+            <div className="player-pill-source-row">
+              <span className={`player-pill-artist ${playbackError ? "is-error" : ""}`} title={playbackError || track.artist}>
+                {playbackError || <ArtistLinks artist={track.artist} artists={track.artists} />}
+              </span>
+              {!playbackError && <PlaybackSourceBadge videoId={track.videoId} compact />}
+            </div>
           </div>
           <LikeButton className="player-pill-like" size={16} videoId={track.videoId} enabled={canLike} onToggle={onToggleLike} />
+          <DownloadButton className="player-pill-like" size={15} track={track} />
         </div>
 
         <div className="player-pill-transport">

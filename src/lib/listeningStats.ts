@@ -67,11 +67,20 @@ export function artistNames(track: StatTrack): string[] {
   ];
 }
 
-function keepBiggest<T extends Tally>(map: Record<string, T>, max: number): Record<string, T> {
+/**
+ * The `max` entries with the most listening. The ones just added to (`keep`) always stay:
+ * a new song starts with a few seconds, and would otherwise be dropped before it could
+ * ever build up.
+ */
+function keepBiggest<T extends Tally>(map: Record<string, T>, max: number, keep: string[]): Record<string, T> {
   const keys = Object.keys(map);
   if (keys.length <= max) return map;
-  const kept = keys.sort((a, b) => map[b].s - map[a].s).slice(0, max);
-  return Object.fromEntries(kept.map((k) => [k, map[k]]));
+  const held = new Set(keep.filter((k) => Object.prototype.hasOwnProperty.call(map, k)));
+  const rest = keys
+    .filter((k) => !held.has(k))
+    .sort((a, b) => map[b].s - map[a].s)
+    .slice(0, Math.max(0, max - held.size));
+  return Object.fromEntries([...held, ...rest].map((k) => [k, map[k]]));
 }
 
 function keepRecentDays(days: Record<string, Tally>, now: number): Record<string, Tally> {
@@ -95,14 +104,15 @@ function bump(stats: ListeningStats, track: StatTrack, seconds: number, plays: n
     },
   };
   const artists = { ...stats.artists };
-  for (const name of artistNames(track)) {
+  const names = artistNames(track);
+  for (const name of names) {
     artists[name] = { s: (artists[name]?.s ?? 0) + seconds, p: (artists[name]?.p ?? 0) + plays };
   }
   return {
     ...stats,
     days: keepRecentDays(days, now),
-    tracks: keepBiggest(tracks, MAX_TRACKS),
-    artists: keepBiggest(artists, MAX_ARTISTS),
+    tracks: keepBiggest(tracks, MAX_TRACKS, [track.videoId]),
+    artists: keepBiggest(artists, MAX_ARTISTS, names),
   };
 }
 
