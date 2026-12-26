@@ -9,7 +9,6 @@
         "minHeight": 560,
         "resizable": true,
         "fullscreen": false,
-        "visible": false,
         "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,HardwareMediaKeyHandling --autoplay-policy=no-user-gesture-required"
       }
     ]
