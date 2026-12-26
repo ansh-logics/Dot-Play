@@ -474,8 +474,10 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  animation: deck-flicker 5s steps(1) infinite;
+  animation: deck-flicker 5s steps(1) infinite paused;
 }
+
+.np-root[data-playing] .deck-screen-glass { animation-play-state: running; }
 
 /* The tube's faint shimmer: a step-wise flicker, too small to notice except as "alive". */
 @keyframes deck-flicker {

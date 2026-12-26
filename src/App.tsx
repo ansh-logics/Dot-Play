@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { AnimatePresence } from "motion/react";
 import "./App.css";
 import { PlaybackDecks } from "./components/PlaybackDecks";
 import { ArtistNavigationContext } from "./components/ArtistLinks";
@@ -10,6 +11,8 @@ import { SidebarNav } from "./components/sidebar/SidebarNav";
 import { PlayerPill } from "./components/PlayerPill";
 import { SidebarPlayer } from "./components/sidebar/SidebarPlayer";
 import { useAppSkin } from "./lib/appTheme";
+import { useLaunch } from "./lib/launch";
+import { PAGE_LOADING, usePageMotion } from "./lib/motion";
 import { SidebarQueue } from "./components/sidebar/SidebarQueue";
 import { AccountCard } from "./components/sidebar/AccountCard";
 import { SettingsModal } from "./components/modals/SettingsModal";
@@ -105,6 +108,7 @@ async function minimiseUnlessFullScreen() {
 const LOAD_MORE_THRESHOLD = 450;
 
 function App() {
+  useLaunch();
   const [activeNav, setActiveNav] = useState<NavTab>("home");
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
@@ -642,7 +646,10 @@ function App() {
       : openPlaylistIdRef.current
         ? { kind: "playlist", id: openPlaylistIdRef.current }
         : null;
+  /** Set by Back until the page it leads to is there: going back fades, without the rise. */
+  const wentBackRef = useRef(false);
   const goBack = useCallback(() => {
+    wentBackRef.current = true;
     const { history, target } = stepBack(pageHistoryRef.current, currentPage());
     pageHistoryRef.current = history;
     if (target) travelTo(target);
@@ -1291,6 +1298,23 @@ function App() {
     };
   }, [openLocal, isLoggedIn, showToast, fetchLibrary, closePlaylist]);
 
+  // What renderMainView shows, named, so a change of page can fade in.
+  const page =
+    isLoadingPlaylist || isLoadingArtist
+      ? PAGE_LOADING
+      : selectedPlaylist
+        ? `playlist:${selectedPlaylist.id}`
+        : selectedArtist || artistError
+          ? `artist:${selectedArtist?.id}`
+          : importOpen
+            ? "import"
+            : playlistError
+              ? "error"
+              : isSearchActive
+                ? "search"
+                : activeNav;
+  usePageMotion(contentRef, page, wentBackRef);
+
   const renderMainView = () => {
     if (isLoadingPlaylist) {
       return (
@@ -1486,7 +1510,7 @@ function App() {
 
   return (
     <div className={`music-app-layout${artworkTheme ? " is-artwork-theme" : ""}`}>
-      <ArtworkBackdrop active={artworkTheme} />
+      <ArtworkBackdrop active={artworkTheme} drifting={playback.playerState === "playing" && !showNowPlaying} />
       {/* One place to open an artist: rows, the mini player and Now Playing all reach it here. */}
       <ArtistNavigationContext.Provider value={openArtist}>
       <div className="app-body-container">
@@ -1618,32 +1642,41 @@ function App() {
       {/* Two hidden players: the second cues the next song for crossfades (usePlayback). */}
       <PlaybackDecks slots={playback.deckSlots} />
 
-      {showSettingsModal && (
-        <SettingsModal
-          feedbackPrefs={feedbackPrefs}
-          onFeedbackChange={updateFeedbackPrefs}
-          immersiveIdle={immersiveIdle}
-          onImmersiveIdleChange={updateImmersiveIdle}
-          isLoggedIn={isLoggedIn}
-          accountEmail={account.userProfile?.email}
-          homeShelfTitles={homeShelfTitles}
-          onSignOut={handleSignOut}
-          onClose={() => setShowSettingsModal(false)}
-        />
-      )}
+      <AnimatePresence>
+        {showSettingsModal && (
+          <SettingsModal
+            key="settings"
+            feedbackPrefs={feedbackPrefs}
+            onFeedbackChange={updateFeedbackPrefs}
+            immersiveIdle={immersiveIdle}
+            onImmersiveIdleChange={updateImmersiveIdle}
+            isLoggedIn={isLoggedIn}
+            accountEmail={account.userProfile?.email}
+            homeShelfTitles={homeShelfTitles}
+            onSignOut={handleSignOut}
+            onClose={() => setShowSettingsModal(false)}
+          />
+        )}
 
-      {showSupportModal && <SupportModal onClose={() => setShowSupportModal(false)} />}
-      {showPalette && (
-        <CommandPalette commands={paletteCommands()} onSearch={handleQueryChange} onClose={() => setShowPalette(false)} />
-      )}
-      {listenTogether.pendingRejoin && listenTogether.status === "idle" && (
-        <RejoinPrompt
-          onRejoin={() =>
-            listenTogether.rejoin(identityFromProfile(account.userProfile) ?? { name: loadName() ?? "Listener" })
-          }
-          onDismiss={listenTogether.dismissRejoin}
-        />
-      )}
+        {showSupportModal && <SupportModal key="support" onClose={() => setShowSupportModal(false)} />}
+        {showPalette && (
+          <CommandPalette
+            key="palette"
+            commands={paletteCommands()}
+            onSearch={handleQueryChange}
+            onClose={() => setShowPalette(false)}
+          />
+        )}
+        {listenTogether.pendingRejoin && listenTogether.status === "idle" && (
+          <RejoinPrompt
+            key="rejoin"
+            onRejoin={() =>
+              listenTogether.rejoin(identityFromProfile(account.userProfile) ?? { name: loadName() ?? "Listener" })
+            }
+            onDismiss={listenTogether.dismissRejoin}
+          />
+        )}
+      </AnimatePresence>
 
       <PlaybackExtrasContext.Provider value={extrasContext}>
       <PlaybackRateContext.Provider value={playbackRate}>
@@ -1711,53 +1744,64 @@ function App() {
         onRemoveFromPlaylist={(track) => void removeFromPlaylist([track])}
       />
 
-      {infoTarget && (
-        <SongInfoModal track={infoTarget} onClose={() => setInfoTarget(null)} onCopyLink={(item) => void copyLink(item)} />
-      )}
+      <AnimatePresence>
+        {infoTarget && (
+          <SongInfoModal
+            key="info"
+            track={infoTarget}
+            onClose={() => setInfoTarget(null)}
+            onCopyLink={(item) => void copyLink(item)}
+          />
+        )}
 
-      {saveTarget && (
-        <SaveToPlaylistModal
-          track={saveTarget}
-          onClose={() => setSaveTarget(null)}
-          showToast={showToast}
-          onPlaylistCreated={() => void fetchLibrary()}
-        />
-      )}
+        {saveTarget && (
+          <SaveToPlaylistModal
+            key="save"
+            track={saveTarget}
+            onClose={() => setSaveTarget(null)}
+            showToast={showToast}
+            onPlaylistCreated={() => void fetchLibrary()}
+          />
+        )}
 
-      {showEditPlaylist && selectedPlaylist && ownsOpenPlaylist && (
-        <EditPlaylistModal
-          playlistId={selectedPlaylist.id}
-          title={selectedPlaylist.title}
-          description={selectedPlaylist.description}
-          privacy={null}
-          onClose={() => setShowEditPlaylist(false)}
-          onSaved={applyPlaylistEdit}
-        />
-      )}
-      {queueToSave && (
-        <NewPlaylistModal
-          videoIds={queueToSave}
-          onClose={() => setQueueToSave(null)}
-          onCreated={(_playlistId, title) => {
-            setQueueToSave(null);
-            showToast(`Saved the queue as ${title}`);
-            void fetchLibrary();
-          }}
-        />
-      )}
-      {showNewPlaylist && (
-        <NewPlaylistModal
-          onClose={() => setShowNewPlaylist(false)}
-          onCreated={(playlistId, title) => {
-            setShowNewPlaylist(false);
-            showToast(`Created ${title}`);
-            void fetchLibrary();
-            void openPlaylist(playlistId);
-          }}
-        />
-      )}
+        {showEditPlaylist && selectedPlaylist && ownsOpenPlaylist && (
+          <EditPlaylistModal
+            key="edit"
+            playlistId={selectedPlaylist.id}
+            title={selectedPlaylist.title}
+            description={selectedPlaylist.description}
+            privacy={null}
+            onClose={() => setShowEditPlaylist(false)}
+            onSaved={applyPlaylistEdit}
+          />
+        )}
+        {queueToSave && (
+          <NewPlaylistModal
+            key="save-queue"
+            videoIds={queueToSave}
+            onClose={() => setQueueToSave(null)}
+            onCreated={(_playlistId, title) => {
+              setQueueToSave(null);
+              showToast(`Saved the queue as ${title}`);
+              void fetchLibrary();
+            }}
+          />
+        )}
+        {showNewPlaylist && (
+          <NewPlaylistModal
+            key="new"
+            onClose={() => setShowNewPlaylist(false)}
+            onCreated={(playlistId, title) => {
+              setShowNewPlaylist(false);
+              showToast(`Created ${title}`);
+              void fetchLibrary();
+              void openPlaylist(playlistId);
+            }}
+          />
+        )}
 
-      {pairRequest && <RemotePairModal request={pairRequest} onDone={() => setPairRequest(null)} />}
+        {pairRequest && <RemotePairModal key="pair" request={pairRequest} onDone={() => setPairRequest(null)} />}
+      </AnimatePresence>
 
       <Toast message={toastMessage} action={toastAction} onDismiss={dismissToast} />
 

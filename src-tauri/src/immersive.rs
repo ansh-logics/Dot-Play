@@ -33,6 +33,9 @@ const DISPLAYS_EVENT: &str = "immersive-displays";
 /// Input this soon after an idle start is the tail of what was already happening, not the
 /// user coming back.
 const IDLE_EXIT_GRACE: Duration = Duration::from_millis(1500);
+/// How long a screen that is leaving stays: its page fades out over 320 ms (`im-leave` in
+/// Immersive.css), and needs a moment to start.
+const LEAVE_FADE: Duration = Duration::from_millis(350);
 
 #[derive(Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -51,6 +54,8 @@ static SESSION: Mutex<Option<Session>> = Mutex::new(None);
 static IDLE_MINUTES: AtomicU32 = AtomicU32::new(0);
 /// Displays (by `screen_key`) the user turned off in Settings.
 static SCREENS_OFF: Mutex<Option<HashSet<String>>> = Mutex::new(None);
+/// Labels of the screens that are fading out. A label stays here until a new screen takes it.
+static LEAVING: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 /// Release builds serve the frontend from the localhost plugin.
 struct AppUrl(Option<tauri::Url>);
@@ -79,10 +84,12 @@ fn is_immersive(label: &str) -> bool {
     label.starts_with(LABEL_PREFIX)
 }
 
+/// The screens immersive mode is on, without the ones already fading out.
 fn windows(app: &AppHandle) -> Vec<WebviewWindow> {
+    let leaving = LEAVING.lock().unwrap();
     app.webview_windows()
         .into_iter()
-        .filter(|(label, _)| is_immersive(label))
+        .filter(|(label, _)| is_immersive(label) && !leaving.contains(label))
         .map(|(_, window)| window)
         .collect()
 }
@@ -159,15 +166,44 @@ fn show(app: &AppHandle, windows: Vec<WebviewWindow>, focus_first: bool) {
     });
 }
 
-/// Closes every immersive window. Must run on the main thread.
+/// Leaves immersive mode: every screen fades out. A screen without a session (left again while
+/// it was still being made) goes too, so none can get stuck. Must run on the main thread.
 fn close(app: &AppHandle) {
-    if SESSION.lock().unwrap().take().is_none() {
+    let session = SESSION.lock().unwrap().take();
+    let screens = windows(app);
+    if session.is_none() && screens.is_empty() {
         return;
     }
-    for window in windows(app) {
-        let _ = window.destroy();
-    }
+    fade_out(app, screens);
     let _ = app.emit_to("main", VISIBILITY_EVENT, serde_json::json!({ "open": false }));
+}
+
+/// Has these screens fade to what is behind them, then closes their windows.
+fn fade_out(app: &AppHandle, screens: Vec<WebviewWindow>) {
+    for window in &screens {
+        LEAVING.lock().unwrap().push(window.label().to_string());
+        // Not an event: those reach the page on every display, and this may be only one of them.
+        let _ = window.eval("document.documentElement.classList.add('is-leaving')");
+    }
+    let main = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(LEAVE_FADE);
+        let _ = main.run_on_main_thread(move || {
+            for window in screens {
+                let _ = window.destroy();
+            }
+        });
+    });
+}
+
+/// A screen that is still fading out keeps its label, so a new one for that display waits until
+/// it is gone. Never call this on the main thread: that is where the old one closes.
+fn wait_for_label(app: &AppHandle, label: &str) {
+    let started = Instant::now();
+    while app.get_webview_window(label).is_some() && started.elapsed() < Duration::from_secs(1) {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    LEAVING.lock().unwrap().retain(|leaving| leaving != label);
 }
 
 /// The display the main window is on first (that's where the user looks), then the rest
@@ -210,11 +246,9 @@ fn build_window(app: &AppHandle, monitor: &Monitor, info: &ScreenInfo) -> tauri:
         serde_json::to_string(info).unwrap_or_else(|_| "null".into())
     );
 
-    let builder = WebviewWindowBuilder::new(
-        app,
-        format!("{LABEL_PREFIX}{}", info.index),
-        WebviewUrl::App("immersive.html".into()),
-    );
+    let label = format!("{LABEL_PREFIX}{}", info.index);
+    wait_for_label(app, &label);
+    let builder = WebviewWindowBuilder::new(app, label, WebviewUrl::App("immersive.html".into()));
     let window = crate::same_webview_flags(builder)
     .title("dot(.)music")
     .position(position.x, position.y)
@@ -453,7 +487,7 @@ pub async fn set_immersive_display(app: AppHandle, key: String, on: bool) {
                             let _ = other.set_focus();
                         }
                     }
-                    let _ = window.destroy();
+                    fade_out(&main, vec![window]);
                     count -= 1;
                 }
             }

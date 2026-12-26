@@ -4,23 +4,21 @@
 .nothing-modal-backdrop {
   position: fixed;
   inset: 0;
-  /* A light dim only: the sheet is glass, and glass over black is just grey. */
-  background: rgba(0, 0, 0, 0.3);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 999;
   padding: 20px;
-  animation: modal-fade-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@keyframes modal-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+/* The page behind, dimmed. Its own layer, so it fades apart from the card: glass inside a
+   fading box only shows its blur once the fade is over. */
+.nothing-modal-dim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  /* A light dim only: the sheet is glass, and glass over black is just grey. */
+  background: rgba(0, 0, 0, 0.3);
 }
 
 .nothing-modal-card {
@@ -35,18 +33,6 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: modal-card-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes modal-card-in {
-  from {
-    opacity: 0;
-    transform: scale(0.95) translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
 }
 
 .nothing-modal-header {

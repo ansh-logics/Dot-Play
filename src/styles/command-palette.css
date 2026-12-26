@@ -18,7 +18,6 @@
   border: 1px solid var(--glass-panel-rim);
   border-radius: var(--radius-xl);
   box-shadow: var(--glass-panel-shadow);
-  animation: modal-card-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .command-palette:focus { outline: none; }

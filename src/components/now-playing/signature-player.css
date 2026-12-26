@@ -167,14 +167,6 @@ html[data-family="grey"][data-theme="light"] .np-root[data-skin="signature"] :is
   padding: var(--sigp-gap);
   /* Room for the window's traffic lights on macOS. */
   padding-top: max(var(--sigp-gap), env(titlebar-area-height, 0px));
-  animation: sigp-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes sigp-in {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.99);
-  }
 }
 
 .sigp-side {

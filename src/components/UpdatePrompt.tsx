@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
 import { Download } from "lucide-react"
+import { AnimatePresence } from "motion/react"
+import { APPEAR, useAppear } from "../lib/motion"
 import { LiquidGlassSurface } from "./ui/LiquidGlassSurface"
 import { shortenNotes } from "../lib/releaseNotes"
 
@@ -25,8 +27,6 @@ export function UpdatePrompt() {
   const [update, setUpdate] = useState<UpdateInfo | null>(null)
   const [dismissed, setDismissed] = useState<string | null>(null)
   const [progress, setProgress] = useState<UpdateProgress | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const notes = useMemo(() => shortenNotes(update?.notes), [update?.notes])
 
   useEffect(() => {
     // The announcement may have fired before this window loaded.
@@ -44,25 +44,49 @@ export function UpdatePrompt() {
     }
   }, [])
 
-  if (!update || dismissed === update.version) return null
+  return (
+    <AnimatePresence>
+      {update && dismissed !== update.version && (
+        <UpdateCard
+          update={update}
+          progress={progress}
+          onProgress={setProgress}
+          onLater={() => setDismissed(update.version)}
+        />
+      )}
+    </AnimatePresence>
+  )
+}
 
+interface UpdateCardProps {
+  update: UpdateInfo
+  progress: UpdateProgress | null
+  onProgress: (progress: UpdateProgress | null) => void
+  onLater: () => void
+}
+
+function UpdateCard({ update, progress, onProgress, onLater }: UpdateCardProps) {
+  const cardRef = useRef<HTMLDivElement>(null)
+  const leaving = useAppear(cardRef, APPEAR.toast)
+  const [error, setError] = useState<string | null>(null)
+  const notes = useMemo(() => shortenNotes(update.notes), [update.notes])
   const installing = progress !== null && !error
   const percent =
     progress?.total ? Math.min(100, Math.round((progress.downloaded / progress.total) * 100)) : null
 
   const install = () => {
     setError(null)
-    setProgress({ downloaded: 0, total: null })
+    onProgress({ downloaded: 0, total: null })
     // On success the app restarts into the new version, so only failures come back.
     invoke("install_update").catch((reason) => {
       setError(typeof reason === "string" ? reason : "The update couldn't be installed.")
-      setProgress(null)
+      onProgress(null)
     })
   }
 
   return (
-    <div className="update-prompt" role="status" aria-live="polite">
-      <LiquidGlassSurface as="div" variant="toast" radius={14} className="update-prompt-card">
+    <div className="update-prompt" role="status" aria-live="polite" data-leaving={leaving || undefined}>
+      <LiquidGlassSurface ref={cardRef} as="div" variant="toast" radius={14} className="update-prompt-card">
         <div className="update-prompt-row">
           <div className="update-prompt-copy">
             <span className="update-prompt-title">dot(.)music {update.version} is available</span>
@@ -98,7 +122,7 @@ export function UpdatePrompt() {
           </div>
         ) : (
           <div className="update-prompt-actions">
-            <button type="button" className="update-prompt-later" onClick={() => setDismissed(update.version)}>
+            <button type="button" className="update-prompt-later" onClick={onLater}>
               Later
             </button>
             <button type="button" className="update-prompt-install" onClick={install}>

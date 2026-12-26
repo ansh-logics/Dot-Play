@@ -1,6 +1,9 @@
 import { activateOnKey } from "../../lib/a11y";
 import { memo, useEffect, useRef } from "react";
 import { LogOut, MoreVertical, User, UserPlus } from "lucide-react";
+import { AnimatePresence } from "motion/react";
+import { APPEAR } from "../../lib/motion";
+import { Appear } from "../ui/Appear";
 import type { UserProfile } from "../../lib/search";
 
 interface AccountCardProps {
@@ -48,101 +51,103 @@ export const AccountCard = memo(function AccountCard({
 
   return (
     <div className="sidebar-account-container" ref={containerRef}>
-      {isMenuOpen && (
-        <div className="apple-profile-popover" role="dialog" aria-label="Account details">
-          {isLoggedIn && (
-            <div className="popover-user-row">
-              {profile?.avatarUrl ? (
-                <img
-                  src={profile.avatarUrl}
-                  alt={profile.name}
-                  className="popover-avatar"
-                  referrerPolicy="no-referrer"
-                />
-              ) : (
-                <div className="popover-avatar-placeholder">
-                  <User size={16} />
+      <AnimatePresence>
+        {isMenuOpen && (
+          <Appear motion={APPEAR.dropDown} className="apple-profile-popover" role="dialog" aria-label="Account details">
+            {isLoggedIn && (
+              <div className="popover-user-row">
+                {profile?.avatarUrl ? (
+                  <img
+                    src={profile.avatarUrl}
+                    alt={profile.name}
+                    className="popover-avatar"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <div className="popover-avatar-placeholder">
+                    <User size={16} />
+                  </div>
+                )}
+                <div className="popover-user-text">
+                  <span className="popover-user-name">{profile?.name || "Connected Account"}</span>
+                  {profile?.email && <span className="popover-user-email">{profile.email}</span>}
                 </div>
-              )}
-              <div className="popover-user-text">
-                <span className="popover-user-name">{profile?.name || "Connected Account"}</span>
-                {profile?.email && <span className="popover-user-email">{profile.email}</span>}
               </div>
+            )}
+
+            <div className="popover-badge-row">
+              <span className={`popover-status-badge ${isLoggedIn ? "online" : "offline"}`}>
+                <span className={`nothing-status-dot ${isLoggedIn ? "online" : "offline"}`} />
+                <span>{isLoggedIn ? "YouTube Music" : "Offline"}</span>
+              </span>
             </div>
-          )}
 
-          <div className="popover-badge-row">
-            <span className={`popover-status-badge ${isLoggedIn ? "online" : "offline"}`}>
-              <span className={`nothing-status-dot ${isLoggedIn ? "online" : "offline"}`} />
-              <span>{isLoggedIn ? "YouTube Music" : "Offline"}</span>
-            </span>
-          </div>
+            <div className="popover-divider" />
 
-          <div className="popover-divider" />
-
-          {authSyncError && (
-            <div
-              className="popover-sync-error"
-              style={{
-                padding: "8px 12px",
-                fontSize: "11px",
-                color: "var(--red-primary, #ff0055)",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <span>{authSyncError}</span>
-              <button
-                type="button"
-                onClick={onRetrySync}
+            {authSyncError && (
+              <div
+                className="popover-sync-error"
                 style={{
-                  background: "rgba(255,255,255,0.1)",
-                  border: "none",
-                  color: "#fff",
-                  borderRadius: 4,
-                  padding: "2px 8px",
-                  cursor: "pointer",
-                  fontSize: "10px",
+                  padding: "8px 12px",
+                  fontSize: "11px",
+                  color: "var(--red-primary, #ff0055)",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
                 }}
               >
-                Retry
-              </button>
-            </div>
-          )}
+                <span>{authSyncError}</span>
+                <button
+                  type="button"
+                  onClick={onRetrySync}
+                  style={{
+                    background: "rgba(255,255,255,0.1)",
+                    border: "none",
+                    color: "#fff",
+                    borderRadius: 4,
+                    padding: "2px 8px",
+                    cursor: "pointer",
+                    fontSize: "10px",
+                  }}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
 
-          <div className="popover-actions">
-            {isLoggedIn ? (
-              <>
+            <div className="popover-actions">
+              {isLoggedIn ? (
+                <>
+                  <button
+                    type="button"
+                    className="popover-switch-btn"
+                    disabled={isLoggingIn}
+                    onClick={() => signIn(true)}
+                  >
+                    <UserPlus size={14} strokeWidth={2} />
+                    <span>{isLoggingIn ? "Connecting…" : "Switch Account"}</span>
+                  </button>
+
+                  <button type="button" className="popover-signout-btn" onClick={onSignOut}>
+                    <LogOut size={14} strokeWidth={2} />
+                    <span>Sign Out</span>
+                  </button>
+                </>
+              ) : (
                 <button
                   type="button"
                   className="popover-switch-btn"
                   disabled={isLoggingIn}
-                  onClick={() => signIn(true)}
+                  onClick={() => signIn(false)}
                 >
                   <UserPlus size={14} strokeWidth={2} />
-                  <span>{isLoggingIn ? "Connecting…" : "Switch Account"}</span>
+                  <span>{isLoggingIn ? "Connecting…" : "Sign In with Google"}</span>
                 </button>
-
-                <button type="button" className="popover-signout-btn" onClick={onSignOut}>
-                  <LogOut size={14} strokeWidth={2} />
-                  <span>Sign Out</span>
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                className="popover-switch-btn"
-                disabled={isLoggingIn}
-                onClick={() => signIn(false)}
-              >
-                <UserPlus size={14} strokeWidth={2} />
-                <span>{isLoggingIn ? "Connecting…" : "Sign In with Google"}</span>
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+              )}
+            </div>
+          </Appear>
+        )}
+      </AnimatePresence>
 
       <div
         className={`sidebar-account-card ${isLoggedIn ? "connected" : "guest"}`}

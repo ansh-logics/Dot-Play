@@ -17,7 +17,6 @@
   border-radius: var(--radius-lg);
   padding: 6px;
   box-shadow: none;
-  animation: context-menu-in 0.12s cubic-bezier(0.16, 1, 0.3, 1);
   user-select: none;
 }
 
@@ -41,19 +40,6 @@
 .music-context-menu .liquid-glass-content-layer {
   display: block;
   height: auto;
-}
-
-/* No scale here: the glass lens measures the menu as it mounts, and a menu caught at 96%
-   keeps a lens that is too small, which shows as a lighter sheet inside the frame. */
-@keyframes context-menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 .music-context-header {

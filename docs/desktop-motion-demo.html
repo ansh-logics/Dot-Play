@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desktop motion demo</title>
+<style>
+  :root { color-scheme: dark; --ink: #f4f3f1; --ink2: #a09d99; --base: #000; --sheet: #151517; --raised: #1f1f22; --line: rgba(255,255,255,.1); --accent: #ff5a5f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 18px; background: #0b0b0c; color: var(--ink); font: 14px/1.45 system-ui, sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 980px; margin: 0 auto; }
+  .bar button { padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: none; }
+  .bar button[aria-pressed="true"] { background: var(--ink); color: #111; }
+  .bar label { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; color: var(--ink2); }
+  .say { max-width: 980px; min-height: 42px; margin: 12px auto; color: var(--ink2); }
+  .win { position: relative; max-width: 980px; height: min(600px, calc(100vh - 150px)); min-height: 440px; margin: 0 auto; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--base); user-select: none; }
+  .side { position: absolute; inset: 0 auto 0 0; width: 128px; padding: 18px 10px; display: flex; flex-direction: column; gap: 2px; }
+  .side b { padding: 0 10px 12px; font-size: 16px; }
+  .side button { padding: 8px 10px; border: 0; border-radius: 10px; background: none; text-align: left; color: var(--ink2); }
+  .side button[aria-current="page"] { background: var(--raised); color: var(--ink); }
+  .main { position: absolute; inset: 8px 8px 8px 128px; overflow: hidden; border-radius: 30px; background: var(--sheet); }
+  .page { padding: 22px 24px; }
+  .page h1 { margin: 0 0 14px; font-size: 24px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px; }
+  .card { padding: 0; border: 0; background: none; text-align: left; font-size: 12px; color: var(--ink2); }
+  .cov { display: block; width: 100%; aspect-ratio: 1; margin-bottom: 6px; border-radius: 12px; background-size: cover; }
+  .pill { position: absolute; left: calc(50% + 60px); bottom: 20px; width: min(440px, calc(100% - 172px)); height: 56px; margin: 0; padding: 0 18px 0 8px; display: flex; align-items: center; gap: 11px; transform: translateX(-50%); border: 1px solid var(--line); border-radius: 999px; background: #26262a; text-align: left; }
+  .pa { flex: none; width: 40px; height: 40px; border-radius: 50%; background-size: cover; }
+  .pill small, .ctl p { color: var(--ink2); }
+  .pill span { display: flex; flex-direction: column; line-height: 1.25; }
+  .scrim { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+  .player { position: absolute; inset: 0; display: flex; align-items: center; gap: 6%; padding: 40px 8% 24px; overflow: hidden; background: #26262a; visibility: hidden; }
+  .down { position: absolute; top: 16px; left: 18px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(255,255,255,.1); padding: 0 0 9px; font-size: 18px; line-height: 1; }
+  .big { flex: none; width: min(38%, 320px); aspect-ratio: 1; border-radius: 26px; background-size: cover; }
+  .ctl { flex: 1; min-width: 0; }
+  .ctl h2 { margin: 0; font-size: 28px; font-weight: 600; }
+  .ctl p { margin: 2px 0 20px; }
+  .track { height: 4px; border-radius: 4px; background: rgba(255,255,255,.16); }
+  .track i { display: block; width: 38%; height: 100%; border-radius: inherit; background: var(--accent); }
+  .lines { margin-top: 26px; display: grid; gap: 12px; }
+  .lines i { display: block; height: 12px; border-radius: 6px; background: rgba(255,255,255,.12); }
+  .lines i:nth-child(2) { width: 78%; background: rgba(255,255,255,.75); }
+  .lines i:nth-child(3) { width: 62%; }
+  .fly { position: absolute; left: 0; top: 0; transform-origin: 0 0; background-size: cover; visibility: hidden; pointer-events: none; }
+  .menu, .toast, .dialog { border: 1px solid var(--line); background: #2b2b30; }
+  .menu { position: absolute; width: 178px; padding: 6px; border-radius: 14px; visibility: hidden; }
+  .menu button { display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; text-align: left; }
+  .menu button:hover { background: rgba(255,255,255,.1); }
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.55); opacity: 0; visibility: hidden; }
+  .dialog { position: absolute; left: 50%; top: 50%; width: min(340px, 84%); margin: -90px 0 0; padding: 20px; border-radius: 20px; translate: -50% 0; opacity: 0; visibility: hidden; }
+  .dialog h3 { margin: 0 0 6px; font-size: 16px; }
+  .dialog p { margin: 0 0 16px; color: var(--ink2); }
+  .dialog button { padding: 7px 16px; border: 0; border-radius: 999px; background: var(--ink); color: #111; }
+  .toast { position: absolute; right: 22px; bottom: 90px; padding: 10px 16px; border-radius: 12px; opacity: 0; visibility: hidden; }
+</style>
+</head>
+<body>
+<div class="bar" role="group" aria-label="How the player opens">
+  <button type="button" data-mode="rise" aria-pressed="true">Rise</button>
+  <button type="button" data-mode="cover" aria-pressed="false">Cover only</button>
+  <button type="button" data-mode="grow" aria-pressed="false">Grow</button>
+  <button type="button" data-mode="today" aria-pressed="false">Today (2.0)</button>
+  <label><input type="checkbox" id="slow"> Slow motion</label>
+  <label><input type="checkbox" id="reduce"> Reduce motion</label>
+</div>
+<p class="say" id="say" aria-live="polite"></p>
+
+<div class="win" id="win">
+  <nav class="side" aria-label="Pages">
+    <b>(•)</b>
+    <button type="button" data-page="Home" aria-current="page">Home</button>
+    <button type="button" data-page="Library">Library</button>
+    <button type="button" data-page="History">History</button>
+    <button type="button" id="settings">Settings</button>
+  </nav>
+  <div class="main"><div class="page" id="page"></div></div>
+  <button type="button" class="pill" id="pill" aria-label="Open the player">
+    <i class="pa" id="pa"></i><span>Sample song<small>Sample artist</small></span>
+  </button>
+  <div class="scrim" id="scrim"></div>
+  <section class="player" id="player" aria-label="Full player">
+    <button type="button" class="down" id="down" aria-label="Close the player">⌄</button>
+    <div class="big" id="big"></div>
+    <div class="ctl" id="ctl">
+      <h2>Sample song</h2><p>Sample artist</p>
+      <div class="track"><i></i></div>
+      <div class="lines"><i></i><i></i><i></i></div>
+    </div>
+  </section>
+  <div class="fly" id="fly"></div>
+  <div class="menu" id="menu" role="menu" aria-label="Song options">
+    <button type="button" role="menuitem">Play next</button>
+    <button type="button" role="menuitem">Add to queue</button>
+    <button type="button" role="menuitem">Copy link</button>
+  </div>
+  <div class="dim" id="dim"></div>
+  <div class="dialog" id="dialog" role="dialog" aria-label="Settings">
+    <h3>Settings</h3><p>Every dialog in the app opens and closes like this one.</p>
+    <button type="button" id="done">Done</button>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const win = $("win"), pill = $("pill"), pa = $("pa"), player = $("player"), scrim = $("scrim"), fly = $("fly"), big = $("big"), ctl = $("ctl");
+const ARRIVE = "cubic-bezier(.22,1,.36,1)", LEAVE = "cubic-bezier(.3,0,.8,.15)";
+const TIMES = { rise: [420, 320], cover: [300, 220], grow: [420, 320], today: [320, 320] };
+const SAY = {
+  rise: "Rise (0.42 s open, 0.32 s close): the player slides up from the small player and its cover flies to its place.",
+  cover: "Cover only (0.3 s open, 0.22 s close): the player fades in where it stands, and only the cover travels.",
+  grow: "Grow (0.42 s open, 0.32 s close): the small player's outline grows until it fills the window.",
+  today: "Today: the player fades both ways, pages switch at once, and menus, dialogs and messages vanish when they close.",
+};
+const HINT = " Click the small player. Click again halfway to turn it round. Also try the pages, Settings, and a right-click on a cover.";
+let mode = "rise", p = 0, target = 0, raf = 0;
+
+const art = (a, b, shape) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="${a}"/>${shape.replaceAll("#", b)}</svg>`)}")`;
+const ARTS = [
+  art("#d85a30", "#faece7", '<circle cx="50" cy="50" r="26" fill="#"/>'),
+  art("#0f6e56", "#9fe1cb", '<path d="M0 100 50 30l50 70z" fill="#"/>'),
+  art("#3c3489", "#cecbf6", '<path d="M20 20h28v60H20zM56 44h24v36H56z" fill="#"/>'),
+  art("#993556", "#f4c0d1", '<path d="M0 60q25-30 50 0t50 0v40H0z" fill="#"/>'),
+  art("#185fa5", "#b5d4f4", '<circle cx="30" cy="70" r="30" fill="#"/><circle cx="74" cy="28" r="14" fill="#"/>'),
+  art("#854f0b", "#fac775", '<path d="M14 14h72L14 86z" fill="#"/>'),
+];
+for (const el of [pa, big, fly]) el.style.backgroundImage = ARTS[0];
+
+const clamp = (x) => Math.min(1, Math.max(0, x));
+const smooth = (x) => { const c = clamp(x); return c * c * (3 - 2 * c); };
+const mix = (a, b, t) => a + (b - a) * t;
+const slow = () => ($("slow").checked ? 4 : 1);
+const reduced = () => $("reduce").checked;
+
+function travel(x) {
+  let t = x;
+  for (let i = 0; i < 10; i++) {
+    const miss = 0.9 * t * (1 - t) ** 2 + t ** 3 - x;
+    const slope = 0.9 * (1 - t) ** 2 - 1.8 * t * (1 - t) + 3 * t * t;
+    if (Math.abs(slope) < 1e-4) break;
+    t = clamp(t - miss / slope);
+  }
+  return 3 * t * t * (1 - t) + t ** 3;
+}
+
+let from, to, size;
+function measure() {
+  player.style.transform = "none";
+  const w = win.getBoundingClientRect();
+  const rect = (el) => { const r = el.getBoundingClientRect(); return { x: r.left - w.left - 1, y: r.top - w.top - 1, w: r.width, h: r.height }; };
+  size = { w: w.width - 2, h: w.height - 2, pill: rect(pill) };
+  from = rect(pa);
+  to = rect(big);
+}
+
+function draw() {
+  const kind = reduced() ? "fade" : mode;
+  const flies = kind === "rise" || kind === "cover" || kind === "grow";
+  const seen = p > 0.001;
+  player.style.visibility = seen ? "visible" : "hidden";
+  player.style.opacity = kind === "cover" ? clamp(p / 0.7) : kind === "fade" || kind === "today" ? p : 1;
+  player.style.transform = kind === "rise" ? `translateY(${(1 - p) * 100}%)` : kind === "today" && target === 1 ? `translateY(${(1 - p) * 14}px)` : "none";
+  const flat = 1 - clamp((p - 0.6) / 0.4);
+  player.style.borderRadius = kind === "rise" ? `${34 * flat}px ${34 * flat}px 0 0` : "0";
+  const b = size.pill;
+  player.style.clipPath = kind === "grow" && p < 0.999
+    ? `inset(${mix(b.y, 0, p)}px ${mix(size.w - b.x - b.w, 0, p)}px ${mix(size.h - b.y - b.h, 0, p)}px ${mix(b.x, 0, p)}px round ${p < 0.7 ? mix(b.h / 2, 40, p / 0.7) : 40 * (1 - (p - 0.7) / 0.3)}px)`
+    : "none";
+  scrim.style.opacity = flies ? 0.45 * p + 0.55 * clamp((p - 0.8) / 0.2) : 0;
+  ctl.style.opacity = flies ? smooth((p - 0.4) / 0.5) : 1;
+  const inAir = flies && seen && p < 0.999;
+  fly.style.visibility = inAir ? "visible" : "hidden";
+  pa.style.visibility = flies && seen ? "hidden" : "visible";
+  big.style.visibility = inAir ? "hidden" : "inherit";
+  const scale = mix(from.w / to.w, 1, p);
+  fly.style.width = fly.style.height = `${to.w}px`;
+  fly.style.borderRadius = `${mix(to.w / 2, 26, p)}px`;
+  fly.style.transform = `translate(${mix(from.x, to.x, p)}px, ${mix(from.y, to.y, p)}px) scale(${scale})`;
+}
+
+function go(open) {
+  target = open ? 1 : 0;
+  const start = p, distance = Math.abs(target - start);
+  const length = reduced() ? 120 : Math.max(TIMES[mode][open ? 0 : 1] * distance, 120);
+  const began = performance.now();
+  cancelAnimationFrame(raf);
+  const step = (now) => {
+    const t = clamp((now - began) / (length * slow()));
+    p = mix(start, target, travel(t));
+    if (t === 1) p = target;
+    draw();
+    if (t < 1) raf = requestAnimationFrame(step);
+    else (open ? $("down") : pill).focus({ preventScroll: true });
+  };
+  raf = requestAnimationFrame(step);
+}
+
+function run(el, start, end, ms, ease, after) {
+  const now = getComputedStyle(el);
+  const first = start ?? { opacity: now.opacity, transform: now.transform === "none" ? "translateY(0)" : now.transform };
+  el.getAnimations().forEach((a) => a.cancel());
+  if (reduced()) { first.transform = "none"; end = { ...end, transform: "none" }; ms = Math.min(ms, 120); }
+  const a = el.animate([first, end], { duration: ms * slow(), easing: ease, fill: "both" });
+  a.onfinish = () => after?.();
+}
+const REST = { opacity: 1, transform: "translateY(0)" };
+const show = (el, start, ms) => { el.style.visibility = "visible"; el.style.pointerEvents = "auto"; run(el, start, REST, ms, ARRIVE); };
+const hide = (el, end, ms) => {
+  el.style.pointerEvents = "none";
+  const gone = () => { el.style.visibility = "hidden"; };
+  if (mode === "today") { el.getAnimations().forEach((a) => a.cancel()); gone(); } else run(el, null, end, ms, LEAVE, gone);
+};
+
+function page(name, first) {
+  document.querySelectorAll("[data-page]").forEach((el) => {
+    if (el.dataset.page === name) el.setAttribute("aria-current", "page"); else el.removeAttribute("aria-current");
+  });
+  const shift = name.length;
+  $("page").innerHTML = `<h1>${name}</h1><div class="grid">${Array.from({ length: 10 }, (_, i) => `<button type="button" class="card" aria-haspopup="menu"><i class="cov"></i>Sample ${i + 1}</button>`).join("")}</div>`;
+  document.querySelectorAll(".cov").forEach((el, i) => { el.style.backgroundImage = ARTS[(i * 5 + shift) % ARTS.length]; });
+  if (!first && mode !== "today") run($("page"), { opacity: 0, transform: "translateY(8px)" }, REST, 140, ARRIVE);
+}
+
+let toastTimer = 0;
+function toast(text) {
+  $("toast").textContent = text;
+  show($("toast"), { opacity: 0, transform: "translateY(10px)" }, 240);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => hide($("toast"), { opacity: 0, transform: "translateY(6px)" }, 160), 1800);
+}
+function openMenu(x, y) {
+  const w = win.getBoundingClientRect(), m = $("menu");
+  m.style.left = `${Math.min(x - w.left, w.width - 190)}px`;
+  m.style.top = `${Math.min(y - w.top, w.height - 130)}px`;
+  show(m, { opacity: 0, transform: "translateY(-4px)" }, 140);
+}
+const closeMenu = () => { if ($("menu").style.visibility === "visible") hide($("menu"), { opacity: 0, transform: "translateY(0)" }, 100); };
+function dialog(open) {
+  if (open) {
+    show($("dim"), { opacity: 0, transform: "none" }, 240);
+    show($("dialog"), { opacity: 0, transform: "translateY(8px) scale(.96)" }, 240);
+    $("done").focus({ preventScroll: true });
+  } else {
+    hide($("dim"), { opacity: 0, transform: "none" }, 160);
+    hide($("dialog"), { opacity: 0, transform: "translateY(0) scale(.98)" }, 160);
+    $("settings").focus({ preventScroll: true });
+  }
+}
+
+const say = () => { $("say").textContent = SAY[mode] + HINT; };
+document.querySelectorAll("[data-mode]").forEach((el) => el.addEventListener("click", () => {
+  cancelAnimationFrame(raf);
+  mode = el.dataset.mode; p = target = 0;
+  document.querySelectorAll("[data-mode]").forEach((other) => other.setAttribute("aria-pressed", String(other === el)));
+  say(); draw();
+}));
+document.querySelectorAll("[data-page]").forEach((el) => el.addEventListener("click", () => page(el.dataset.page)));
+pill.addEventListener("click", () => go(target === 0));
+player.addEventListener("click", () => go(target === 0));
+$("settings").addEventListener("click", () => dialog(true));
+$("done").addEventListener("click", () => dialog(false));
+$("dim").addEventListener("click", () => dialog(false));
+win.addEventListener("contextmenu", (e) => { e.preventDefault(); if (e.target.closest(".card")) openMenu(e.clientX, e.clientY); });
+$("page").addEventListener("click", (e) => { const card = e.target.closest(".card"); if (card && e.detail === 0) { const r = card.getBoundingClientRect(); openMenu(r.left + 20, r.top + 20); } });
+window.addEventListener("pointerdown", (e) => { if (!e.target.closest(".menu")) closeMenu(); });
+$("menu").addEventListener("click", (e) => { if (e.target.closest("button")) { closeMenu(); toast(e.target.textContent); } });
+window.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if ($("menu").style.visibility === "visible") closeMenu();
+  else if ($("dialog").style.visibility === "visible") dialog(false);
+  else if (target === 1) go(false);
+});
+window.addEventListener("resize", () => { measure(); draw(); });
+$("reduce").checked = matchMedia("(prefers-reduced-motion: reduce)").matches;
+$("reduce").addEventListener("change", draw);
+page("Home", true); say(); measure(); draw();
+</script>
+</body>
+</html>

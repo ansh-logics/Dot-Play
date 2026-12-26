@@ -92,6 +92,16 @@ body {
   overflow: hidden;
 }
 
+/* Over the whole page while the app window opens; it fades away (lib/launch.ts). It takes its
+   colour from the app's frame, which it is put in. */
+.launch-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  background: inherit;
+  pointer-events: none;
+}
+
 /* Never heavier than semi-bold (the wordmark is the one exception). */
 h1, h2, h3, h4, h5, h6, b, strong, th {
   font-weight: 600;
@@ -104,19 +114,15 @@ h1, h2, h3, h4, h5, h6, b, strong, th {
   outline-offset: 2px;
 }
 
-/* Reduce motion: panels, menus and toasts appear without sliding or scaling, and loading
-   skeletons stop pulsing. Spinners and hover colours stay; Motion components follow the
-   same setting through MotionConfig in main.tsx. */
+/* On its way out (lib/motion.ts): clicks go to what is underneath. */
+[data-leaving],
+[data-leaving] * {
+  pointer-events: none !important;
+}
+
+/* Reduce motion: loading skeletons stop pulsing. Spinners and hover colours stay. What opens and
+   closes checks the setting in lib/motion.ts, Motion components through MotionConfig in main.tsx. */
 @media (prefers-reduced-motion: reduce) {
-  .music-context-menu,
-  .library-view-container,
-  .history-view-container,
-  .search-landing-container,
-  .nothing-modal-backdrop,
-  .nothing-modal-card,
-  .apple-profile-popover,
-  .nothing-toast-container,
-  .update-prompt,
   .skeleton-line,
   .carousel-shimmer-skeleton {
     animation: none !important;
@@ -153,7 +159,7 @@ h1, h2, h3, h4, h5, h6, b, strong, th {
   .top-search-panel {
     background: #1c1c20 !important;
   }
-  .nothing-modal-backdrop {
+  .nothing-modal-dim {
     background: rgba(0, 0, 0, 0.9) !important;
   }
 }

@@ -42,6 +42,7 @@ import { SignaturePlayer } from "./SignaturePlayer";
 import { useWindowFullscreen } from "../../lib/useWindowFullscreen";
 import { useSettledArtwork } from "./useSettledArtwork";
 import { SettledArt } from "./SettledArt";
+import { useGrow } from "./growPlayer";
 import { PLAYER_LOOKS, getSkin, lookOf, nextSkin, saveSkin, type PlayerSkinId } from "../../lib/playerSkins";
 import { useAppSkin } from "../../lib/appTheme";
 import { StatsForNerds } from "./StatsForNerds";
@@ -228,6 +229,7 @@ function NowPlayingScreen(props: NowPlayingProps) {
 
   // ---- Sheet geometry -------------------------------------------------------
   const rootRef = useRef<HTMLDivElement>(null);
+  const leaving = useGrow(rootRef);
   const peekRef = useRef<HTMLDivElement>(null);
   const miniRef = useRef<HTMLDivElement>(null);
   const listScrollRef = useRef<HTMLDivElement>(null);
@@ -267,19 +269,13 @@ function NowPlayingScreen(props: NowPlayingProps) {
     };
   }, [measure]);
 
-  // Keep the card parked correctly when geometry changes; slide it in on first measure.
-  const firstPlacement = useRef(true);
+  // Keep the card parked correctly when geometry changes.
   useLayoutEffect(() => {
     if (!measured) return;
     closedYMV.set(geom.closedY);
     miniH.set(geom.mini);
     const target = sheetOpen ? 0 : geom.closedY;
-    if (firstPlacement.current) {
-      firstPlacement.current = false;
-      y.set(geom.height);
-      if (reduceMotion) y.set(target);
-      else animate(y, target, { ...SHEET_SPRING, delay: 0.05 });
-    } else if (y.isAnimating()) {
+    if (y.isAnimating()) {
       // Never snap mid-animation (that reads as a jump); retarget the running spring instead.
       animate(y, target, { ...SHEET_SPRING, velocity: y.getVelocity() });
     } else {
@@ -355,20 +351,29 @@ function NowPlayingScreen(props: NowPlayingProps) {
   };
 
   // ---- Keyboard ------------------------------------------------------------
+  // The player has the focus while it covers the app, and gives it back when closing starts.
+  const focusedBefore = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    rootRef.current?.focus({ preventScroll: true });
-    return () => previouslyFocused?.focus?.({ preventScroll: true });
-  }, []);
+    const root = rootRef.current;
+    if (leaving) {
+      root?.blur();
+      focusedBefore.current?.focus({ preventScroll: true });
+      return;
+    }
+    const focused = document.activeElement as HTMLElement | null;
+    if (!root?.contains(focused)) focusedBefore.current = focused;
+    root?.focus({ preventScroll: true });
+  }, [leaving]);
   // Keeps Tab inside the player while it covers the app.
-  useDialogFocus(rootRef);
+  useDialogFocus(rootRef, !leaving);
 
   useEffect(() => {
+    if (leaving) return;
     // Capture phase so Esc is handled here before the app's global handler.
     const onKey = (e: KeyboardEvent) => {
       // Let open menus and dialogs close first (including the deck's "Play on" and speed menus).
       // The lyrics picker is closed below instead, so Esc stops here and never reaches the app.
-      if (document.querySelector(".music-context-menu, .nothing-modal-backdrop, .np-output-menu")) return;
+      if (document.querySelector(":is(.music-context-menu, .nothing-modal-backdrop, .np-output-menu):not([data-leaving])")) return;
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
@@ -400,26 +405,24 @@ function NowPlayingScreen(props: NowPlayingProps) {
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [sheetOpen, wheelOpen, statsOpen, lyricsPickerOpen, lyricsExpanded, sig, setSheet, onClose, openStyle]);
+  }, [leaving, sheetOpen, wheelOpen, statsOpen, lyricsPickerOpen, lyricsExpanded, sig, setSheet, onClose, openStyle]);
 
   useEffect(() => {
     if (sheetOpen) listScrollRef.current?.querySelector<HTMLElement>("[role='tab'][aria-selected='true']")?.focus({ preventScroll: true });
   }, [sheetOpen]);
 
   return (
-    <motion.div
+    <div
       ref={rootRef}
       className="np-root"
       data-skin={sig ? "signature" : skin}
       data-style={skin}
+      data-playing={props.isPlaying || undefined}
+      data-leaving={leaving || undefined}
       role="dialog"
       aria-modal="true"
       aria-label={`Now playing: ${track.title} by ${track.artist}`}
       tabIndex={-1}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: reduceMotion ? 0.12 : 0.32, ease: [0.22, 1, 0.36, 1] }}
       style={{
         ["--np-sheet-peek" as string]: `${measured ? geom.height - geom.closedY : 140}px`,
         ["--np-art-zoom" as string]: palette?.zoom ?? 1,
@@ -466,24 +469,28 @@ function NowPlayingScreen(props: NowPlayingProps) {
         onClose={closeWheel}
         reduceMotion={reduceMotion}
       />}
-      {statsOpen && props.getDeckStats && (
-        <StatsForNerds
-          getStats={props.getDeckStats}
-          lyrics={lyrics}
-          lyricsStatus={lyricsStatus}
-          onClose={closeStats}
-        />
-      )}
-      {lyricsPickerOpen && track.videoId && (
-        <LyricsPicker
-          videoId={track.videoId}
-          title={track.title}
-          artist={track.artist}
-          duration={props.duration || undefined}
-          currentSource={lyrics?.source}
-          onClose={closeLyricsPicker}
-        />
-      )}
+      <AnimatePresence>
+        {statsOpen && props.getDeckStats && (
+          <StatsForNerds
+            key="stats"
+            getStats={props.getDeckStats}
+            lyrics={lyrics}
+            lyricsStatus={lyricsStatus}
+            onClose={closeStats}
+          />
+        )}
+        {lyricsPickerOpen && track.videoId && (
+          <LyricsPicker
+            key="lyrics-picker"
+            videoId={track.videoId}
+            title={track.title}
+            artist={track.artist}
+            duration={props.duration || undefined}
+            currentSource={lyrics?.source}
+            onClose={closeLyricsPicker}
+          />
+        )}
+      </AnimatePresence>
 
       {!sig && (
       <header className="np-topbar">
@@ -557,8 +564,6 @@ function NowPlayingScreen(props: NowPlayingProps) {
       <motion.main
         className={`np-stage ${lyricsBeside ? "has-lyrics" : "art-only"} ${compact && lyricsBeside ? "lyrics-only" : ""}`}
         style={{ opacity: stageOpacity, scale: stageScale, y: stageY }}
-        initial={reduceMotion ? false : { scale: 0.97 }}
-        animate={{ scale: 1 }}
         aria-hidden={sheetOpen}
       >
         <LayoutGroup>
@@ -805,6 +810,6 @@ function NowPlayingScreen(props: NowPlayingProps) {
         <ChevronDown size={24} />
       </button>
       )}
-    </motion.div>
+    </div>
   );
 }

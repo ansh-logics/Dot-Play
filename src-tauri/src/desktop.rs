@@ -3,7 +3,9 @@
 
 use crate::media_controls::{emit_action, MediaControlAction};
 use tauri::plugin::TauriPlugin;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
+use std::time::Duration;
 use tauri::{AppHandle, Manager, Runtime, State, Wry};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
@@ -13,6 +15,12 @@ use tauri_plugin_window_state::StateFlags;
 /// The label Tauri gives the app's one main window.
 const MAIN_WINDOW: &str = "main";
 
+/// The longest a slow start keeps the main window hidden.
+const SHOW_MAIN_ANYWAY: Duration = Duration::from_secs(2);
+/// Set once the main window has been shown, so that a reload of its page can't bring back a
+/// window the listener has closed since.
+static MAIN_SHOWN: AtomicBool = AtomicBool::new(false);
+
 /// Remembers the main window's size and position between launches. Only those: whether it
 /// was hidden or full screen is not restored, so the app always opens as a visible window.
 /// The sign-in, menu-bar and immersive windows place themselves and are left alone.
@@ -21,6 +29,32 @@ pub(crate) fn window_state_plugin<R: Runtime>() -> TauriPlugin<R> {
         .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
         .with_filter(|label| label == MAIN_WINDOW)
         .build()
+}
+
+/// The main window starts hidden (`visible` in tauri.conf.json), so nobody looks at an empty
+/// one. Its page asks for it when the first screen is drawn (`main_window_ready`); if that
+/// takes too long, it is shown as it is.
+pub(crate) fn show_main_when_ready(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(SHOW_MAIN_ANYWAY);
+        first_show(&app);
+    });
+}
+
+fn first_show(app: &AppHandle) {
+    if MAIN_SHOWN.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+        let _ = window.show();
+    }
+}
+
+/// Returns once the window is up, so the page knows when to fade in (see src/lib/launch.ts).
+#[tauri::command]
+pub(crate) fn main_window_ready(app: AppHandle) {
+    first_show(&app);
 }
 
 /// Keeps one copy of the app running. Closing the window only hides it in the tray, so

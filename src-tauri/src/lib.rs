@@ -98,6 +98,7 @@ const MAIN_WINDOW_PERMISSIONS: &[&str] = &[
     "allow-get-song-credits",
     "allow-get-song",
     "allow-get-radio",
+    "allow-main-window-ready",
     "allow-notify-song",
     "allow-get-launch-at-login",
     "allow-set-launch-at-login",
@@ -279,6 +280,7 @@ pub fn run() {
     builder
         .setup(move |app| {
             media_controls::init(app.handle());
+            desktop::show_main_when_ready(app.handle());
             // Downloads saved in a folder the listener chose can be played.
             storage::allow_chosen_folders(app.handle());
 
@@ -359,6 +361,7 @@ pub fn run() {
             credits::get_song_credits,
             recommendations::get_song,
             recommendations::get_radio,
+            desktop::main_window_ready,
             desktop::notify_song,
             desktop::get_launch_at_login,
             desktop::set_launch_at_login,

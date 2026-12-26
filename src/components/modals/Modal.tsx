@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { X } from "lucide-react";
 import { useDialogFocus } from "../../lib/a11y";
+import { APPEAR, useAppear } from "../../lib/motion";
 
 interface ModalProps {
   title: string;
@@ -14,9 +15,12 @@ interface ModalProps {
 /** Nothing-style dialog shell; clicking the backdrop closes it. Focus stays inside while open. */
 export function Modal({ title, icon, onClose, children, className = "" }: ModalProps) {
   const cardRef = useRef<HTMLDivElement>(null);
-  useDialogFocus(cardRef);
+  const dimRef = useRef<HTMLDivElement>(null);
+  const leaving = useAppear(cardRef, APPEAR.dialog, dimRef);
+  useDialogFocus(cardRef, !leaving);
   return (
-    <div className="nothing-modal-backdrop" onClick={onClose}>
+    <div className="nothing-modal-backdrop" data-leaving={leaving || undefined} onClick={onClose}>
+      <div ref={dimRef} className="nothing-modal-dim" aria-hidden="true" />
       <div
         ref={cardRef}
         className={`nothing-modal-card ${className}`}

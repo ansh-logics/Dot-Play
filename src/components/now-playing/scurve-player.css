@@ -19,14 +19,6 @@
   /* Room for the window's traffic lights on macOS. */
   padding-top: max(var(--sigp-gap), env(titlebar-area-height, 0px));
   color: var(--sigp-text);
-  animation: scp-in 0.5s var(--sigp-ease) both;
-}
-
-@keyframes scp-in {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.99);
-  }
 }
 
 .scp-defs {
@@ -187,7 +179,9 @@ html[data-theme="light"] .scp {
 }
 
 .scp-title {
-  margin: 0;
+  /* Room inside the clipped box for tails (g, y) and Hindi or Urdu signs; the margins take it back. */
+  margin: -0.2em -0.2em -0.3em;
+  padding: 0.2em 0.2em 0.3em;
   font-family: var(--font-heading, inherit);
   font-size: clamp(26px, 3vw, 44px);
   font-weight: 800;
