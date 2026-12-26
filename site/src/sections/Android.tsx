@@ -1,64 +1,19 @@
-import { useEffect, useState } from "react";
-import { motion } from "motion/react";
-import { Download, MessagesSquare } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { motion, useInView, useReducedMotion } from "motion/react";
+import { Download, MessagesSquare, Pause, Play } from "lucide-react";
 import { DISCORD_URL } from "../lib/community";
 import { downloadFor, type RepoInfo } from "../lib/github";
-import { THEME_EVENT, currentTheme } from "./ThemeToggle";
 
 /**
- * Real screenshots from the Android app, status bar cropped off, playing the same songs as the
- * desktop Flow shots: public/shots/android-<look>[-<variant>]-<screen>.webp. Without them
- * (ANDROID_SHOTS_READY false) the section shows no phones.
+ * Four of the app's player designs, filmed frame by frame in the real app with made-up songs:
+ * public/android/<id>.mp4, with its first picture as <id>.webp. All loops are equally long and each starts a
+ * quarter after the one before, so one phone after another closes to the home page and opens again.
  */
-const ANDROID_SHOTS_READY = true;
-
-const SCREENS = ["home", "player", "lyrics"] as const;
-const SCREEN_LABEL = { home: "Home", player: "Now Playing", lyrics: "Lyrics" } as const;
-
-type Mode = "light" | "dark";
-
-interface Variant {
-  id: string;
-  label: string;
-  /** The file name part before the screen, e.g. "classic-light" or "pod-white". */
-  file: string;
-}
-
-interface Look {
-  id: string;
-  label: string;
-  /** Light/dark for the colour themes, bodies for Pod; none for one-look skins. */
-  variants: Variant[];
-  /** "light-dark" variants start in the page's own theme. */
-  followsTheme?: boolean;
-  /** The first screen's name, when it isn't Home (Pod opens on its menu). */
-  homeLabel?: string;
-  /** One line for skins with a single look, shown where the variant switch would be. */
-  note?: string;
-}
-
-const modes = (look: string): Variant[] => [
-  { id: "light", label: "Light", file: `${look}-light` },
-  { id: "dark", label: "Dark", file: `${look}-dark` },
-];
-
-const LOOKS: Look[] = [
-  { id: "classic", label: "Classic", variants: modes("classic"), followsTheme: true },
-  { id: "coffee", label: "Coffee", variants: modes("coffee"), followsTheme: true },
-  { id: "grey", label: "Grey", variants: modes("grey"), followsTheme: true },
-  { id: "glass", label: "Glass", variants: [{ id: "glass", label: "Glass", file: "glass" }], note: "Frosted glass, tinted by the cover that's playing." },
-  { id: "plain", label: "Plain", variants: [{ id: "plain", label: "Plain", file: "plain" }], note: "True black, nothing in the way of the music." },
-  { id: "cassette", label: "Cassette", variants: [{ id: "cassette", label: "Cassette", file: "cassette" }], note: "A tape deck with VU meters, and the lyrics on its display." },
-  {
-    id: "pod",
-    label: "Pod",
-    homeLabel: "Menu",
-    variants: [
-      { id: "black", label: "Black", file: "pod" },
-      { id: "white", label: "White", file: "pod-white" },
-      { id: "silver", label: "Silver", file: "pod-silver" },
-    ],
-  },
+const PLAYERS = [
+  { id: "scurve", name: "S-Curve", text: "One long line, top to bottom", alt: "The S-Curve player: a sunset cover cut by one long S-shaped line, with the words in the corner" },
+  { id: "loop", name: "Loop", text: "The song ties a loop around play", alt: "The Loop player: the timeline runs once around the play button, under a pink sunset cover" },
+  { id: "horizon", name: "Horizon", text: "The song rises and sets", alt: "The Horizon player: a green planet above a curved timeline, with the words below" },
+  { id: "dots", name: "Dots", text: "The cover turns to dots", alt: "The Dots player: a violet night cover that breaks up into dots, with a row of dots as the timeline" },
 ];
 
 const POINTS = [
@@ -68,86 +23,59 @@ const POINTS = [
   "Listen Together rooms, Last.fm, and a note when an update is out",
 ];
 
-/** The page's theme, following the site's light/dark switch. */
-function usePageTheme(): Mode {
-  const [mode, setMode] = useState<Mode>("light");
+function Phone({ player, n, shown, near, on }: { player: (typeof PLAYERS)[number]; n: number; shown: boolean; near: boolean; on: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const seen = useInView(ref, { amount: 0.25 });
   useEffect(() => {
-    setMode(currentTheme());
-    const follow = (e: Event) => setMode((e as CustomEvent<Mode>).detail);
-    window.addEventListener(THEME_EVENT, follow);
-    return () => window.removeEventListener(THEME_EVENT, follow);
-  }, []);
-  return mode;
-}
+    const film = video.current;
+    if (!film) return;
+    // Browsers only start a film by themselves when it is muted, and React leaves that out of the prerendered page.
+    film.muted = true;
+    if (on && seen) void film.play().catch(() => {});
+    else film.pause();
+  }, [near, on, seen]);
 
-/** A row of pill tabs; the selected one is filled. */
-function Tabs({ label, items, value, onPick, className = "" }: { label: string; items: { id: string; label: string }[]; value: string; onPick: (id: string) => void; className?: string }) {
   return (
-    <div className={`platform-switch ${className}`} role="tablist" aria-label={label}>
-      {items.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          role="tab"
-          aria-selected={value === item.id}
-          className={value === item.id ? "is-on" : undefined}
-          onClick={() => onPick(item.id)}
-        >
-          {item.label}
-        </button>
-      ))}
-    </div>
+    <motion.figure
+      className="android-phone"
+      initial={{ opacity: 0, y: 40 }}
+      animate={shown ? { opacity: 1, y: 0 } : undefined}
+      transition={{ duration: 0.9, delay: 0.08 * n, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <div ref={ref} className="android-screen">
+        <img src={`/android/${player.id}.webp`} alt={player.alt} loading="lazy" width={540} height={1200} />
+        {near && <video ref={video} src={`/android/${player.id}.mp4`} muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} />}
+      </div>
+      <figcaption>
+        <strong>{player.name}</strong>
+        {player.text}
+      </figcaption>
+    </motion.figure>
   );
 }
 
 function Phones() {
-  const pageTheme = usePageTheme();
-  const [lookId, setLookId] = useState("classic");
-  // The variant picked per look; colour themes without a pick follow the page's theme.
-  const [picked, setPicked] = useState<Record<string, string>>({});
-  const look = LOOKS.find((l) => l.id === lookId) ?? LOOKS[0];
-  const variantId = picked[look.id] ?? (look.followsTheme ? pageTheme : look.variants[0].id);
-  const variant = look.variants.find((v) => v.id === variantId) ?? look.variants[0];
+  const ref = useRef<HTMLDivElement>(null);
+  const near = useInView(ref, { once: true, margin: "300px" });
+  // All four together: in the strip on a phone the next one must already show at the edge.
+  const shown = useInView(ref, { once: true, amount: 0.12 });
+  const reduce = useReducedMotion();
+  const [paused, setPaused] = useState(false);
+  const label = paused ? "Play the phones" : "Pause the phones";
 
   return (
-    <div className="android-phones-wrap">
-      <Tabs label="App look" className="android-looks" items={LOOKS} value={look.id} onPick={setLookId} />
-      {look.variants.length > 1 ? (
-        <Tabs
-          label={`${look.label} variant`}
-          className="android-mode"
-          items={look.variants}
-          value={variant.id}
-          onPick={(id) => setPicked((p) => ({ ...p, [look.id]: id }))}
-        />
-      ) : (
-        <p className="android-mode-note">{look.note}</p>
-      )}
+    <div ref={ref} className="android-stage">
       <div className="android-phones">
-        {SCREENS.map((screen, n) => {
-          const label = screen === "home" && look.homeLabel ? look.homeLabel : SCREEN_LABEL[screen];
-          return (
-            <motion.figure
-              key={screen}
-              className={`android-phone android-phone--${n}`}
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.3 }}
-              transition={{ duration: 0.9, delay: 0.1 * n, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <img
-                key={variant.file}
-                src={`/shots/android-${variant.file}-${screen}.webp`}
-                alt={`dot(.)music for Android, ${look.label}${look.variants.length > 1 ? ` ${variant.label}` : ""}: ${label}`}
-                loading="lazy"
-                width={571}
-                height={1207}
-              />
-              <figcaption>{label}</figcaption>
-            </motion.figure>
-          );
-        })}
+        {PLAYERS.map((player, n) => (
+          <Phone key={player.id} player={player} n={n} shown={shown} near={near && !reduce} on={!paused} />
+        ))}
       </div>
+      {near && !reduce && (
+        <button type="button" className="android-pause" aria-label={label} title={label} onClick={() => setPaused((p) => !p)}>
+          {paused ? <Play size={16} /> : <Pause size={16} />}
+        </button>
+      )}
     </div>
   );
 }
@@ -156,7 +84,7 @@ export function Android({ info }: { info: RepoInfo }) {
   const apk = downloadFor(info, "android");
   return (
     <section className="section android-show" id="android" aria-labelledby="android-title">
-      <div className={`android-card${ANDROID_SHOTS_READY ? "" : " is-text"}`}>
+      <div className="android-card">
         <div className="android-copy">
           <p className="kicker">
             <span className="red-dot" /> Android
@@ -168,11 +96,6 @@ export function Android({ info }: { info: RepoInfo }) {
             dot(.)music for Android is a native app, built to be smooth on fast and older phones alike. Tell us what breaks
             and it gets fixed fast.
           </p>
-          <ul className="android-points">
-            {POINTS.map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-          </ul>
           <div className="hero-ctas android-ctas">
             <a className="btn btn-red btn-lg" href={apk.url}>
               <Download size={18} />
@@ -187,7 +110,12 @@ export function Android({ info }: { info: RepoInfo }) {
             {apk.version ?? "Latest version"} · {apk.meta} · Install it from the file; Android asks you to allow it once.
           </p>
         </div>
-        {ANDROID_SHOTS_READY && <Phones />}
+        <ul className="android-points">
+          {POINTS.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+        <Phones />
       </div>
     </section>
   );

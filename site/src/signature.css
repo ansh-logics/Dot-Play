@@ -477,25 +477,20 @@ body::after {
 
 /* ---------- Android ---------- */
 
-.android-card {
-  display: grid;
-  grid-template-columns: minmax(300px, 4fr) minmax(0, 8fr);
-  align-items: center;
-  gap: clamp(28px, 4vw, 64px);
-  padding: clamp(28px, 4vw, 56px);
-  border-radius: var(--r-lg);
-  background: var(--card);
-  box-shadow: var(--shadow);
-}
-
-/* Until the phone screenshots exist: one column of copy, still a finished card. */
 .android-show {
   max-width: 1320px;
 }
 
-.android-card.is-text {
-  grid-template-columns: minmax(0, 1fr);
-  max-width: 820px;
+.android-card {
+  --pad: clamp(28px, 4vw, 56px);
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: end;
+  gap: clamp(32px, 3.6vw, 48px) clamp(28px, 5vw, 80px);
+  padding: var(--pad);
+  border-radius: var(--r-lg);
+  background: var(--card);
+  box-shadow: var(--shadow);
 }
 
 .android-copy .section-title {
@@ -511,7 +506,7 @@ body::after {
 }
 
 .android-points {
-  margin: 22px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
   display: grid;
@@ -523,6 +518,7 @@ body::after {
   padding-left: 22px;
   font-size: 16px;
   line-height: 1.5;
+  text-wrap: balance;
 }
 
 .android-points li::before {
@@ -546,55 +542,110 @@ body::after {
   color: var(--faint);
 }
 
-.android-phones-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 22px;
-}
-
-.android-mode {
-  margin: 0;
+/* One row of phones, all moving: the first and the last stand flush with the copy. */
+.android-stage {
+  position: relative;
+  grid-column: 1 / -1;
+  min-width: 0;
 }
 
 .android-phones {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: center;
-  gap: clamp(10px, 1.6vw, 22px);
-  width: 100%;
+  grid-template-columns: repeat(4, minmax(0, 252px));
+  justify-content: space-between;
+  gap: clamp(14px, 2.4vw, 36px);
 }
 
 .android-phone {
   margin: 0;
 }
 
-.android-phone img {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 571 / 1207;
-  object-fit: cover;
-  border-radius: clamp(18px, 2.4vw, 30px);
+.android-screen {
+  position: relative;
+  aspect-ratio: 9 / 20;
+  overflow: hidden;
+  isolation: isolate;
+  border: clamp(3px, 0.4vw, 5px) solid #151413;
+  border-radius: clamp(26px, 2.8vw, 38px);
   background: #151413;
-  box-shadow: 0 0 0 clamp(3px, 0.4vw, 5px) #151413, var(--shadow);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), var(--shadow);
 }
 
-/* The middle phone stands a little forward. */
-.android-phone--1 {
-  transform: translateY(-18px);
+.android-screen img,
+.android-screen video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .android-phone figcaption {
-  margin-top: 14px;
-  text-align: center;
-  font-size: 13px;
-  font-weight: 600;
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 1.45;
   color: var(--dim);
+}
+
+.android-phone figcaption strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Room for the pause button next to it. */
+.android-phone:last-child figcaption {
+  padding-right: 48px;
+}
+
+.android-pause {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--dim);
+  cursor: pointer;
+}
+
+.android-pause:hover {
+  color: var(--ink);
 }
 
 @media (max-width: 900px) {
   .android-card {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .android-points {
+    order: 1;
+  }
+  /* A strip to swipe, from edge to edge of the card. */
+  .android-phones {
+    display: flex;
+    justify-content: flex-start;
+    margin-inline: calc(-1 * var(--pad));
+    padding-inline: var(--pad);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--pad);
+    scrollbar-width: none;
+  }
+  .android-phones::-webkit-scrollbar {
+    display: none;
+  }
+  .android-phone {
+    flex: 0 0 min(64vw, 252px);
+    scroll-snap-align: start;
+  }
+  .android-stage {
+    padding-bottom: 52px;
   }
 }
 
@@ -605,9 +656,6 @@ body::after {
   .android-ctas .btn {
     width: 100%;
     justify-content: center;
-  }
-  .android-phone--1 {
-    transform: none;
   }
 }
 
@@ -767,56 +815,5 @@ body::after {
   }
   .doormat-brand {
     grid-column: 1 / -1;
-  }
-}
-
-/* ---------- Android: the app's looks ---------- */
-
-.android-looks {
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.android-looks::-webkit-scrollbar {
-  display: none;
-}
-
-.android-looks button {
-  flex: none;
-}
-
-.android-mode-note {
-  margin: 0;
-  min-height: 42px;
-  display: flex;
-  align-items: center;
-  font-size: 13px;
-  color: var(--faint);
-}
-
-/* A new look fades in over the old one. */
-.android-phone img {
-  animation: phone-in 0.45s var(--ease) both;
-}
-
-@keyframes phone-in {
-  from {
-    opacity: 0.2;
-    transform: scale(0.985);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .android-phone img {
-    animation: none;
-  }
-}
-
-@media (max-width: 640px) {
-  .android-looks {
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    width: 100%;
   }
 }

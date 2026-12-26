@@ -90,7 +90,8 @@ const software = {
   image: ogImage,
   screenshot: [
     `${origin}/players/scurve.webp`,
-    `${origin}/shots/android-classic-dark-player.webp`,
+    `${origin}/android/scurve.webp`,
+    `${origin}/android/loop.webp`,
     `${origin}/shots/app-flow.webp`,
     ...["app-apple", "app-vinyl", "app-cassette", "app-lyrics"].map((name) => `${origin}/shots/${name}.jpg`),
   ],
