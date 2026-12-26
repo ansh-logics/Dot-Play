@@ -5,6 +5,12 @@ import { ArtworkImage } from "../ArtworkImage";
 import { ArtistLinks } from "../ArtistLinks";
 import type { SearchResult } from "../../lib/search";
 
+/**
+ * How far (px) the pointer moves before a press is a drag. Under it the press is a click however
+ * long it lasts: many ordinary mouse and touchpad clicks are held longer than the hold timer.
+ */
+const DRAG_DISTANCE = 6;
+
 export type UpcomingQueueItemProps = {
   track: SearchResult;
   onPlay: (track: SearchResult) => void;
@@ -26,6 +32,7 @@ export function UpcomingQueueItem({
   const isPointerDownRef = useRef(false);
   const hasDragStartedRef = useRef(false);
   const suppressClickRef = useRef(false);
+  const hasMovedRef = useRef(false);
   const initialPosRef = useRef<{ x: number; y: number } | null>(null);
 
   const cleanupHold = useCallback(() => {
@@ -35,6 +42,26 @@ export function UpcomingQueueItem({
       holdTimerRef.current = null;
     }
   }, []);
+
+  /** Puts a lifted row back. Motion reports a drag's end only if the row moved, so not there. */
+  const putDown = useCallback(() => {
+    cleanupHold();
+    if (!hasDragStartedRef.current) return;
+    hasDragStartedRef.current = false;
+    setIsHeld(false);
+    onDragStateChange?.(false);
+  }, [cleanupHold, onDragStateChange]);
+
+  /** Lifts the row for reordering. It only starts to move past DRAG_DISTANCE. */
+  const lift = (event: PointerEvent) => {
+    hasDragStartedRef.current = true;
+    setIsHeld(true);
+    onDragStateChange?.(true);
+    dragControls.start(event, { distanceThreshold: DRAG_DISTANCE });
+    // On the window, as the pointer can be let go outside the row.
+    window.addEventListener("pointerup", putDown, { once: true });
+    window.addEventListener("pointercancel", putDown, { once: true });
+  };
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     // Only primary button
@@ -48,50 +75,36 @@ export function UpcomingQueueItem({
     cleanupHold();
     isPointerDownRef.current = true;
     hasDragStartedRef.current = false;
+    hasMovedRef.current = false;
+    suppressClickRef.current = false;
     initialPosRef.current = { x: event.clientX, y: event.clientY };
 
     const nativeEvent = event.nativeEvent;
 
     holdTimerRef.current = window.setTimeout(() => {
-      if (!isPointerDownRef.current) return;
-      hasDragStartedRef.current = true;
-      suppressClickRef.current = true;
-      setIsHeld(true);
-      onDragStateChange?.(true);
-      dragControls.start(nativeEvent);
+      if (isPointerDownRef.current) lift(nativeEvent);
     }, 160);
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!isPointerDownRef.current || hasDragStartedRef.current || !initialPosRef.current) {
-      return;
-    }
+    const isPressed = isPointerDownRef.current || hasDragStartedRef.current;
+    if (!isPressed || !initialPosRef.current) return;
     const dist = Math.hypot(
       event.clientX - initialPosRef.current.x,
       event.clientY - initialPosRef.current.y
     );
+    if (dist >= DRAG_DISTANCE) hasMovedRef.current = true;
     // If movement is deliberate (> 10px) while held down, initiate drag immediately
-    if (dist > 10) {
+    if (dist > 10 && !hasDragStartedRef.current) {
       cleanupHold();
-      hasDragStartedRef.current = true;
-      suppressClickRef.current = true;
-      setIsHeld(true);
-      onDragStateChange?.(true);
-      dragControls.start(event.nativeEvent);
+      lift(event.nativeEvent);
     }
   };
 
   const handlePointerUp = () => {
-    cleanupHold();
-  };
-
-  const handlePointerCancel = () => {
-    cleanupHold();
-    if (hasDragStartedRef.current) {
-      hasDragStartedRef.current = false;
-      setIsHeld(false);
-      onDragStateChange?.(false);
-    }
+    // The click that follows a drag is not a click on the song.
+    suppressClickRef.current = hasDragStartedRef.current && hasMovedRef.current;
+    putDown();
   };
 
   const handleClick = (event: React.MouseEvent) => {
@@ -111,9 +124,7 @@ export function UpcomingQueueItem({
   };
 
   const handleDragEnd = () => {
-    setIsHeld(false);
-    hasDragStartedRef.current = false;
-    onDragStateChange?.(false);
+    putDown();
     // Suppress trailing click event from release
     suppressClickRef.current = true;
     window.setTimeout(() => {
@@ -136,7 +147,7 @@ export function UpcomingQueueItem({
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerCancel}
+      onPointerCancel={putDown}
       onClick={handleClick}
       onContextMenu={(event) => {
         if (onContextMenu) {
@@ -146,6 +157,9 @@ export function UpcomingQueueItem({
         }
       }}
       onKeyDown={handleKeyDown}
+      onDragStart={() => {
+        hasMovedRef.current = true;
+      }}
       onDragEnd={handleDragEnd}
       role="button"
       tabIndex={0}

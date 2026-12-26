@@ -234,6 +234,19 @@ pub struct PlaylistOption {
     privacy: Option<String>,
 }
 
+/// How the error starts when YouTube Music no longer accepts the saved sign-in. The app looks
+/// for it (`isSignInExpired` in likes.ts) to offer signing in again, as trying again can't work.
+/// Reads don't show this: YouTube Music answers them as if signed out, with a 200.
+const SIGN_IN_EXPIRED: &str = "Sign-in expired";
+
+fn refusal(status: reqwest::StatusCode) -> String {
+    if status == reqwest::StatusCode::UNAUTHORIZED {
+        format!("{SIGN_IN_EXPIRED}: YouTube Music refused the request ({status})")
+    } else {
+        format!("YouTube Music refused the request ({status})")
+    }
+}
+
 /// POSTs to a `youtubei/v1` endpoint as the signed-in user and returns the JSON reply.
 async fn post_signed_in(cookies: String, endpoint: &str, body: serde_json::Value) -> Result<serde_json::Value, String> {
     let request = with_ytm_headers(HTTP_CLIENT.post(format!("https://music.youtube.com/youtubei/v1/{endpoint}")));
@@ -243,7 +256,7 @@ async fn post_signed_in(cookies: String, endpoint: &str, body: serde_json::Value
         .await
         .map_err(|e| format!("Couldn't reach YouTube Music: {e}"))?;
     if !res.status().is_success() {
-        return Err(format!("YouTube Music refused the request ({})", res.status()));
+        return Err(refusal(res.status()));
     }
     res.json().await.map_err(|e| format!("Couldn't read YouTube Music's reply: {e}"))
 }
@@ -357,6 +370,14 @@ pub(crate) async fn create_playlist(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_401_says_the_sign_in_expired() {
+        // The app matches this exact start (likes.test.ts).
+        assert!(refusal(reqwest::StatusCode::UNAUTHORIZED).starts_with("Sign-in expired"));
+        assert!(!refusal(reqwest::StatusCode::FORBIDDEN).contains("Sign-in expired"));
+        assert!(!refusal(reqwest::StatusCode::INTERNAL_SERVER_ERROR).contains("Sign-in expired"));
+    }
 
     #[test]
     fn only_the_given_fields_become_edit_actions() {

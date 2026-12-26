@@ -65,7 +65,7 @@ import { SectionHeader } from "./components/SectionHeader";
 import { loadFeedbackPrefs, saveFeedbackPrefs, type FeedbackPrefs } from "./lib/feedback";
 import { HISTORY_REFRESH_MS } from "./lib/listeningHistory";
 import { useAccountData } from "./lib/useAccountData";
-import { clearLikes, isDisliked, isLiked, setDisliked, setLiked } from "./lib/likes";
+import { clearLikes, isDisliked, isLiked, isSignInExpired, setDisliked, setLiked } from "./lib/likes";
 import { SaveToPlaylistModal } from "./components/modals/SaveToPlaylistModal";
 import { SongInfoModal } from "./components/modals/SongInfoModal";
 import { blockArtist, unblockArtist, type BlockedArtist } from "./lib/blockedArtists";
@@ -219,6 +219,17 @@ function App() {
     },
     [isLoggedIn, showToast],
   );
+  const { initiateLogin } = account;
+  /** Says why a like or dislike didn't go through; an expired sign-in gets a way to sign in. */
+  const showRatingError = useCallback(
+    (error: unknown, message: string) => {
+      console.warn("[DOT Music] Rating a song failed:", error);
+      if (isSignInExpired(error)) {
+        showToast("Your YouTube Music sign-in has expired.", { label: "Sign in", run: () => void initiateLogin() });
+      } else showToast(message);
+    },
+    [initiateLogin, showToast],
+  );
   const toggleLike = useCallback(
     async (track: SearchResult) => {
       if (!isLoggedIn) {
@@ -233,14 +244,16 @@ function App() {
           showToast("Removed from Liked Music", {
             label: "Undo",
             run: () =>
-              void setLiked(track.videoId, true).catch(() => showToast("Couldn't update Liked Music. Try again.")),
+              void setLiked(track.videoId, true).catch((error) =>
+                showRatingError(error, "Couldn't update Liked Music. Try again."),
+              ),
           });
         }
-      } catch {
-        showToast("Couldn't update Liked Music. Try again.");
+      } catch (error) {
+        showRatingError(error, "Couldn't update Liked Music. Try again.");
       }
     },
-    [isLoggedIn, showToast],
+    [isLoggedIn, showToast, showRatingError],
   );
 
   const toggleDislike = useCallback(
@@ -253,11 +266,11 @@ function App() {
       try {
         await setDisliked(track.videoId, disliked);
         showToast(disliked ? "Marked as disliked" : "Dislike removed");
-      } catch {
-        showToast("Couldn't update your rating. Try again.");
+      } catch (error) {
+        showRatingError(error, "Couldn't update your rating. Try again.");
       }
     },
-    [isLoggedIn, showToast],
+    [isLoggedIn, showToast, showRatingError],
   );
 
   const copyLink = useCallback(
@@ -1046,7 +1059,7 @@ function App() {
   );
 
   // Account
-  const { initiateLogin, signOut, refreshAuthSession } = account;
+  const { signOut, refreshAuthSession } = account;
   const handleSignIn = useCallback(
     (switchAccount: boolean) => void initiateLogin(switchAccount),
     [initiateLogin],
