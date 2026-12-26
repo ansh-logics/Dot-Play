@@ -25,6 +25,16 @@ pactl set-default-sink smoke || true
 { dpkg -s libwebkit2gtk-4.1-0 | grep Version; gst-inspect-1.0 --version | head -2; } > smoke/versions.txt 2>&1
 
 shot() { import -window root "smoke/$1.png"; }
+# A picture of an empty window is a few KB, one with the app in it near 1 MB. An empty one fails
+# the test, and says what the app and its web engine were doing.
+empty=0
+check_filled() {
+  size=$(($(wc -c < "smoke/$1.png") + 0))
+  [ "$size" -ge 200000 ] && return
+  empty=1
+  echo "$1: the window is empty ($size bytes)" | tee -a smoke/versions.txt
+  ps -eo pcpu,time,stat,comm | grep -i "webkit\|dot-music" >> smoke/versions.txt
+}
 click() { xdotool mousemove "$1" "$2" click 1; }
 
 # Opens the app with the given settings for the web engine, waits for its window, and keeps a
@@ -44,6 +54,7 @@ look() {
   xdotool search --onlyvisible --class dot-music | head -1 | xargs -r -I{} xdotool windowsize {} 1280 800 windowmove {} 0 0 || true
   sleep 22
   shot "$name-1-home"
+  check_filled "$name-1-home"
   click 107 447
   sleep 6
   shot "$name-2-settings"
@@ -56,3 +67,4 @@ look forced-compositing WEBKIT_FORCE_COMPOSITING_MODE=1
 look no-dmabuf WEBKIT_DISABLE_DMABUF_RENDERER=1
 look no-compositing WEBKIT_DISABLE_COMPOSITING_MODE=1
 glxinfo -B > smoke/graphics.txt 2>&1 || true
+exit "$empty"

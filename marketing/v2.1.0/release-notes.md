@@ -2,8 +2,7 @@
 
 - **The small player grows into the full player.** Click it and it opens up into the full player while the cover flies across. Closing goes back the same way, and you can turn round halfway.
 - **Closing gets the same care as opening.** Dialogs, menus, search suggestions, messages and the command palette used to vanish at once. Now they leave gently.
-- **Pages fade in** when you move around the app.
-- **No more empty window at launch.** The window appears when the first page is ready.
+- **Pages fade in** when you move around the app, and so does the first one at launch.
 - **Immersive mode fades out** when you leave it. On the Mac, the menu bar player fades away like the system's own menus.
 - With "Reduce motion" on in your system settings, things only fade.
 
