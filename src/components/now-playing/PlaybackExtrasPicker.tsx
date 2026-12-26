@@ -1,6 +1,8 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Check, Gauge, Moon } from "lucide-react";
+import { AnimatePresence } from "motion/react";
+import { APPEAR, useAppear } from "../../lib/motion";
 import {
   formatRate,
   formatSleepRemaining,
@@ -10,7 +12,7 @@ import {
   type SleepTimer,
 } from "../../lib/playbackExtras";
 import { PlaybackExtrasContext } from "./playbackExtrasContext";
-import { LiquidGlassSurface } from "../ui/LiquidGlassSurface";
+import { LiquidGlassSurface, type LiquidGlassSurfaceProps } from "../ui/LiquidGlassSurface";
 
 
 /** Re-renders every second while a timed sleep timer runs, for the countdown. */
@@ -67,6 +69,12 @@ export interface PlaybackExtrasPickerProps {
   statsOpen?: boolean;
   /** Opens or closes it; left out where there is no panel (e.g. a TV deck). */
   onToggleStats?: () => void;
+}
+
+/** The menu's glass card: fades in upwards from the button, and back down when it closes. */
+function MenuCard({ ref, ...rest }: LiquidGlassSurfaceProps & { ref: RefObject<HTMLDivElement | null> }) {
+  const leaving = useAppear(ref, APPEAR.popUp);
+  return <LiquidGlassSurface ref={ref} data-leaving={leaving || undefined} {...rest} />;
 }
 
 /** "Speed and sleep": playback speed, and a timer that stops the music. */
@@ -128,90 +136,94 @@ export function PlaybackExtrasPicker({ statsOpen, onToggleStats }: PlaybackExtra
         {sleepTimer ? <Moon size={18} /> : <Gauge size={19} />}
         {summary && <span className="np-output-on">{summary}</span>}
       </button>
-      {open && placement && createPortal(
-        <LiquidGlassSurface
-          ref={menuRef}
-          as="div"
-          variant="menu"
-          radius={16}
-          className="np-output-menu np-extras-menu"
-          role="menu"
-          aria-label="Speed and sleep timer"
-          style={placement.style}
-          // Keep clicks in the menu from starting a drag of the card or other screen gestures.
-          onPointerDown={(event) => event.stopPropagation()}
-          filterResolution={1}
-        >
-          <span className="np-output-title">Speed</span>
-          <div className="np-extras-rates" role="group" aria-label="Playback speed">
-            {PLAYBACK_RATES.map((rate) => (
+      {placement && createPortal(
+        <AnimatePresence>
+          {open && (
+            <MenuCard
+              ref={menuRef}
+              as="div"
+              variant="menu"
+              radius={16}
+              className="np-output-menu np-extras-menu"
+              role="menu"
+              aria-label="Speed and sleep timer"
+              style={placement.style}
+              // Keep clicks in the menu from starting a drag of the card or other screen gestures.
+              onPointerDown={(event) => event.stopPropagation()}
+              filterResolution={1}
+            >
+              <span className="np-output-title">Speed</span>
+              <div className="np-extras-rates" role="group" aria-label="Playback speed">
+                {PLAYBACK_RATES.map((rate) => (
+                  <button
+                    key={rate}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={playbackRate === rate}
+                    className={`np-extras-rate ${playbackRate === rate ? "is-on" : ""}`}
+                    disabled={!canChangeRate}
+                    onClick={() => context.changePlaybackRate(rate)}
+                  >
+                    {formatRate(rate)}
+                  </button>
+                ))}
+              </div>
+              {!canChangeRate && <small className="np-extras-note">A TV plays at normal speed.</small>}
+
+              <span className="np-output-title">Sleep timer</span>
+              {SLEEP_PRESETS_MIN.map((minutes) => {
+                const on = sleepTimer?.kind === "at" && sleepTimer.minutes === minutes;
+                return (
+                  <button
+                    key={minutes}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={on}
+                    className="np-output-item"
+                    onClick={() => pick(() => context.startSleepTimer(minutes))}
+                  >
+                    <span className="np-output-name">
+                      {minutes === 60 ? "1 hour" : `${minutes} minutes`}
+                      {on && remaining !== null && <small>{formatSleepRemaining(remaining)} left</small>}
+                    </span>
+                    {on && <Check size={16} />}
+                  </button>
+                );
+              })}
               <button
-                key={rate}
                 type="button"
                 role="menuitemradio"
-                aria-checked={playbackRate === rate}
-                className={`np-extras-rate ${playbackRate === rate ? "is-on" : ""}`}
-                disabled={!canChangeRate}
-                onClick={() => context.changePlaybackRate(rate)}
-              >
-                {formatRate(rate)}
-              </button>
-            ))}
-          </div>
-          {!canChangeRate && <small className="np-extras-note">A TV plays at normal speed.</small>}
-
-          <span className="np-output-title">Sleep timer</span>
-          {SLEEP_PRESETS_MIN.map((minutes) => {
-            const on = sleepTimer?.kind === "at" && sleepTimer.minutes === minutes;
-            return (
-              <button
-                key={minutes}
-                type="button"
-                role="menuitemradio"
-                aria-checked={on}
+                aria-checked={sleepTimer?.kind === "endOfTrack"}
                 className="np-output-item"
-                onClick={() => pick(() => context.startSleepTimer(minutes))}
+                onClick={() => pick(context.sleepAtEndOfTrack)}
               >
-                <span className="np-output-name">
-                  {minutes === 60 ? "1 hour" : `${minutes} minutes`}
-                  {on && remaining !== null && <small>{formatSleepRemaining(remaining)} left</small>}
-                </span>
-                {on && <Check size={16} />}
+                <span className="np-output-name">End of this song</span>
+                {sleepTimer?.kind === "endOfTrack" && <Check size={16} />}
               </button>
-            );
-          })}
-          <button
-            type="button"
-            role="menuitemradio"
-            aria-checked={sleepTimer?.kind === "endOfTrack"}
-            className="np-output-item"
-            onClick={() => pick(context.sleepAtEndOfTrack)}
-          >
-            <span className="np-output-name">End of this song</span>
-            {sleepTimer?.kind === "endOfTrack" && <Check size={16} />}
-          </button>
-          {sleepTimer && (
-            <button type="button" role="menuitem" className="np-output-item" onClick={() => pick(context.cancelSleepTimer)}>
-              <span className="np-output-name">Turn off timer</span>
-            </button>
-          )}
+              {sleepTimer && (
+                <button type="button" role="menuitem" className="np-output-item" onClick={() => pick(context.cancelSleepTimer)}>
+                  <span className="np-output-name">Turn off timer</span>
+                </button>
+              )}
 
-          {onToggleStats && (
-            <>
-              <span className="np-output-title">Diagnostics</span>
-              <button
-                type="button"
-                role="menuitemcheckbox"
-                aria-checked={Boolean(statsOpen)}
-                className="np-output-item"
-                onClick={() => pick(onToggleStats)}
-              >
-                <span className="np-output-name">Stats for nerds</span>
-                {statsOpen && <Check size={16} />}
-              </button>
-            </>
+              {onToggleStats && (
+                <>
+                  <span className="np-output-title">Diagnostics</span>
+                  <button
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={Boolean(statsOpen)}
+                    className="np-output-item"
+                    onClick={() => pick(onToggleStats)}
+                  >
+                    <span className="np-output-name">Stats for nerds</span>
+                    {statsOpen && <Check size={16} />}
+                  </button>
+                </>
+              )}
+            </MenuCard>
           )}
-        </LiquidGlassSurface>,
+        </AnimatePresence>,
         placement.host,
       )}
     </div>

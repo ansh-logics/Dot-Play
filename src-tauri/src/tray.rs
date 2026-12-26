@@ -370,8 +370,8 @@ mod panel {
     use objc2::runtime::{AnyClass, AnyObject};
     use objc2::{define_class, ClassType, MainThreadOnly};
     use objc2_app_kit::{
-        NSPanel, NSResponder, NSStatusWindowLevel, NSWindow, NSWindowCollectionBehavior,
-        NSWindowStyleMask,
+        NSPanel, NSResponder, NSStatusWindowLevel, NSWindow, NSWindowAnimationBehavior,
+        NSWindowCollectionBehavior, NSWindowStyleMask,
     };
     use objc2_foundation::NSObject;
     use std::sync::atomic::{AtomicPtr, Ordering};
@@ -425,6 +425,8 @@ mod panel {
             );
             // Panels hide when their app deactivates by default; ours is never active.
             ns_window.setHidesOnDeactivate(false);
+            // Opens at once and fades away, like the system's own menus; macOS does the fading.
+            ns_window.setAnimationBehavior(NSWindowAnimationBehavior::UtilityWindow);
         }
     }
 

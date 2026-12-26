@@ -52,15 +52,18 @@ export function useArtworkTheme(track: { videoId: string; thumbnailUrl?: string 
   return active;
 }
 
-/** Slow-drifting colour blobs behind the app, in the album's colours. */
-export function ArtworkBackdrop({ active }: { active: boolean }) {
+/** Colour blobs behind the app, in the album's colours. They drift slowly while `drifting`. */
+export function ArtworkBackdrop({ active, drifting }: { active: boolean; drifting: boolean }) {
   const mesh = useMeshBackdrop();
   const reduce = useReducedMotion() ?? false;
 
   if (!active) return null;
 
   return (
-    <div className={`artwork-backdrop${mesh ? " has-mesh" : ""}${reduce ? " is-still" : ""}`} aria-hidden="true">
+    <div
+      className={`artwork-backdrop${mesh ? " has-mesh" : ""}${reduce ? " is-still" : ""}${drifting ? "" : " is-paused"}`}
+      aria-hidden="true"
+    >
       <span className="artwork-blob artwork-blob--a" />
       <span className="artwork-blob artwork-blob--b" />
       <span className="artwork-blob artwork-blob--c" />

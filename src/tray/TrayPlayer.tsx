@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { emitTo, listen } from "@tauri-apps/api/event";
 import {
@@ -27,7 +27,10 @@ import { MiniVinyl } from "../components/vinyl/MiniVinyl";
 // Lyrics parsing is the heaviest code here; only load it when the view is opened.
 const LyricsView = lazy(() => import("./LyricsView"));
 
-type Panel = "none" | "lyrics" | "queue";
+type Panel = "lyrics" | "queue";
+
+/** How long a view that goes takes to fade out (.tray-view in TrayPlayer.css). */
+const VIEW_OUT_MS = 100;
 
 /** While dragging, volume changes are sent at most this often. */
 const VOLUME_THROTTLE_MS = 100;
@@ -38,7 +41,9 @@ const openApp = () => void invoke("show_main_window").catch(() => {});
 export function TrayPlayer() {
   const [np, setNp] = useState<NowPlaying | null>(null);
   const [state, setState] = useState<TrayState | null>(null);
-  const [panel, setPanel] = useState<Panel>("none");
+  const [panelOpen, setPanelOpen] = useState(false);
+  /** The open panel, or the last one that was: it is still drawn while it fades out. */
+  const [panel, setPanel] = useState<Panel>("lyrics");
   const [scrub, setScrub] = useState<number | null>(null);
   const position = usePosition(np);
 
@@ -63,16 +68,16 @@ export function TrayPlayer() {
     };
   }, []);
 
-  const panelRef = useRef(panel);
+  const panelOpenRef = useRef(panelOpen);
   useEffect(() => {
-    panelRef.current = panel;
-  }, [panel]);
+    panelOpenRef.current = panelOpen;
+  }, [panelOpen]);
 
   const hasTrack = np !== null;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        if (panelRef.current !== "none") setPanel("none");
+        if (panelOpenRef.current) setPanelOpen(false);
         else void invoke("hide_tray_popover").catch(() => {});
         return;
       }
@@ -105,7 +110,10 @@ export function TrayPlayer() {
 
   const shown = scrub ?? position;
   const duration = np.duration > 0 ? np.duration : 0;
-  const togglePanel = (next: Panel) => setPanel((current) => (current === next ? "none" : next));
+  const togglePanel = (next: Panel) => {
+    setPanelOpen(!panelOpen || panel !== next);
+    setPanel(next);
+  };
   const artStyle = palette && palette.zoom > 1 ? { transform: `scale(${palette.zoom})` } : undefined;
   const art = np.artworkUrl && <img src={np.artworkUrl} alt="" referrerPolicy="no-referrer" style={artStyle} />;
   // With the Vinyl player style, the artwork turns as a record here too.
@@ -113,55 +121,61 @@ export function TrayPlayer() {
 
   return (
     <main
-      className={`tray${panel !== "none" ? " tray--panel" : ""}`}
+      className={`tray${panelOpen ? " tray--panel" : ""}`}
       style={palette ? ({ "--tray-tint": palette.colors[0] } as CSSProperties) : undefined}
     >
-      {panel === "none" ? (
-        <section className="tray-hero">
-          {isVinyl ? (
-            <div className="tray-cover is-vinyl">
-              <MiniVinyl isPlaying={np.isPlaying}>{art}</MiniVinyl>
-            </div>
-          ) : (
-            <div className={`tray-cover${np.isPlaying ? "" : " is-paused"}`}>{art}</div>
-          )}
-          <div className="tray-meta-row">
-            <div className="tray-meta">
-              <p className="tray-title" title={np.title}>{np.title}</p>
-              <p className="tray-artist" title={np.artist}>{np.artist}</p>
-            </div>
-            <LikeHeart liked={state?.liked ?? null} />
-          </div>
-        </section>
-      ) : (
-        <>
-          <section className="tray-compact">
-            <div className={`tray-compact-art${isVinyl ? " is-vinyl" : ""}`}>
+      <Crossfade className="tray-stage" name={panelOpen ? "panel" : "cover"}>
+        {(view) =>
+          view === "cover" ? (
+            <section className="tray-hero">
               {isVinyl ? (
-                <MiniVinyl isPlaying={np.isPlaying} tiny>
-                  {art}
-                </MiniVinyl>
+                <div className="tray-cover is-vinyl">
+                  <MiniVinyl isPlaying={np.isPlaying}>{art}</MiniVinyl>
+                </div>
               ) : (
-                art
+                <div className={`tray-cover${np.isPlaying ? "" : " is-paused"}`}>{art}</div>
               )}
-            </div>
-            <div className="tray-meta">
-              <p className="tray-title" title={np.title}>{np.title}</p>
-              <p className="tray-artist" title={np.artist}>{np.artist}</p>
-            </div>
-            <LikeHeart liked={state?.liked ?? null} />
-          </section>
-          <section className="tray-panel-wrap">
-            {panel === "queue" ? (
-              <QueueView upcoming={state?.upcoming ?? []} autoplay={state?.autoplay ?? false} />
-            ) : (
-              <Suspense fallback={<div className="tray-panel" />}>
-                <LyricsView np={np} position={position} />
-              </Suspense>
-            )}
-          </section>
-        </>
-      )}
+              <div className="tray-meta-row">
+                <div className="tray-meta">
+                  <p className="tray-title" title={np.title}>{np.title}</p>
+                  <p className="tray-artist" title={np.artist}>{np.artist}</p>
+                </div>
+                <LikeHeart liked={state?.liked ?? null} />
+              </div>
+            </section>
+          ) : (
+            <>
+              <section className="tray-compact">
+                <div className={`tray-compact-art${isVinyl ? " is-vinyl" : ""}`}>
+                  {isVinyl ? (
+                    <MiniVinyl isPlaying={np.isPlaying} tiny>
+                      {art}
+                    </MiniVinyl>
+                  ) : (
+                    art
+                  )}
+                </div>
+                <div className="tray-meta">
+                  <p className="tray-title" title={np.title}>{np.title}</p>
+                  <p className="tray-artist" title={np.artist}>{np.artist}</p>
+                </div>
+                <LikeHeart liked={state?.liked ?? null} />
+              </section>
+              <Crossfade className="tray-panel-wrap" name={panel}>
+                {(shownPanel) =>
+                  shownPanel === "queue" ? (
+                    <QueueView upcoming={state?.upcoming ?? []} autoplay={state?.autoplay ?? false} />
+                  ) : (
+                    <Suspense fallback={<div className="tray-panel" />}>
+                      <LyricsView np={np} position={position} />
+                    </Suspense>
+                  )
+                }
+              </Crossfade>
+            </>
+          )
+        }
+      </Crossfade>
 
       <div className="tray-progress">
         <input
@@ -233,9 +247,9 @@ export function TrayPlayer() {
       <nav className="tray-bar">
         <button
           type="button"
-          className={panel === "lyrics" ? "is-on" : undefined}
+          className={panelOpen && panel === "lyrics" ? "is-on" : undefined}
           aria-label="Lyrics"
-          aria-pressed={panel === "lyrics"}
+          aria-pressed={panelOpen && panel === "lyrics"}
           onClick={() => togglePanel("lyrics")}
         >
           <MessageSquareQuote size={17} />
@@ -253,15 +267,53 @@ export function TrayPlayer() {
         </button>
         <button
           type="button"
-          className={panel === "queue" ? "is-on" : undefined}
+          className={panelOpen && panel === "queue" ? "is-on" : undefined}
           aria-label="Up Next"
-          aria-pressed={panel === "queue"}
+          aria-pressed={panelOpen && panel === "queue"}
           onClick={() => togglePanel("queue")}
         >
           <ListMusic size={17} />
         </button>
       </nav>
     </main>
+  );
+}
+
+/**
+ * Draws the view called `name`. When that changes, the old view stays for a moment and fades out
+ * while the new one fades in; changing back halfway turns both round.
+ */
+function Crossfade<View extends string>({
+  name,
+  className,
+  children,
+}: {
+  name: View;
+  className: string;
+  children: (view: View) => ReactNode;
+}) {
+  const [shown, setShown] = useState(name);
+  const [old, setOld] = useState<View | null>(null);
+  if (shown !== name) {
+    setShown(name);
+    setOld(shown);
+  }
+  useEffect(() => {
+    if (old === null) return;
+    const timer = window.setTimeout(() => setOld(null), VIEW_OUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [old]);
+
+  // Always in the same order: a view that changes places in the page would start its fade again.
+  const views = old === null ? [name] : [name, old].sort();
+  return (
+    <div className={className}>
+      {views.map((view) => (
+        <div key={view} className={`tray-view${view === name ? "" : " is-leaving"}`} inert={view !== name}>
+          {children(view)}
+        </div>
+      ))}
+    </div>
   );
 }
 

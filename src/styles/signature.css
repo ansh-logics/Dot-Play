@@ -540,10 +540,18 @@ html[data-app-skin="signature"] .player-pill-queue.is-open {
   pointer-events: auto;
 }
 
-html[data-app-skin="signature"] .player-pill-queue .sidebar-player-queue.open {
+/* The card does the opening and closing, so the list in it is always at full size. */
+html[data-app-skin="signature"] .player-pill-queue .sidebar-player-queue {
+  grid-template-rows: 1fr;
+  opacity: 1;
   margin-top: 0;
   padding-top: 0;
   border-top-color: transparent;
+  transition: none;
+}
+
+html[data-app-skin="signature"] .player-pill-queue .sidebar-queue-inner {
+  transform: none;
 }
 
 html[data-app-skin="signature"] .player-pill-queue .sidebar-queue-list {
@@ -642,7 +650,7 @@ html[data-app-skin="signature"] .top-search-panel {
 /* In Signature a dialog is a solid card in the family's colours, light or dark: no frosted
    glass. Glass keeps its frosted dialogs. */
 
-html[data-app-skin="signature"] .nothing-modal-backdrop {
+html[data-app-skin="signature"] .nothing-modal-dim {
   background: rgba(0, 0, 0, 0.45);
 }
 

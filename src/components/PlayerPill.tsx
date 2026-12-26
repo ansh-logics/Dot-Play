@@ -12,6 +12,10 @@ import type { SearchResult } from "../lib/search";
 import { isTauriEnvironment } from "../lib/search";
 import { openImmersive } from "../lib/immersive";
 import { keyHint, useKeyOverrides } from "../lib/keyBindings";
+import { useLinger } from "../lib/motion";
+
+/** How long the queue card takes to close (.player-pill-queue in signature.css). */
+const QUEUE_CLOSE_MS = 320;
 
 interface PlayerPillProps {
   track: SearchResult;
@@ -75,15 +79,8 @@ export const PlayerPill = memo(function PlayerPill({
   const isBusy = playerState === "buffering" || !isPlayerReady;
   const played = duration > 0 ? Math.min(1, Math.max(0, currentTime / duration)) : 0;
 
-  // Escape closes the queue card.
-  useEffect(() => {
-    if (!isQueueOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onToggleQueue();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [isQueueOpen, onToggleQueue]);
+  // The list stays in the card until the card is gone. Esc closes it from App's shortcuts.
+  const queueShown = useLinger(isQueueOpen, QUEUE_CLOSE_MS);
 
   // The speaker opens the volume pill above it (mute and the slider). A press anywhere else,
   // or Escape, closes it.
@@ -108,8 +105,8 @@ export const PlayerPill = memo(function PlayerPill({
 
   return (
     <div className="player-pill-dock">
-      <div className={`player-pill-queue ${isQueueOpen ? "is-open" : ""}`} aria-hidden={!isQueueOpen}>
-        {isQueueOpen && children}
+      <div className={`player-pill-queue ${isQueueOpen ? "is-open" : ""}`} inert={!isQueueOpen}>
+        {queueShown && children}
       </div>
 
       <div className="player-pill" role="group" aria-label="Player">

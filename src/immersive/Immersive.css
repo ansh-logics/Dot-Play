@@ -53,6 +53,16 @@ body,
   to { background: #000; }
 }
 
+/* Leaving: the screen fades to what is behind the window, which closes right after (`fade_out` in
+   immersive.rs). The dimming above goes on underneath, so leaving halfway through it never jumps. */
+.is-leaving .im-root {
+  animation: im-dim-in 1.4s ease-out both, im-leave 320ms linear both;
+}
+
+@keyframes im-leave {
+  to { opacity: 0; }
+}
+
 /* ---------- Backdrop ---------- */
 
 .im-backdrop {
@@ -923,6 +933,10 @@ body,
   .im-content,
   .im-clock-colon {
     animation: none !important;
+  }
+
+  .is-leaving .im-root {
+    animation-duration: 1.4s, 120ms;
   }
 }
 

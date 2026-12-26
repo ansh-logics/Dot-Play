@@ -1,4 +1,6 @@
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
+import { AnimatePresence } from "motion/react"
+import { APPEAR, useAppear } from "../lib/motion"
 import { TOAST_MS, TOAST_WITH_ACTION_MS, type ToastAction } from "../lib/toast"
 import { LiquidGlassSurface } from "./ui/LiquidGlassSurface"
 
@@ -9,6 +11,7 @@ interface ToastProps {
   onDismiss: () => void
 }
 
+/** One short message at a time: the next one takes its place in the same card. */
 export function Toast({ message, action, onDismiss }: ToastProps) {
   useEffect(() => {
     if (!message) return
@@ -20,16 +23,27 @@ export function Toast({ message, action, onDismiss }: ToastProps) {
     return () => clearTimeout(timer)
   }, [message, action, onDismiss])
 
-  if (!message) return null
+  return (
+    <AnimatePresence>
+      {message && <ToastCard message={message} action={action} onDismiss={onDismiss} />}
+    </AnimatePresence>
+  )
+}
+
+function ToastCard({ message, action, onDismiss }: ToastProps) {
+  const cardRef = useRef<HTMLDivElement>(null)
+  const leaving = useAppear(cardRef, APPEAR.toast)
 
   return (
     <div
       className="nothing-toast-container"
       role="status"
       aria-live="polite"
+      data-leaving={leaving || undefined}
       onClick={onDismiss}
     >
       <LiquidGlassSurface
+        ref={cardRef}
         as="div"
         variant="toast"
         radius={12}

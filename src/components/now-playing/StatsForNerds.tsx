@@ -1,4 +1,5 @@
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
+import { APPEAR, useAppear } from "../../lib/motion";
 import { formatRate } from "../../lib/playbackExtras";
 import type { TrackLyrics } from "../../lib/lyrics";
 import type { DeckStatsSnapshot } from "../../lib/usePlayback";
@@ -37,6 +38,8 @@ export const StatsForNerds = memo(function StatsForNerds({
   lyricsStatus,
   onClose,
 }: StatsForNerdsProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const leaving = useAppear(panelRef, APPEAR.dropDown);
   const [stats, setStats] = useState<DeckStatsSnapshot>(getStats);
 
   // Refresh only while the panel is mounted; the view mounts it only while it is open.
@@ -47,6 +50,7 @@ export const StatsForNerds = memo(function StatsForNerds({
   }, [getStats]);
 
   useEffect(() => {
+    if (leaving) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
@@ -55,7 +59,7 @@ export const StatsForNerds = memo(function StatsForNerds({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [leaving, onClose]);
 
   const deck = stats.deck;
   const deckLabel = stats.deckLabel
@@ -78,7 +82,13 @@ export const StatsForNerds = memo(function StatsForNerds({
   ];
 
   return (
-    <div className="np-stats" role="dialog" aria-label="Stats for nerds">
+    <div
+      ref={panelRef}
+      className="np-stats"
+      role="dialog"
+      aria-label="Stats for nerds"
+      data-leaving={leaving || undefined}
+    >
       <div className="np-stats-head">
         <span className="np-stats-title">Stats for nerds</span>
         <button type="button" className="np-stats-close" onClick={onClose} aria-label="Close stats" title="Close (Esc)">

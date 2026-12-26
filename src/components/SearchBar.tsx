@@ -1,5 +1,8 @@
 import { memo, useState } from "react";
 import { Clock, Search, X } from "lucide-react";
+import { AnimatePresence } from "motion/react";
+import { APPEAR } from "../lib/motion";
+import { Appear } from "./ui/Appear";
 
 /** The most recent searches the dropdown lists. */
 const MAX_RECENTS = 8;
@@ -135,68 +138,71 @@ export const SearchBar = memo(function SearchBar({
           </button>
         )}
 
-        {showPanel && (
-          <div
-            className="top-search-panel"
-            // Clicks here must not take focus from the field: losing it closes the panel.
-            onMouseDown={(e) => e.preventDefault()}
-          >
-            {matches.length > 0 && (
-              <div className="top-search-panel-head">
-                <span>Recent searches</span>
-                <button type="button" className="top-search-clear-all" tabIndex={-1} onClick={onClearRecent}>
-                  Clear all
-                </button>
-              </div>
-            )}
-            <ul id="top-search-recents" className="top-search-list" role="listbox" aria-label="Recent searches and suggestions">
-              {matches.map((recent, i) => (
-                <li
-                  key={recent}
-                  id={`top-search-recent-${i}`}
-                  role="option"
-                  aria-selected={i === activeIndex}
-                  className={"top-search-row" + (i === activeIndex ? " is-active" : "")}
-                  onMouseEnter={() => setActive(i)}
-                  onClick={() => pick(recent)}
-                >
-                  <Clock size={14} className="top-search-row-icon" />
-                  <span className="top-search-row-text">{recent}</span>
-                  <button
-                    type="button"
-                    className="top-search-row-remove"
-                    tabIndex={-1}
-                    aria-label={`Remove ${recent} from recent searches`}
-                    title="Remove"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDeleteRecent(recent);
-                    }}
-                  >
-                    <X size={13} strokeWidth={2.4} />
+        <AnimatePresence>
+          {showPanel && (
+            <Appear
+              motion={APPEAR.dropDown}
+              className="top-search-panel"
+              // Clicks here must not take focus from the field: losing it closes the panel.
+              onMouseDown={(e) => e.preventDefault()}
+            >
+              {matches.length > 0 && (
+                <div className="top-search-panel-head">
+                  <span>Recent searches</span>
+                  <button type="button" className="top-search-clear-all" tabIndex={-1} onClick={onClearRecent}>
+                    Clear all
                   </button>
-                </li>
-              ))}
-              {suggested.map((suggestion, n) => {
-                const i = matches.length + n;
-                return (
+                </div>
+              )}
+              <ul id="top-search-recents" className="top-search-list" role="listbox" aria-label="Recent searches and suggestions">
+                {matches.map((recent, i) => (
                   <li
-                    key={`suggestion-${suggestion}`}
+                    key={recent}
                     id={`top-search-recent-${i}`}
                     role="option"
                     aria-selected={i === activeIndex}
                     className={"top-search-row" + (i === activeIndex ? " is-active" : "")}
                     onMouseEnter={() => setActive(i)}
-                    onClick={() => pick(suggestion)}
+                    onClick={() => pick(recent)}
                   >
-                    <Search size={14} className="top-search-row-icon" />
-                    <span className="top-search-row-text">{suggestion}</span>
+                    <Clock size={14} className="top-search-row-icon" />
+                    <span className="top-search-row-text">{recent}</span>
+                    <button
+                      type="button"
+                      className="top-search-row-remove"
+                      tabIndex={-1}
+                      aria-label={`Remove ${recent} from recent searches`}
+                      title="Remove"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDeleteRecent(recent);
+                      }}
+                    >
+                      <X size={13} strokeWidth={2.4} />
+                    </button>
                   </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
+                ))}
+                {suggested.map((suggestion, n) => {
+                  const i = matches.length + n;
+                  return (
+                    <li
+                      key={`suggestion-${suggestion}`}
+                      id={`top-search-recent-${i}`}
+                      role="option"
+                      aria-selected={i === activeIndex}
+                      className={"top-search-row" + (i === activeIndex ? " is-active" : "")}
+                      onMouseEnter={() => setActive(i)}
+                      onClick={() => pick(suggestion)}
+                    >
+                      <Search size={14} className="top-search-row-icon" />
+                      <span className="top-search-row-text">{suggestion}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Appear>
+          )}
+        </AnimatePresence>
       </div>
     </header>
   );

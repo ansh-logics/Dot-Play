@@ -167,19 +167,6 @@
   flex-direction: column;
   gap: 10px;
   z-index: 100;
-  animation: apple-popover-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-  transform-origin: bottom center;
-}
-
-@keyframes apple-popover-in {
-  0% {
-    opacity: 0;
-    transform: scale(0.94) translateY(8px);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
 }
 
 .popover-user-row {

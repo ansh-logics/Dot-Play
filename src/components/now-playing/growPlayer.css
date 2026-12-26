@@ -1,0 +1,90 @@
+/* What draws the player growing out of the small one (growPlayer.ts). It only exists while the
+   player moves. */
+
+.np-grow,
+.np-fly {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* The panel's colour in the styles that aren't in the song's colours. */
+.np-root[data-skin="nothing"] { --np-grow-colour: #000; }
+.np-root[data-skin="cassette"] { --np-grow-colour: #adadb1; }
+
+/* Right under the player (900): the page dimmed, and the panel that grows. */
+.np-grow { z-index: 899; }
+
+.np-grow-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  will-change: opacity;
+}
+
+/* The pieces fade as one: they overlap, which would show if each faded by itself. */
+.np-grow-panel {
+  position: absolute;
+  inset: 0;
+  will-change: opacity;
+}
+
+.np-grow-panel > i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--np-grow-colour);
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.np-grow-panel > i.is-corner {
+  width: calc(2 * var(--np-grow-radius));
+  height: calc(2 * var(--np-grow-radius));
+  border-radius: 50%;
+}
+
+/* Right over the player: the cover on its way. Laid out where it ends up in the player. */
+.np-fly { z-index: 901; }
+
+.np-fly-cover {
+  position: absolute;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+/* The same picture twice: cut like the player's cover and, over it, like the small player's. */
+.np-fly-look {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  overflow: hidden;
+  will-change: opacity;
+}
+
+.np-fly-look > div {
+  position: absolute;
+  inset: 0;
+}
+
+.np-fly-look img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: none;
+  translate: -50% -50%;
+}
+
+/* While its copy flies, the player's own cover waits unseen. */
+.np-root[data-flying] :is(.np-art-img, .flow-card.is-front .flow-card-art) {
+  visibility: hidden;
+}
+
+/* Just after opening or closing starts, the player takes clicks and does nothing with them: the
+   second click of a double click must not press what has only just come up. */
+.np-root[data-busy] { pointer-events: auto !important; }
+.np-root[data-busy] * { pointer-events: none !important; }

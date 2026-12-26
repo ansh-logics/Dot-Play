@@ -296,6 +296,11 @@ export function loadArtworkPalette(url: string): Promise<ArtworkPalette | null> 
   return promise
 }
 
+/** What `loadArtworkPalette` found for this URL, if it has been measured already. */
+export function cachedArtworkPalette(url: string): ArtworkPalette | null {
+  return cache.get(url) ?? null
+}
+
 /** Palette (and letterbox zoom) for the artwork URL actually on screen. */
 export function useArtworkPalette(url: string | undefined): ArtworkPalette | null {
   // Keep showing the previous palette until the new one is ready, so the backdrop crossfades

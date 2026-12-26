@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useArtwork } from "../../lib/imagePipeline";
-import { loadArtworkPalette, type ArtworkPalette } from "../../lib/useArtworkPalette";
+import { cachedArtworkPalette, loadArtworkPalette, type ArtworkPalette } from "../../lib/useArtworkPalette";
 import type { SearchResult } from "../../lib/search";
 import { playerArtSize, sharpCoverUrl } from "../../lib/playerArtSize";
 
@@ -41,7 +41,12 @@ export function useSettledArtwork(track: SearchResult): SettledArtwork | null {
     variant: "hero",
     priority: true,
   });
-  const [settled, setSettled] = useState<(SettledArtwork & { videoId: string }) | null>(null);
+  const [settled, setSettled] = useState<(SettledArtwork & { videoId: string }) | null>(() => {
+    // Measured before (for the app's colours, or the last time the player was open): shown from
+    // the first frame, so the player doesn't open without its cover and colours.
+    const url = [sharpCoverUrl(currentUrl, playerArtSize()), currentUrl].find((u) => cachedArtworkPalette(u));
+    return url ? { url, palette: cachedArtworkPalette(url), videoId: track.videoId } : null;
+  });
   // Sharp URLs that would not load, so they are not tried again.
   const failedSharp = useRef(new Set<string>());
   const [failedCount, setFailedCount] = useState(0);

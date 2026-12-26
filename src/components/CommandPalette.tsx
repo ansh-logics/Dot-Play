@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { useDialogFocus } from "../lib/a11y";
 import { findCommands, type PaletteCommand } from "../lib/commandPalette";
+import { APPEAR, useAppear } from "../lib/motion";
 
 interface CommandPaletteProps {
   commands: PaletteCommand[];
@@ -19,8 +20,10 @@ type Row = { key: string; title: string; group: string; keys?: string[]; run: ()
  */
 export function CommandPalette({ commands, onSearch, onClose }: CommandPaletteProps) {
   const cardRef = useRef<HTMLDivElement>(null);
+  const dimRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  useDialogFocus(cardRef);
+  const leaving = useAppear(cardRef, APPEAR.palette, dimRef);
+  useDialogFocus(cardRef, !leaving);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState(0);
 
@@ -58,7 +61,8 @@ export function CommandPalette({ commands, onSearch, onClose }: CommandPalettePr
   };
 
   return (
-    <div className="nothing-modal-backdrop command-palette-backdrop" onClick={onClose}>
+    <div className="nothing-modal-backdrop command-palette-backdrop" data-leaving={leaving || undefined} onClick={onClose}>
+      <div ref={dimRef} className="nothing-modal-dim" aria-hidden="true" />
       <div
         ref={cardRef}
         className="command-palette"

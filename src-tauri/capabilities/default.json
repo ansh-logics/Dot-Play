@@ -36,6 +36,7 @@
     "allow-get-song-credits",
     "allow-get-song",
     "allow-get-radio",
+    "allow-main-window-ready",
     "allow-notify-song",
     "allow-get-launch-at-login",
     "allow-set-launch-at-login",

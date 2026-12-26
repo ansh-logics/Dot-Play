@@ -164,6 +164,13 @@
   animation: none;
 }
 
+/* They hold still when there is no music, when the full player covers them, and when they are
+   switched off (and so unseen). */
+.artwork-backdrop.is-paused .artwork-blob,
+.artwork-backdrop:not(.has-mesh) .artwork-blob {
+  animation-play-state: paused;
+}
+
 /* Let the backdrop show through while the artwork theme is on. */
 .music-app-layout.is-artwork-theme > .app-body-container {
   z-index: 1;

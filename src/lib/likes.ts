@@ -76,6 +76,9 @@ async function rate(videoId: string, next: LikeStatus): Promise<void> {
   }
 }
 
+/** Whether a rating failed because YouTube Music no longer accepts the saved sign-in (library.rs). */
+export const isSignInExpired = (error: unknown): boolean => String(error).startsWith("Sign-in expired")
+
 /** Likes or unlikes a song. Rejects (after putting the old state back) when YouTube Music refuses. */
 export const setLiked = (videoId: string, liked: boolean): Promise<void> =>
   rate(videoId, liked ? "LIKE" : "INDIFFERENT")

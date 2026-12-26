@@ -20,6 +20,8 @@ import {
   Download,
   Check,
 } from "lucide-react";
+import { AnimatePresence } from "motion/react";
+import { APPEAR, useAppear } from "../lib/motion";
 import { isTauriEnvironment, type SearchResult } from "../lib/search";
 import { cancelDownload, enqueueDownload, useTrackDownloadState } from "../lib/downloads";
 import { ArtworkImage } from "./ArtworkImage";
@@ -67,7 +69,16 @@ export interface MusicContextMenuProps {
   onRemoveFromPlaylist: (track: SearchResult) => void;
 }
 
-export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
+/** The song menu. A right-click somewhere else opens a new one there while this one fades. */
+export function MusicContextMenu({ target, ...actions }: MusicContextMenuProps) {
+  return (
+    <AnimatePresence>
+      {target && <SongMenu key={`${target.x}:${target.y}`} target={target} {...actions} />}
+    </AnimatePresence>
+  );
+}
+
+const SongMenu: React.FC<MusicContextMenuProps & { target: MusicContextTarget }> = ({
   target,
   onClose,
   onPlayNow,
@@ -88,12 +99,11 @@ export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
   onRemoveFromPlaylist,
 }) => {
   const menuRef = useRef<HTMLDivElement>(null);
+  const leaving = useAppear(menuRef, APPEAR.songMenu);
   const openArtist = useContext(ArtistNavigationContext);
   const [coords, setCoords] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
   useLayoutEffect(() => {
-    if (!target) return;
-
     const menuEl = menuRef.current;
     const width = menuEl ? menuEl.offsetWidth : 230;
     const height = menuEl ? menuEl.offsetHeight : 210;
@@ -110,7 +120,8 @@ export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
   }, [target]);
 
   useEffect(() => {
-    if (!target) return;
+    // Already closing: a press elsewhere belongs to whatever is there, perhaps the next menu.
+    if (leaving) return;
 
     const handleClickOutside = (e: MouseEvent | TouchEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
@@ -139,17 +150,15 @@ export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
       window.removeEventListener("scroll", handleScroll, { capture: true });
       window.removeEventListener("resize", handleScroll);
     };
-  }, [target, onClose]);
+  }, [leaving, onClose]);
 
-  const likeVideoId = target?.track.itemType === "playlist" ? undefined : target?.track.videoId;
+  const likeVideoId = target.track.itemType === "playlist" ? undefined : target.track.videoId;
   const likeStatus = useLikeStatus(likeVideoId, canLike);
   const downloadState = useTrackDownloadState(likeVideoId);
   const liked = likeStatus === "LIKE";
   const disliked = likeStatus === "DISLIKE";
   const blockedArtists = useBlockedArtists();
   const pinnedPlaylists = usePinnedPlaylists();
-
-  if (!target) return null;
 
   const { track, source, upcomingIndex, contextList } = target;
   const isPlaylistType = Boolean(track.playlistId && (track.itemType === "playlist" || track.itemType === "album"));
@@ -171,6 +180,7 @@ export const MusicContextMenu: React.FC<MusicContextMenuProps> = ({
       variant="menu"
       radius={14}
       className="music-context-menu"
+      data-leaving={leaving || undefined}
       style={{
         top: coords.y,
         left: coords.x,

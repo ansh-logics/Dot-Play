@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { useDialogFocus } from "../../lib/a11y";
+import { APPEAR, useAppear } from "../../lib/motion";
 import { fetchLyricsCandidates, type TrackLyrics } from "../../lib/lyrics";
 import { clearPin, getPin, setPin } from "../../lib/lyricsPrefs";
 import "./LyricsPicker.css";
@@ -44,11 +45,13 @@ function preview(candidate: TrackLyrics): string {
  */
 export function LyricsPicker({ videoId, title, artist, album, duration, currentSource, onClose }: LyricsPickerProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
   const firstOptionRef = useRef<HTMLButtonElement>(null);
   const pinned = getPin(videoId);
   const [candidates, setCandidates] = useState<TrackLyrics[] | null>(null);
   const [failed, setFailed] = useState(false);
-  useDialogFocus(dialogRef);
+  const leaving = useAppear(dialogRef, APPEAR.popUp, backdropRef);
+  useDialogFocus(dialogRef, !leaving);
 
   useEffect(() => {
     firstOptionRef.current?.focus();
@@ -82,7 +85,12 @@ export function LyricsPicker({ videoId, title, artist, album, duration, currentS
   const otherCandidates = candidates ?? [];
 
   return (
-    <div className="np-lyrics-picker-backdrop" onClick={onClose}>
+    <div
+      ref={backdropRef}
+      className="np-lyrics-picker-backdrop"
+      data-leaving={leaving || undefined}
+      onClick={onClose}
+    >
       <div
         ref={dialogRef}
         className="np-lyrics-picker"

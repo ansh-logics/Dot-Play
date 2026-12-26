@@ -7,7 +7,6 @@
   right: 24px;
   bottom: 24px;
   z-index: 99998;
-  animation: toastFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Compound selector so LiquidGlassSurface.css's base rule (padding: 0, inline-flex) loses. */
