@@ -10,7 +10,7 @@ let launched = false;
  * anything around them is see-through.
  *
  * The window itself is there from the start. Hidden until the page was ready, it stayed empty for
- * good whenever that took longer than the wait (test builds of 2.1, on Linux and Intel Macs).
+ * good whenever that took longer than the wait (test builds of 2.1, on Linux).
  */
 export function useLaunch(): void {
   useLayoutEffect(() => {
