@@ -29,7 +29,7 @@ export function downloadsLabel(downloads: number | null): string {
   return `${Math.max(DOWNLOADS_FLOOR, rounded).toLocaleString()}+`;
 }
 
-/** Download link, label details and fallback for one platform. Linux and Android are betas. */
+/** Download link, label details and fallback for one platform. Linux is a beta. */
 export function downloadFor(info: RepoInfo, platform: Platform) {
   switch (platform) {
     case "windows":
@@ -54,7 +54,7 @@ export function downloadFor(info: RepoInfo, platform: Platform) {
         label: "Download for Android",
         version: info.androidVersion,
         meta: `Android 8 or newer · ${info.apkSizeMb ? `${info.apkSizeMb} MB` : "~10 MB"}`,
-        beta: true,
+        beta: false,
       };
     default:
       return {

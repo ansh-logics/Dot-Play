@@ -63,8 +63,8 @@ function newest(releases: Release[], tag: RegExp, suffix: string) {
 }
 
 /**
- * The releases list comes newest first. The Mac app is the newest full release; Windows, Linux
- * and Android are the windows-v*, linux-v* and android-v* pre-releases.
+ * The releases list comes newest first. The Mac app is the newest full release with a plain v* tag;
+ * Windows, Linux and Android are windows-v*, linux-v* and android-v*, full or pre-release.
  */
 export function pickReleases(list: Release[] | null): Picked {
   if (!Array.isArray(list)) {
@@ -86,7 +86,7 @@ export function pickReleases(list: Release[] | null): Picked {
     };
   }
   const releases = list.filter((r) => !r.draft);
-  const mac = releases.find((r) => !r.prerelease);
+  const mac = releases.find((r) => !r.prerelease && /^v\d/.test(r.tag_name));
   const dmg = mac?.assets.find((a) => a.name.endsWith(".dmg"));
   const win = newest(releases, /^windows-v\d/, "-setup.exe");
   const linux = newest(releases, /^linux-v\d/, ".AppImage");

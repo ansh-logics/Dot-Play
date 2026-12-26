@@ -223,7 +223,7 @@ function androidSteps(info: RepoInfo) {
     },
     {
       icon: <MessagesSquare size={22} />,
-      title: "It's a beta",
+      title: "Stay up to date",
       body: (
         <>
           The app tells you when a new version is out. Found a bug? Tell us in <a href={DISCORD_URL}>#android on Discord</a>.
@@ -263,7 +263,7 @@ export function Install({ info }: { info: RepoInfo }) {
             onClick={() => setPlatform(p)}
           >
             {PLATFORM_LABEL[p]}
-            {(p === "linux" || p === "android") && <span className="beta-tag">Beta</span>}
+            {p === "linux" && <span className="beta-tag">Beta</span>}
           </button>
         ))}
       </div>
@@ -316,7 +316,7 @@ export function Install({ info }: { info: RepoInfo }) {
 export const FAQ = [
   {
     q: "What is dot(.)music?",
-    a: "A free, open-source YouTube Music app for Mac, Windows and Linux, with an Android app in beta. It plays your YouTube Music library in its own window, with word-synced lyrics, nine player styles, a phone remote and Listen Together rooms.",
+    a: "A free, open-source YouTube Music app for Mac, Windows, Linux and Android. It plays your YouTube Music library in its own window, with word-synced lyrics, nine player styles, a phone remote and Listen Together rooms.",
   },
   { q: "Is it free?", a: "Yes. dot(.)music is free, and the code is on GitHub." },
   { q: "Do I need a YouTube Music account?", a: "You sign in with your own YouTube Music account inside the app, so your library, playlists and history come with you." },
@@ -326,7 +326,7 @@ export const FAQ = [
   },
   {
     q: "Which devices does it run on?",
-    a: "Macs with Apple silicon or Intel on macOS 13 Ventura or newer, 64-bit Windows 10 or 11 PCs, 64-bit Linux (beta), and Android phones on Android 8 or newer (beta).",
+    a: "Macs with Apple silicon or Intel on macOS 13 Ventura or newer, 64-bit Windows 10 or 11 PCs, 64-bit Linux (beta), and Android phones on Android 8 or newer.",
   },
   {
     q: "Why does Windows warn me when I install it?",
@@ -358,7 +358,7 @@ export const FAQ = [
   },
   {
     q: "Is there an Android app?",
-    a: "Yes, in beta: a native app for Android 8 or newer, with your library, synced lyrics and Last.fm scrobbling. Download the APK from the Install section or GitHub; the app tells you when a new version is out. There is no iPhone app yet.",
+    a: "Yes: a native app for Android 8 or newer, with your library, synced lyrics and Last.fm scrobbling. Download the APK from the Install section or GitHub; the app tells you when a new version is out. There is no iPhone app yet.",
   },
   { q: "Found a bug or have an idea?", a: "Open an issue on GitHub, or tell us on the Discord (the link is in the Community section). Feedback is very welcome." },
 ];
@@ -403,7 +403,7 @@ export function Footer({ info }: { info: RepoInfo }) {
           {(["mac", "windows", "linux", "android"] as const).map((p) => (
             <a key={p} href={downloadFor(info, p).url}>
               {PLATFORM_LABEL[p]}
-              {(p === "linux" || p === "android") && <span className="beta-tag">Beta</span>}
+              {p === "linux" && <span className="beta-tag">Beta</span>}
             </a>
           ))}
         </nav>

@@ -475,7 +475,7 @@ body::after {
   text-align: left;
 }
 
-/* ---------- Android (Beta) ---------- */
+/* ---------- Android ---------- */
 
 .android-card {
   display: grid;
@@ -500,10 +500,6 @@ body::after {
 
 .android-copy .section-title {
   margin-bottom: 18px;
-}
-
-.android-copy .kicker .beta-tag {
-  letter-spacing: 0.06em;
 }
 
 .android-text {

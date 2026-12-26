@@ -159,14 +159,14 @@ export function Android({ info }: { info: RepoInfo }) {
       <div className={`android-card${ANDROID_SHOTS_READY ? "" : " is-text"}`}>
         <div className="android-copy">
           <p className="kicker">
-            <span className="red-dot" /> Android <span className="beta-tag">Beta</span>
+            <span className="red-dot" /> Android
           </p>
           <h2 id="android-title" className="section-title">
             Now in your pocket.
           </h2>
           <p className="android-text">
-            dot(.)music for Android is a native app, built to be smooth on fast and older phones alike. It's a beta: tell us
-            what breaks and it gets fixed fast.
+            dot(.)music for Android is a native app, built to be smooth on fast and older phones alike. Tell us what breaks
+            and it gets fixed fast.
           </p>
           <ul className="android-points">
             {POINTS.map((p) => (
@@ -184,7 +184,7 @@ export function Android({ info }: { info: RepoInfo }) {
             </a>
           </div>
           <p className="android-meta">
-            {apk.version ?? "Latest beta"} · {apk.meta} · Install it from the file; Android asks you to allow it once.
+            {apk.version ?? "Latest version"} · {apk.meta} · Install it from the file; Android asks you to allow it once.
           </p>
         </div>
         {ANDROID_SHOTS_READY && <Phones />}

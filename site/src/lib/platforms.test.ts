@@ -34,6 +34,7 @@ const asset = (name: string, download_count = 0, size = 10 * 1024 * 1024) => ({
 });
 const RELEASES: Release[] = [
   { tag_name: "v2.0.0", draft: true, prerelease: false, assets: [asset("dot-music_2.0.0_universal.dmg", 99)] },
+  { tag_name: "android-v0.2.0", draft: false, prerelease: false, assets: [asset("dotmusic-android-0.2.0.apk", 5)] },
   { tag_name: "windows-v1.9.0", draft: false, prerelease: true, assets: [asset("dot-music_1.9.0_x64-setup.exe", 10), asset("dot-music_1.9.0_x64-setup.exe.sig", 500)] },
   {
     tag_name: "linux-v1.9.0",
@@ -42,14 +43,13 @@ const RELEASES: Release[] = [
     assets: [asset("dot-music_1.9.0_amd64.AppImage", 3), asset("dot-music_1.9.0_amd64.AppImage.sig", 400), asset("dot-music_1.9.0_amd64.deb", 2)],
   },
   { tag_name: "v1.9.0", draft: false, prerelease: false, assets: [asset("dot-music_1.9.0_universal.dmg", 20), asset("latest.json", 900)] },
-  { tag_name: "android-v0.2.0", draft: false, prerelease: true, assets: [asset("dotmusic-android-0.2.0.apk", 5)] },
   { tag_name: "android-v0.1.2", draft: false, prerelease: true, assets: [asset("dotmusic-android-0.1.2.apk", 4)] },
   { tag_name: "linux-latest", draft: false, prerelease: true, assets: [asset("latest.json", 300)] },
 ];
 
 describe("pickReleases", () => {
   const picked = pickReleases(RELEASES);
-  it("picks the newest full release for the Mac, skipping drafts", () => {
+  it("picks the newest full v* release for the Mac, skipping drafts and a newer Android release", () => {
     expect(picked.macVersion).toBe("v1.9.0");
     expect(picked.dmgUrl).toBe("https://example.test/dot-music_1.9.0_universal.dmg");
     expect(picked.dmgSizeMb).toBe(10);
