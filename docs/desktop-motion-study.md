@@ -191,9 +191,10 @@ All five are fixed by this work.
   that are only moved and scaled. In front of it a copy of the cover flies. Nothing is clipped or resized, so a
   busy page can't make it stutter. It takes 420 ms in and 320 ms out.
 - With no small player on screen, the full player fades: 240 ms in, 160 ms out.
-- **Launch:** the window starts hidden. The page asks for it once its first page is drawn, and `desktop.rs` shows it
-  after two seconds in any case. What fades is a cover in the colour of the app's frame, not the page, because glass
-  loses its blur inside a fading box. The cover goes after three seconds in any case.
+- **Launch:** the first page fades in, 240 ms. What fades is a cover in the colour of the app's frame, not the page,
+  because glass loses its blur inside a fading box. The window is there from the start, as in 2.0: hidden until the
+  page was ready, it stayed empty for good when a slow start took longer than the two seconds. The test builds showed
+  it on Linux (two of four starts) and with the Intel code on a Mac.
 - **Immersive mode:** the windows go 350 ms after the fade starts. Opening it again during that time waits for them.
 - **Menu bar popover:** macOS fades it out in about 180 ms (measured on a small test window, not in the app). On
   Windows and Linux it opens and closes at once, as before.

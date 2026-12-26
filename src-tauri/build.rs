@@ -32,7 +32,6 @@ fn main() {
         "get_song_credits",
         "get_song",
         "get_radio",
-        "main_window_ready",
         "notify_song",
         "get_launch_at_login",
         "set_launch_at_login",
