@@ -358,7 +358,7 @@ export const FAQ = [
   },
   {
     q: "Is there an Android app?",
-    a: "Yes: a native app for Android 8 or newer, with your library, synced lyrics and Last.fm scrobbling. Download the APK from the Install section or GitHub; the app tells you when a new version is out. There is no iPhone app yet.",
+    a: "Yes: a native app for Android 8 or newer, with your library, synced lyrics, eight player designs, Listen Together and Last.fm scrobbling. Download the APK from the Install section or GitHub; the app tells you when a new version is out. There is no iPhone app yet.",
   },
   { q: "Found a bug or have an idea?", a: "Open an issue on GitHub, or tell us on the Discord (the link is in the Community section). Feedback is very welcome." },
 ];

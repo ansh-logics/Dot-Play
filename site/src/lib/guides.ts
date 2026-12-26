@@ -78,7 +78,7 @@ export const GUIDES: Guide[] = [
         list: [
           "Word-synced lyrics, and kinetic lyrics that move on the beat",
           "Nine player styles, from Signature and Orbit to Vinyl and Cassette",
-          "Listen Together rooms with up to 15 friends, on Mac and Windows",
+          "Listen Together rooms for up to 15 people, on Mac, Windows, Linux and Android",
           "A Phone Remote that works over any internet connection",
           "Playlist import from Spotify, Apple Music, Deezer and YouTube",
           "Updates that install themselves",
@@ -107,11 +107,11 @@ export const GUIDES: Guide[] = [
   {
     slug: "youtube-music-synced-lyrics",
     title: "Synced lyrics for YouTube Music | dot(.)music",
-    description: "Word-by-word synced lyrics for YouTube Music on Mac and Windows, plus kinetic lyrics that move on the beat like a lyric video. Free.",
+    description: "Word-by-word synced lyrics for YouTube Music on Mac, Windows, Linux and Android, plus kinetic lyrics that move on the beat like a lyric video. Free.",
     kicker: "Synced lyrics",
     h1: "Word-synced lyrics for YouTube Music",
     intro:
-      "dot(.)music is a free desktop player for YouTube Music where the lyrics light up word by word as the song plays. Turn on kinetic lyrics and they are cut like a music video, moving on the beat.",
+      "dot(.)music is a free player for YouTube Music where the lyrics light up word by word as the song plays. Turn on kinetic lyrics and they are cut like a music video, moving on the beat.",
     sections: [
       {
         heading: "Lyrics that follow every word",
@@ -137,20 +137,20 @@ export const GUIDES: Guide[] = [
       },
     ],
     faq: [
-      { q: "Does YouTube Music have synced lyrics on desktop?", a: "dot(.)music shows word-by-word synced lyrics for YouTube Music songs on Mac and Windows, next to the player and full screen in immersive mode." },
+      { q: "Does YouTube Music have synced lyrics on desktop?", a: "dot(.)music shows word-by-word synced lyrics for YouTube Music songs on Mac, Windows and Linux, next to the player and full screen in immersive mode." },
       { q: "What happens when a song has no timed lyrics?", a: "The lyrics show as plain text from the top. You can also switch any song to text if its timing is off, and it stays that way." },
       { q: "What are kinetic lyrics?", a: "Lyrics shown as moving type that follows the beat, in five styles: Edit, Fade, Lens, Dust and Typewriter. Press K to change the style." },
-      { q: "Can I see the lyrics on my phone?", a: "Yes. The Phone Remote shows live lyrics in your phone's browser while the song plays on your computer." },
+      { q: "Can I see the lyrics on my phone?", a: "Yes. The Android app has synced lyrics of its own, and the Phone Remote shows live lyrics in any phone's browser while the song plays on your computer." },
     ],
   },
   {
     slug: "listen-to-youtube-music-together",
     title: "Listen to YouTube Music together | dot(.)music",
-    description: "Listen to YouTube Music with friends in sync: start a room, send a link, and up to 15 people hear the same second of the same song. Free.",
+    description: "Listen to YouTube Music with friends in sync, on computers and Android phones: send a link, and up to 15 people hear the same second of the song. Free.",
     kicker: "Listen Together",
     h1: "Listen to YouTube Music together, in sync",
     intro:
-      "Listen Together in dot(.)music lets you and up to 15 friends hear the same moment of the same song, each in your own app, on Mac or Windows. Start a room, send the link, and everyone's player follows.",
+      "Listen Together in dot(.)music lets up to 15 people hear the same moment of the same song, each in their own app, on Mac, Windows, Linux or Android. Start a room, send the link, and everyone's player follows.",
     sections: [
       {
         heading: "How it works",
@@ -169,22 +169,22 @@ export const GUIDES: Guide[] = [
       {
         heading: "What everyone needs",
         paragraphs: [
-          "Each person needs dot(.)music on a Mac or a Windows PC, signed in to their own YouTube Music account. The app is free, so a friend can install it in about a minute and paste your link.",
+          "Each person needs dot(.)music on a Mac, a Windows or Linux PC or an Android phone, signed in to their own YouTube Music account. The app is free, so a friend can install it in about a minute and paste your link.",
         ],
-        list: ["Up to 15 people in a room", "Works across Mac and Windows", "The host can hand control to anyone, lock the room or remove someone"],
+        list: ["Up to 15 people in a room", "Works across Mac, Windows, Linux and Android", "The host can hand control to anyone, lock the room or remove someone"],
       },
     ],
     faq: [
       { q: "Can you listen to YouTube Music together with friends?", a: "Yes, with dot(.)music. Start a Listen Together room, send the invite link, and up to 15 people hear the same second of the same song, each in their own app." },
       { q: "Is the audio streamed from the host?", a: "No. No audio is sent between you: each app plays the song itself, and a small relay only passes along what is playing and where." },
-      { q: "How many people can join a room?", a: "Up to 15 people, on Mac and Windows." },
+      { q: "How many people can join a room?", a: "Up to 15 people, on Mac, Windows, Linux and Android." },
       { q: "Who can control the music?", a: "The host controls playback and the queue, and can let others control it too." },
     ],
   },
   {
     slug: "import-spotify-playlist-to-youtube-music",
     title: "Import a Spotify playlist to YouTube Music | dot(.)music",
-    description: "Paste a Spotify, Apple Music, Deezer or YouTube playlist link and dot(.)music finds every song on YouTube Music. Free, on Mac and Windows.",
+    description: "Paste a Spotify, Apple Music, Deezer or YouTube playlist link and dot(.)music finds every song on YouTube Music. Free, on Mac, Windows and Linux.",
     kicker: "Playlist import",
     h1: "Import a Spotify playlist into YouTube Music",
     intro:

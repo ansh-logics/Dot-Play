@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
@@ -14,9 +16,11 @@ function siteUrl(): Plugin {
   // Without an absolute origin, og:image would be "/og.png", which social sites reject.
   const host = process.env.SITE_URL ?? process.env.VERCEL_PROJECT_PRODUCTION_URL ?? DEFAULT_SITE;
   const origin = (host.startsWith("http") ? host : `https://${host}`).replace(/\/$/, "");
+  // Chat apps and social sites keep a preview picture by its address, so a new one needs a new address.
+  const ogVersion = createHash("sha256").update(readFileSync(here("./public/og.png"))).digest("hex").slice(0, 8);
   return {
     name: "site-url",
-    transformIndexHtml: (html) => html.replaceAll("%SITE_URL%", origin),
+    transformIndexHtml: (html) => html.replaceAll("%SITE_URL%", origin).replaceAll("%OG_IMAGE%", `${origin}/og.png?v=${ogVersion}`),
     // robots.txt needs the same absolute origin. The sitemap is written by src/prerender.tsx, which knows every page.
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "robots.txt", source: `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n` });

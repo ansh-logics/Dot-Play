@@ -3,11 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>dot(.)music: YouTube Music app for Mac, Windows, Linux &amp; Android</title>
-    <meta name="description" content="A free, open-source YouTube Music app for Mac, Windows, Linux and Android: word-synced lyrics, nine player styles, a phone remote and Listen Together." />
+    <title>dot(.)music: YouTube Music app for Mac, Windows, Linux, Android</title>
+    <meta name="description" content="A free, open-source YouTube Music app for Mac, Windows, Linux and Android: lyrics that light up word by word, nine player styles and Listen Together rooms." />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="author" content="Ansh Bhatt" />
     <meta name="application-name" content="dot(.)music" />
+    <meta name="apple-mobile-web-app-title" content="dot(.)music" />
     <meta name="theme-color" content="#000000" />
     <!-- Apply a theme picked with the site's light/dark switch before the page paints. -->
     <script>
@@ -19,22 +20,25 @@
     <!-- The headline's font, fetched first so the headline never shows in a fallback. -->
     <link rel="preload" as="font" type="font/woff2" href="/node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2" crossorigin />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="canonical" href="%SITE_URL%/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="dot(.)music" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:url" content="%SITE_URL%/" />
-    <meta property="og:title" content="dot(.)music: your music, every mood" />
-    <meta property="og:description" content="A free, open-source YouTube Music app for Mac, Windows, Linux and Android, with word-synced lyrics, nine player styles, a phone remote and Listen Together." />
-    <meta property="og:image" content="%SITE_URL%/og.png" />
+    <meta property="og:title" content="dot(.)music for Mac, Windows, Linux and Android" />
+    <meta property="og:description" content="A free, open-source YouTube Music app: lyrics that light up word by word, a player for every mood, and rooms where friends hear the same second of the song." />
+    <!-- %OG_IMAGE% is og.png with its fingerprint (vite.config.ts); `npm run og` draws it. -->
+    <meta property="og:image" content="%OG_IMAGE%" />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="dot(.)music: Your music. Every mood. A YouTube Music player for Mac, Windows, Linux and Android, showing the S-Curve player." />
+    <meta property="og:image:alt" content="Your music. Every mood. The dot(.)music player on a computer, a sunset cover cut by an S-shaped line, with the Android app in front of it playing the same song." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="dot(.)music: your music, every mood" />
-    <meta name="twitter:description" content="A free, open-source YouTube Music app for Mac, Windows, Linux and Android, with word-synced lyrics, nine player styles, a phone remote and Listen Together." />
-    <meta name="twitter:image" content="%SITE_URL%/og.png" />
-    <meta name="twitter:image:alt" content="dot(.)music: Your music. Every mood. A YouTube Music player for Mac, Windows, Linux and Android, showing the S-Curve player." />
+    <meta name="twitter:title" content="dot(.)music for Mac, Windows, Linux and Android" />
+    <meta name="twitter:description" content="A free, open-source YouTube Music app: lyrics that light up word by word, a player for every mood, and rooms where friends hear the same second of the song." />
+    <meta name="twitter:image" content="%OG_IMAGE%" />
+    <meta name="twitter:image:alt" content="Your music. Every mood. The dot(.)music player on a computer, a sunset cover cut by an S-shaped line, with the Android app in front of it playing the same song." />
   </head>
   <body>
     <div id="root"></div>

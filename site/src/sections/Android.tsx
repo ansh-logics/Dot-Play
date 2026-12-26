@@ -63,9 +63,9 @@ const LOOKS: Look[] = [
 
 const POINTS = [
   "Your YouTube Music library, playlists and search",
-  "Lyrics that glide line by line as the song plays",
+  "Eight player designs, four of them with the lyrics built in",
   "Three colour themes in light and dark, or glass, a cassette deck and a click wheel",
-  "Scrobbles to Last.fm, and tells you when an update is out",
+  "Listen Together rooms, Last.fm, and a note when an update is out",
 ];
 
 /** The page's theme, following the site's light/dark switch. */

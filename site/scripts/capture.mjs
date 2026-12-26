@@ -16,8 +16,6 @@ const APP = { size: [1470, 923], scale: 2000 / 1470 };
 const PHONE = { size: [390, 844], scale: 2 };
 const shots = [
   { file: "app-cassette.jpg", page: "nowplaying", query: "skin=cassette&time=64&lyrics=0", ...APP },
-  // For the social preview card (scripts/og.html).
-  { file: "app-scurve.jpg", page: "nowplaying", query: "skin=scurve&song=scurve&time=64&lyrics=1", ...APP },
   { file: "remote-playing.jpg", page: "remote", query: "time=64", ...PHONE },
   {
     file: "remote-search.jpg",

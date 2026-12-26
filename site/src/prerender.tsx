@@ -23,11 +23,13 @@ const AUTHOR = { "@type": "Person", name: "Ansh Bhatt", url: "https://github.com
 const FEATURES = [
   "Word-synced lyrics",
   "Kinetic lyrics that move on the beat",
-  "Nine player styles: Signature, S-Curve, Orbit, Wave, Flow, Apple, Nothing, Vinyl and Cassette",
+  "Nine player styles on the desktop: Signature, S-Curve, Orbit, Wave, Flow, Apple, Nothing, Vinyl and Cassette",
+  "Eight player designs on Android: Cards, S-Curve, Orbit, Wave, Stack, Loop, Horizon and Dots",
   "Listening stats that stay on your device",
-  "Listen Together rooms for up to 15 people",
+  "Listen Together rooms for up to 15 people, across Mac, Windows, Linux and Android",
   "Phone Remote over any network, end-to-end encrypted",
   "Playlist import from Spotify, Apple Music, Deezer and YouTube",
+  "Last.fm scrobbling",
   "Immersive mode: a full-screen clock and lyrics across displays",
   "Menu bar mini player",
   "Media keys, AirPods and lock screen controls",
@@ -41,6 +43,10 @@ const template = readFileSync(resolve(dist, "index.html"), "utf8");
 const origin = /<link rel="canonical" href="([^"]+?)\/?"/.exec(template)?.[1];
 if (!origin) throw new Error("prerender: dist/index.html has no canonical link");
 const homeDescription = /<meta name="description" content="([^"]*)"/.exec(template)?.[1] ?? "";
+/** The link preview picture and what it shows, as index.html has them. */
+const ogImage = /<meta property="og:image" content="([^"]+)"/.exec(template)?.[1];
+const ogImageAlt = /<meta property="og:image:alt" content="([^"]+)"/.exec(template)?.[1];
+if (!ogImage || !ogImageAlt) throw new Error("prerender: dist/index.html has no og:image or no alt text for it");
 const stylesheets = (template.match(/<link rel="stylesheet"[^>]*>/g) ?? []).join("\n    ");
 if (!stylesheets) throw new Error("prerender: dist/index.html has no stylesheet link");
 
@@ -81,8 +87,10 @@ const software = {
   softwareVersion: appVersion(),
   downloadUrl: RELEASES_URL,
   releaseNotes: RELEASES_URL,
-  image: `${origin}/og.png`,
+  image: ogImage,
   screenshot: [
+    `${origin}/players/scurve.webp`,
+    `${origin}/shots/android-classic-dark-player.webp`,
     `${origin}/shots/app-flow.webp`,
     ...["app-apple", "app-vinyl", "app-cassette", "app-lyrics"].map((name) => `${origin}/shots/${name}.jpg`),
   ],
@@ -127,7 +135,7 @@ function guideDocument(guide: Guide): string {
     isPartOf: { "@id": `${origin}/#website` },
     about: { "@id": `${origin}/#app` },
     author: AUTHOR,
-    primaryImageOfPage: firstImage ? `${origin}${firstImage.src}` : `${origin}/og.png`,
+    primaryImageOfPage: firstImage ? `${origin}${firstImage.src}` : ogImage,
   };
   const breadcrumbs = {
     "@type": "BreadcrumbList",
@@ -151,6 +159,7 @@ function guideDocument(guide: Guide): string {
     <meta name="author" content="Ansh Bhatt" />
     <meta name="theme-color" content="#000000" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="canonical" href="${url}" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="${NAME}" />
@@ -158,13 +167,16 @@ function guideDocument(guide: Guide): string {
     <meta property="og:url" content="${url}" />
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />
-    <meta property="og:image" content="${origin}/og.png" />
+    <meta property="og:image" content="${ogImage}" />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="${ogImageAlt}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${title}" />
     <meta name="twitter:description" content="${description}" />
-    <meta name="twitter:image" content="${origin}/og.png" />
+    <meta name="twitter:image" content="${ogImage}" />
+    <meta name="twitter:image:alt" content="${ogImageAlt}" />
     ${stylesheets}
     ${jsonLd(graph)}
   </head>

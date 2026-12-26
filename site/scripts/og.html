@@ -1,32 +1,35 @@
 <!doctype html>
-<!-- The social preview card (1200×630). Rendered to public/og.png by `npm run og`, after
-     `npm run capture app-scurve`. -->
+<!-- The link preview picture (1200×630), rendered to public/og.png by `npm run og`.
+     /og-player.png is the desktop player, captured by og.mjs; og-phone.webp is the Android app's
+     own render of the same song at the same second. -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link href="https://fonts.googleapis.com/css2?family=Doto:wght@800&family=Inter:wght@500;600;700;800&display=block" rel="stylesheet" />
     <style>
-      * { box-sizing: border-box; }
-      html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #1d1650; color: #f4f3f1; }
-      body { position: relative; font-family: Inter, sans-serif; -webkit-font-smoothing: antialiased; }
-      .copy { position: absolute; left: 60px; top: 56px; bottom: 56px; width: 520px; display: flex; flex-direction: column; }
-      .logo { display: flex; align-items: center; font-family: Doto, monospace; font-weight: 800; font-size: 32px; }
+      @font-face { font-family: Inter; font-weight: 500; src: url("/node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2") format("woff2"); }
+      @font-face { font-family: Inter; font-weight: 800; src: url("/node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2") format("woff2"); }
+      @font-face { font-family: Doto; font-weight: 800; src: url("/node_modules/@fontsource/doto/files/doto-latin-800-normal.woff2") format("woff2"); }
+      * { box-sizing: border-box; margin: 0; }
+      html, body { width: 1200px; height: 630px; overflow: hidden; background: #000; }
+      body { position: relative; font-family: Inter, sans-serif; color: #f4f3f1; -webkit-font-smoothing: antialiased; }
+      .player { position: absolute; inset: 0; width: 1200px; height: 630px; }
+      .phone { --w: 206px; position: absolute; left: 274px; top: 54px; width: var(--w); padding: 5.5px; border-radius: 29px; background: #0d0c0c; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.24), 0 34px 60px -18px rgba(30, 6, 0, 0.7); }
+      .phone img { display: block; width: 100%; border-radius: 23.5px; }
+      .copy { position: absolute; left: 716px; top: 46px; width: 440px; height: 452px; display: flex; flex-direction: column; }
+      .logo { display: flex; align-items: center; font: 800 33px/1 Doto, monospace; }
       .logo i { width: 10px; height: 10px; margin: 0 4px; border-radius: 50%; background: #ff5a5f; }
-      h1 { margin: auto 0 0; font-weight: 800; font-size: 84px; line-height: 0.98; letter-spacing: -0.055em; white-space: nowrap; }
+      h1 { margin: auto 0 0 -4px; font-weight: 800; font-size: 77px; line-height: 0.98; letter-spacing: -0.055em; white-space: nowrap; }
       h1 b { color: #ff5a5f; }
-      p { margin: 24px 0 auto; width: 440px; font-size: 25px; font-weight: 500; line-height: 1.4; color: rgba(244, 243, 241, 0.78); }
-      .pill { align-self: flex-start; padding: 13px 24px; border-radius: 999px; background: #f4f3f1; font-weight: 700; font-size: 21px; color: #151413; }
-      .shot { position: absolute; left: 604px; top: 64px; width: 880px; border-radius: 26px; overflow: hidden; background: #000; box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.8); }
-      .shot img { width: 100%; display: block; }
+      p { margin: 24px 0 auto; font-size: 26px; font-weight: 500; line-height: 1.36; letter-spacing: -0.012em; color: rgba(244, 243, 241, 0.78); }
     </style>
   </head>
   <body>
-    <div class="shot"><img src="/shots/app-scurve.jpg" alt="" /></div>
+    <img class="player" src="/og-player.png" alt="" />
+    <div class="phone"><img src="/scripts/og-phone.webp" alt="" /></div>
     <div class="copy">
       <div class="logo">dot(<i></i>)music</div>
       <h1>Your music<b>.</b><br />Every mood<b>.</b></h1>
-      <p>A free, open-source YouTube Music player for Mac, Windows, Linux and Android.</p>
-      <div class="pill">Desktop 2.0 is here</div>
+      <p>A free, open-source<br />YouTube Music player for Mac,<br />Windows, Linux and Android.</p>
     </div>
   </body>
 </html>
