@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_dot_name">Dot</string>
+    <string name="widget_dot_line">Play and pause, in a ring that fills with the song</string>
+    <string name="widget_pill_name">Pill</string>
+    <string name="widget_pill_line">Cover, title and buttons in one slim bar</string>
+    <string name="widget_matrix_name">Matrix</string>
+    <string name="widget_matrix_line">The cover in dots that light up as the song plays</string>
+    <string name="widget_orbit_name">Orbit</string>
+    <string name="widget_orbit_line">A round cover with the song going round it</string>
+    <string name="widget_curve_name">Curve</string>
+    <string name="widget_curve_line">The cover bends round the play button</string>
+    <string name="widget_lyrics_name">Lyrics</string>
+    <string name="widget_lyrics_line">The line being sung, and the one after it</string>
+</resources>

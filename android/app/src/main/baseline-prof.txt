@@ -1,0 +1,9 @@
+# Android compiles these ahead of time (androidx.profileinstaller hands them over at the first start),
+# so scrolling and opening the player are smooth from the beginning instead of after a few days.
+# The libraries bring rules of their own; this covers the app's code.
+HSPLcom/anshbhatt/dotmusic/android/ui/**->**(**)**
+HSPLcom/anshbhatt/dotmusic/android/playback/**->**(**)**
+HSPLcom/anshbhatt/dotmusic/android/widget/**->**(**)**
+HSPLcom/anshbhatt/dotmusic/android/data/**->**(**)**
+HSPLcom/anshbhatt/dotmusic/android/*;->**(**)**
+Lcom/anshbhatt/dotmusic/android/**;

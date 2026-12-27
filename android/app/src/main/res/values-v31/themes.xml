@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- As in values-v29, plus the launch screen: our dot on the app's own black. -->
+    <style name="Theme.Dot" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0B0B0D</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowSplashScreenBackground">#0B0B0D</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_dot</item>
+        <item name="android:windowSplashScreenAnimationDuration">460</item>
+    </style>
+</resources>

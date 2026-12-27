@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A widget: the drawn picture, and over it the places to tap. The first is the widget as a whole,
+     the others are its buttons, each moved exactly over the one in the picture by the padding of the
+     frame round it. The picture brings its own shape: with an outline of its own the launcher
+     doesn't cut its corners a second time. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToOutline="true"
+    tools:targetApi="31">
+
+    <ImageView
+        android:id="@+id/widget_picture"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerInside" />
+
+    <FrameLayout
+        android:id="@+id/widget_place_0"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+
+        <ImageButton
+            android:id="@+id/widget_button_0"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@null"
+            tools:ignore="ContentDescription" />
+    </FrameLayout>
+    <FrameLayout
+        android:id="@+id/widget_place_1"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+
+        <ImageButton
+            android:id="@+id/widget_button_1"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@null"
+            tools:ignore="ContentDescription" />
+    </FrameLayout>
+    <FrameLayout
+        android:id="@+id/widget_place_2"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+
+        <ImageButton
+            android:id="@+id/widget_button_2"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@null"
+            tools:ignore="ContentDescription" />
+    </FrameLayout>
+    <FrameLayout
+        android:id="@+id/widget_place_3"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+
+        <ImageButton
+            android:id="@+id/widget_button_3"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@null"
+            tools:ignore="ContentDescription" />
+    </FrameLayout>
+</FrameLayout>
