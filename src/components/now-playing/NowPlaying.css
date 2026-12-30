@@ -80,10 +80,12 @@
     --np-c2 1.4s ease,
     --np-c3 1.4s ease,
     --np-base 1.4s ease;
-  animation: np-drift 36s ease-in-out infinite alternate paused;
+  /* In steps, about 12 a second (144 for each third of the 36s): too small to see on soft colours,
+     and the glass above only has to be drawn again that often. */
+  animation: np-drift 36s steps(144) infinite alternate paused;
 }
 
-.np-root[data-playing] .np-backdrop-colour { animation-play-state: running; }
+html:not(.is-away) .np-root[data-playing] .np-backdrop-colour { animation-play-state: running; }
 
 .np-backdrop-colour.is-ready { opacity: 1; }
 

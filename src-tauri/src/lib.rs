@@ -26,6 +26,7 @@ mod playback;
 mod player_server;
 mod playlist;
 mod queue_session;
+mod settings_store;
 mod recommendations;
 mod remote;
 mod scrobble;
@@ -93,6 +94,8 @@ const MAIN_WINDOW_PERMISSIONS: &[&str] = &[
     "allow-get-library-tab",
     "allow-record-playback",
     "allow-save-queue-session",
+    "allow-load-settings",
+    "allow-save-settings",
     "allow-get-queue-session",
     "allow-get-related-recommendations",
     "allow-get-song-album",
@@ -247,7 +250,7 @@ pub fn run() {
     let local_app_port = if cfg!(debug_assertions) {
         None
     } else {
-        Some(portpicker::pick_unused_port().expect("Failed to find an available localhost port"))
+        Some(settings_store::app_port().expect("Failed to find an available localhost port"))
     };
 
     let builder = tauri::Builder::default()
@@ -363,6 +366,8 @@ pub fn run() {
             feed::get_library_tab,
             playback::record_playback,
             queue_session::save_queue_session,
+            settings_store::load_settings,
+            settings_store::save_settings,
             queue_session::get_queue_session,
             recommendations::get_related_recommendations,
             recommendations::get_song_album,

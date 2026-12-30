@@ -30,6 +30,8 @@
     "allow-get-library-tab",
     "allow-record-playback",
     "allow-save-queue-session",
+    "allow-load-settings",
+    "allow-save-settings",
     "allow-get-queue-session",
     "allow-get-related-recommendations",
     "allow-get-song-album",
