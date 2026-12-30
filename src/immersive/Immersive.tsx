@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
-import { Clock, Image, MessageSquareQuote, Monitor, Pause, Play, SkipBack, SkipForward, Type, X } from "lucide-react";
+import { Clock, Image, MessageSquareQuote, Pause, Play, SkipBack, SkipForward, Type, X } from "lucide-react";
+import { isDeviceId } from "../lib/deviceId";
 import { MiniVinyl } from "../components/vinyl/MiniVinyl";
 import { activeRowIndex, type LyricRow } from "../components/now-playing/lyricRows";
 import { AmLyricsPanel } from "../components/now-playing/AmLyricsPanel";
@@ -7,12 +8,14 @@ import { useReducedMotion } from "motion/react";
 import { closeImmersive, leaveToPlayer, setDisplayOn, type ImmersiveState, type ImmersiveView } from "../lib/immersive";
 import { FlowStage } from "../components/now-playing/FlowStage";
 import type { SearchResult } from "../lib/search";
-import type { PlayerSkinId } from "../lib/playerSkins";
+import { loadSkin, lookOf, type PlayerSkinId } from "../lib/playerSkins";
 import { loadArtworkPalette, useArtworkPalette, type ArtworkPalette } from "../lib/useArtworkPalette";
 import { usePosition } from "../tray/usePosition";
 import { formatTime, media, type NowPlaying } from "../tray/types";
 import { Cover } from "./Cover";
 import { CassetteArt, CassetteStage } from "./CassetteSaver";
+import { DisplayChips } from "./DisplayChips";
+import { SignatureImmersive } from "./signature/SignatureImmersive";
 import { KineticLyrics, KINETIC_STYLES, useKineticStyle, type KineticStyle, type StyleChoice } from "./KineticLyrics";
 import { buildKineticWords } from "../lib/kineticWords";
 import {
@@ -29,8 +32,8 @@ import {
 import { useSongMood, type SongMood } from "./useSongMood";
 import { useBeat, useBeatSyncEnabled, type BeatLive } from "../lib/beatSync";
 import {
-  SCREEN,
   clockParts,
+  useControlsReveal,
   useDisplays,
   useFreshNowPlaying,
   useImmersiveData,
@@ -40,9 +43,6 @@ import {
   type DisplaysState,
   type LyricsResult,
 } from "./hooks";
-
-/** The controls and the pointer hide after this long without the mouse moving. */
-const CONTROLS_HIDE_MS = 2600;
 
 const VIEWS: Array<{ id: ImmersiveView; label: string; Icon: typeof Clock }> = [
   { id: "stage", label: "Clock", Icon: Clock },
@@ -59,11 +59,19 @@ function nextMood(current: SongMood, trackKey: string) {
 }
 
 /**
- * One display in immersive mode: the clock with the song (the stage), the lyrics, or the
- * artwork. Each display picks its own view; the look follows the player style.
+ * One display in immersive mode. The Signature look has modes of its own (see signature/); Glass
+ * shows the clock with the song (the stage), the lyrics, or the artwork in its player's style.
+ * Each display picks for itself.
  */
 export function Immersive() {
   const { np, state } = useImmersiveData();
+  // Until the main window has answered, the look is the one saved for the app.
+  const look = lookOf(state?.skin ?? loadSkin());
+  return look === "signature" ? <SignatureImmersive np={np} /> : <GlassImmersive np={np} state={state} />;
+}
+
+/** Glass: the clock, the lyrics or the artwork over a blurred cover. */
+function GlassImmersive({ np, state }: { np: NowPlaying | null; state: ImmersiveState | null }) {
   const [view, setView] = useScreenView();
   const [styleChoice, setStyleChoice] = useKineticStyle();
   const skin: PlayerSkinId = state?.skin ?? "apple";
@@ -95,7 +103,7 @@ export function Immersive() {
   const videoId = np?.videoId ?? null;
   const [backup, setBackup] = useState<{ id: string; palette: ArtworkPalette } | null>(null);
   useEffect(() => {
-    if (shownPalette || !videoId) return;
+    if (shownPalette || !videoId || isDeviceId(videoId)) return;
     let cancelled = false;
     void loadArtworkPalette(`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`).then((found) => {
       if (!cancelled && found) setBackup({ id: videoId, palette: found });
@@ -258,30 +266,6 @@ function useGrainBoost(grainRef: RefObject<HTMLDivElement | null>, beat: RefObje
       el?.style.removeProperty("--kl-grain-boost");
     };
   }, [grainRef, beat, active, amount]);
-}
-
-/** Shows the controls and the pointer while the mouse moves. */
-function useControlsReveal() {
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    let timer = 0;
-    // The first event is often the window appearing under a still pointer.
-    let last: { x: number; y: number } | null = null;
-    const onMove = (event: MouseEvent) => {
-      const moved = last && Math.hypot(event.clientX - last.x, event.clientY - last.y) > 3;
-      last = { x: event.clientX, y: event.clientY };
-      if (!moved) return;
-      setVisible(true);
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => setVisible(false), CONTROLS_HIDE_MS);
-    };
-    window.addEventListener("mousemove", onMove);
-    return () => {
-      window.removeEventListener("mousemove", onMove);
-      window.clearTimeout(timer);
-    };
-  }, []);
-  return { visible };
 }
 
 function Backdrop({ art, skin }: { art: string | null; skin: PlayerSkinId }) {
@@ -716,42 +700,6 @@ function Controls({
         <X size={20} />
       </button>
       </div>
-    </div>
-  );
-}
-
-/**
- * One chip per connected display, numbered in order: lit where immersive mode shows, dim
- * where it doesn't. Click to turn a display on or off; the chip with the dot under it is the
- * display you're looking at.
- */
-function DisplayChips({ state }: { state: DisplaysState }) {
-  const { displays, off, count } = state;
-  return (
-    <div className="im-displays-chips" role="group" aria-label="Show on displays">
-      <Monitor size={16} className="im-displays-icon" aria-hidden="true" />
-      {displays.map((display, index) => {
-        const on = !off.has(display.key);
-        const here = display.key === SCREEN.screenKey;
-        // The last display showing it stays on; ✕ leaves instead.
-        const locked = on && count <= 1;
-        return (
-          <button
-            key={display.key}
-            type="button"
-            aria-pressed={on}
-            aria-label={`${display.name}${here ? " (this display)" : ""}`}
-            className={`im-display-chip${on ? " is-on" : ""}${here ? " is-here" : ""}`}
-            disabled={locked}
-            title={`${display.name} · ${display.pixelWidth}×${display.pixelHeight}${here ? " · this display" : ""}\n${
-              locked ? "The last display stays on (✕ leaves)" : on ? "Click to stop showing here" : "Click to show here"
-            }`}
-            onClick={() => setDisplayOn(display.key, index, !on)}
-          >
-            {index + 1}
-          </button>
-        );
-      })}
     </div>
   );
 }

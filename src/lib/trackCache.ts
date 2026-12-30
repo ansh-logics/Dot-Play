@@ -1,3 +1,5 @@
+import { isDeviceId } from "./deviceId";
+
 export interface TrackMetadata {
   videoId: string;
   title: string;
@@ -149,6 +151,8 @@ export function cacheTrack(
   const videoId = item.videoId?.trim();
   const title = item.title?.trim();
   if (!videoId && !title) return null;
+  // Songs from this computer have a list of their own (deviceSongs.ts).
+  if (isDeviceId(videoId)) return null;
 
   const key = cacheKey(videoId, item.playlistId, title, item.artist);
   const existing = trackMap.get(key);
@@ -186,7 +190,7 @@ export function cacheTracks(
     if (!t) continue;
     const videoId = t.videoId?.trim();
     const title = t.title?.trim();
-    if (!videoId && !title) continue;
+    if ((!videoId && !title) || isDeviceId(videoId)) continue;
 
     const key = cacheKey(videoId, t.playlistId, title, t.artist);
     const existing = trackMap.get(key);
@@ -216,7 +220,7 @@ export function cacheTracks(
  * Marks that an artwork URL successfully loaded and is verified.
  */
 export function markArtworkVerified(videoId: string, workingUrl: string): void {
-  if (!videoId || !workingUrl) return;
+  if (!videoId || !workingUrl || isDeviceId(videoId)) return;
   const existing = trackMap.get(videoId);
   if (existing) {
     if (isSquareCover(existing.thumbnailUrl) && !isSquareCover(workingUrl)) return;

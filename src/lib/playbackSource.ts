@@ -1,10 +1,14 @@
+import { isDeviceId } from "./deviceId"
+import type { DeviceSong } from "./deviceLibrary"
+import { useDeviceSong } from "./deviceSongs"
+import { DOWNLOADS } from "./features"
 import { formatQualityLabel, useTrackDownloadState, type TrackDownloadState } from "./downloads"
 import { isTauriEnvironment } from "./search"
 
 /** Where the song that's playing comes from. */
 export interface PlaybackSourceInfo {
-  kind: "youtube" | "download"
-  /** A downloaded file above CD quality (more than 16-bit or 48 kHz). */
+  kind: "youtube" | "download" | "device"
+  /** A file above CD quality (more than 16-bit or 48 kHz). */
   hiRes: boolean
   /** Short words for the badge. */
   label: string
@@ -40,8 +44,21 @@ export function playbackSourceFor(state: TrackDownloadState): PlaybackSourceInfo
   }
 }
 
+/** The source for a song from the listener's own folders. */
+export function deviceSourceFor(song: Pick<DeviceSong, "sampleRate" | "bitDepth" | "format"> | undefined): PlaybackSourceInfo {
+  const quality = formatQualityLabel(song?.sampleRate, song?.bitDepth)
+  return {
+    kind: "device",
+    hiRes: isHiRes(song?.sampleRate, song?.bitDepth),
+    label: "On device",
+    detail: ["Playing from your files", song?.format, quality].filter(Boolean).join(" · "),
+  }
+}
+
 /** Where the song with this id plays from (YouTube outside the desktop app). */
 export function usePlaybackSource(videoId: string | undefined): PlaybackSourceInfo {
-  const state = useTrackDownloadState(isTauriEnvironment() ? videoId : undefined)
-  return playbackSourceFor(state)
+  const onDevice = isDeviceId(videoId)
+  const song = useDeviceSong(videoId)
+  const state = useTrackDownloadState(DOWNLOADS && !onDevice && isTauriEnvironment() ? videoId : undefined)
+  return onDevice ? deviceSourceFor(song) : playbackSourceFor(state)
 }

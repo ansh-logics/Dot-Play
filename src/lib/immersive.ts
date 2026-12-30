@@ -6,6 +6,8 @@ import { isTauriEnvironment } from "./search"
 export interface ImmersiveState {
   skin: PlayerSkinId
   next: { title: string; artist: string } | null
+  /** The song's cover when it is a saved file: `now-playing` only carries web addresses. */
+  cover?: { videoId: string; url: string }
   /** The queue around the current song, for the Flow card fan. Only sent while Flow is chosen. */
   flow?: { before: FlowCardInfo[]; after: FlowCardInfo[] }
 }

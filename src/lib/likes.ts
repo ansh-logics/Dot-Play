@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react"
 import { invoke } from "@tauri-apps/api/core"
+import { isDeviceId } from "./deviceId"
 import { isTauriEnvironment } from "./search"
 
 /** YouTube Music's like states, as its API spells them. */
@@ -32,7 +33,7 @@ function set(videoId: string, status: LikeStatus) {
 }
 
 async function load(videoId: string) {
-  if (!isTauriEnvironment() || statuses.has(videoId) || inFlight.has(videoId)) return
+  if (!isTauriEnvironment() || isDeviceId(videoId) || statuses.has(videoId) || inFlight.has(videoId)) return
   inFlight.add(videoId)
   const version = versions.get(videoId) ?? 0
   const epoch = accountEpoch

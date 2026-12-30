@@ -1,3 +1,4 @@
+import { DOWNLOADS } from "../../lib/features";
 import { keyHint, useKeyOverrides } from "../../lib/keyBindings";
 import { activateOnKey } from "../../lib/a11y";
 import {
@@ -194,7 +195,7 @@ export function SidebarPlayer({
             enabled={canLike}
             onToggle={onToggleLike}
           />
-          <DownloadButton className="sidebar-like-btn" size={14} track={track} />
+          {DOWNLOADS && <DownloadButton className="sidebar-like-btn" size={14} track={track} />}
         </div>
       </div>
 

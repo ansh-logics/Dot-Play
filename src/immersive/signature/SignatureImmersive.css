@@ -1,0 +1,275 @@
+/* ---------- Immersive mode, Signature ----------
+   The picture draws everything that moves; here are only the buttons, the song's name and the
+   row of modes. --u is one unit of the picture: a thousandth of the display's short side. */
+
+.sig-im {
+  --u: calc(100vmin / 1000);
+  --sig-im-ink: 243, 240, 232;
+  --sig-im-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #050506;
+  color: rgb(var(--sig-im-ink));
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Inter, "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  cursor: none;
+  animation: sig-im-dark 0.4s ease-out both;
+}
+.sig-im[data-controls] { cursor: default; }
+
+@keyframes sig-im-dark {
+  from { background: rgba(5, 5, 6, 0); }
+}
+
+/* Leaving: the picture closes into the dot it came from. The window goes away right after
+   (`fade_out` in immersive.rs), so this has to fit in its 320ms. */
+.is-leaving .sig-im { animation: sig-im-dot 320ms cubic-bezier(0.5, 0, 0.75, 0.4) both; }
+
+@keyframes sig-im-dot {
+  from { clip-path: circle(72% at 50% 50%); }
+  to { clip-path: circle(0 at 50% 50%); }
+}
+
+.sig-im-picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sig-im-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgba(5, 5, 6, 0.64), rgba(5, 5, 6, 0.36) 8%, rgba(5, 5, 6, 0.1) 16%, transparent 24%),
+    linear-gradient(to top, rgba(5, 5, 6, 0.8), rgba(5, 5, 6, 0.6) 12%, rgba(5, 5, 6, 0.24) 26%, rgba(5, 5, 6, 0.06) 36%, transparent 44%);
+}
+
+/* These modes are dark at the bottom by themselves. */
+.sig-im:is([data-mode="orbit"], [data-mode="mercury"], [data-mode="bounce"], [data-mode="clock"]) .sig-im-shade {
+  background: linear-gradient(to bottom, rgba(5, 5, 6, 0.64), rgba(5, 5, 6, 0.36) 8%, rgba(5, 5, 6, 0.1) 16%, transparent 24%);
+}
+
+/* Everything on top of the picture comes and goes with the buttons. */
+.sig-im-shade,
+.sig-im-song,
+.sig-im-top {
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.sig-im[data-controls] :is(.sig-im-shade, .sig-im-song, .sig-im-top),
+.sig-im[data-names] .sig-im-top { opacity: 1; }
+
+/* ---------- The song ---------- */
+
+.sig-im-song {
+  position: absolute;
+  left: calc(72 * var(--u));
+  bottom: calc(58 * var(--u));
+  max-width: min(calc(1000 * var(--u)), 100vw - 144 * var(--u));
+  pointer-events: none;
+}
+.sig-im-song > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  translate: 0 calc(24 * var(--u));
+  transition: translate 0.6s var(--sig-im-ease);
+}
+.sig-im[data-controls] .sig-im-song > * { translate: 0 0; }
+.sig-im-song h1 {
+  font-size: calc(74 * var(--u));
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.028em;
+}
+.sig-im-song p {
+  margin-top: calc(2 * var(--u));
+  font-size: calc(32 * var(--u));
+  font-weight: 500;
+  line-height: 1.3;
+  color: rgba(var(--sig-im-ink), 0.68);
+  transition-delay: 0.03s;
+}
+
+/* Orbit has room for the name next to its buttons, in the dark. */
+@media (min-aspect-ratio: 5 / 4) {
+  .sig-im[data-mode="orbit"] .sig-im-song {
+    left: calc(44.75vw + 276 * var(--u));
+    bottom: 50%;
+    max-width: calc(55.25vw - 330 * var(--u));
+    translate: 0 50%;
+  }
+  .sig-im[data-mode="orbit"] .sig-im-song h1 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: calc(66 * var(--u));
+    line-height: 1.08;
+    white-space: normal;
+    text-wrap: balance;
+    padding-bottom: 0.08em;
+  }
+}
+
+/* These modes use the whole width near the bottom, so the name goes up into the corner. */
+.sig-im:is([data-mode="mercury"], [data-mode="bounce"], [data-mode="clock"]) .sig-im-song {
+  top: calc(36 * var(--u));
+  bottom: auto;
+  left: calc(56 * var(--u));
+  max-width: min(calc(440 * var(--u)), 28vw);
+}
+.sig-im:is([data-mode="mercury"], [data-mode="bounce"], [data-mode="clock"]) .sig-im-song h1 { font-size: calc(36 * var(--u)); }
+.sig-im:is([data-mode="mercury"], [data-mode="bounce"], [data-mode="clock"]) .sig-im-song p { font-size: calc(24 * var(--u)); }
+
+/* ---------- The buttons ----------
+   The picture places and scales them (see `place`), so they ride on the line. */
+
+.sig-im-buttons button {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: calc(72 * var(--u));
+  height: calc(72 * var(--u));
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #26262a;
+  color: rgb(var(--sig-im-ink));
+  transform: scale(0);
+  cursor: pointer;
+}
+.sig-im-buttons button svg {
+  width: 42%;
+  height: 42%;
+  transition: scale 0.25s var(--sig-im-ease);
+}
+.sig-im-buttons button:hover svg { scale: 1.14; }
+.sig-im-buttons button:active svg { scale: 0.9; }
+.sig-im-buttons .sig-im-play {
+  width: calc(100 * var(--u));
+  height: calc(100 * var(--u));
+  background: var(--sig-im-accent, rgb(var(--sig-im-ink)));
+  color: #101011;
+}
+.sig-im:not([data-controls]) .sig-im-buttons button { pointer-events: none; }
+
+/* ---------- The modes, the displays and the way out ---------- */
+
+.sig-im-top {
+  position: absolute;
+  inset: calc(30 * var(--u)) calc(40 * var(--u)) auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+.sig-im:not([data-controls]) .sig-im-top { pointer-events: none; }
+
+.sig-im-names { display: flex; gap: clamp(0px, 0.6vw, 10px); }
+/* On a very wide display Orbit's line runs up to where the names are. */
+@media (min-aspect-ratio: 2 / 1) {
+  .sig-im[data-mode="orbit"] .sig-im-names { translate: calc(130 * var(--u)) 0; }
+}
+.sig-im-names button {
+  position: relative;
+  padding: 10px 14px 16px;
+  border: 0;
+  background: none;
+  color: rgba(var(--sig-im-ink), 0.6);
+  font-family: inherit;
+  font-size: max(15px, calc(19 * var(--u)));
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: color 0.25s;
+}
+.sig-im-names button:hover { color: rgba(var(--sig-im-ink), 0.9); }
+.sig-im-names button[aria-checked="true"] { color: rgb(var(--sig-im-ink)); }
+.sig-im-names button:disabled { color: rgba(var(--sig-im-ink), 0.26); cursor: default; }
+.sig-im-names button::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: var(--sig-im-accent, currentColor);
+  scale: 0;
+  transition: scale 0.4s var(--sig-im-ease);
+}
+.sig-im-names button[aria-checked="true"]::after { scale: 1; }
+
+.sig-im-corner {
+  position: absolute;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.sig-im-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #26262a;
+  color: rgb(var(--sig-im-ink));
+  cursor: pointer;
+}
+.sig-im-close svg { width: 20px; height: 20px; }
+.sig-im-close:hover { background: #34343a; }
+
+.sig-im .im-display-chip {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1.5px dashed rgba(var(--sig-im-ink), 0.34);
+  border-radius: 50%;
+  background: none;
+  color: rgba(var(--sig-im-ink), 0.6);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.sig-im .im-display-chip.is-on {
+  border: 1.5px solid transparent;
+  background: rgb(var(--sig-im-ink));
+  color: #101011;
+}
+.sig-im .im-display-chip:disabled { cursor: default; }
+.sig-im .im-display-chip.is-here::after { background: var(--sig-im-accent, currentColor); }
+
+.sig-im button:focus-visible {
+  outline: 2px solid rgb(var(--sig-im-ink));
+  outline-offset: 3px;
+}
+
+/* A narrow display: the way out gets the first row, the modes the second. */
+@media (max-width: 720px) {
+  .sig-im-top { flex-wrap: wrap; justify-content: flex-end; row-gap: 8px; }
+  .sig-im-corner { position: static; order: -1; width: 100%; justify-content: flex-end; }
+  .sig-im-names { flex-wrap: wrap; justify-content: center; width: 100%; }
+  .sig-im:is([data-mode="mercury"], [data-mode="bounce"], [data-mode="clock"]) .sig-im-song { max-width: calc(100vw - 170px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sig-im-song > * { translate: 0 0; transition: none; }
+  .is-leaving .sig-im { animation: sig-im-fade 320ms linear both; }
+}
+
+@keyframes sig-im-fade {
+  to { opacity: 0; }
+}

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPlaybackClock } from "./playbackClock";
 import type { DeckError, DeckSlot, DeckStats, PlaybackDeck, PlaybackState } from "./engine/deck";
+import { isDeviceId } from "./deviceId";
+import { moreDeviceSongs } from "./deviceSongs";
 import { getAutoplayTracks, recordPlayback, type SearchResult } from "./search";
 import { cacheTrack, cacheTracks } from "./trackCache";
 import {
@@ -114,6 +116,10 @@ interface PlaybackOptions {
  * React state is the source of truth; the refs mirror it for callbacks that must not
  * be recreated on every progress tick.
  */
+/** What Autoplay adds: songs from this computer after one of those, else YouTube's suggestions. */
+const moreLike = (session: QueueSession): Promise<SearchResult[]> =>
+  isDeviceId(session.currentTrack?.videoId) ? moreDeviceSongs(session, 10) : getAutoplayTracks(session, 10);
+
 export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, canLike, onToggleLike, room }: PlaybackOptions) {
   const [session, setSession] = useState<QueueSession>(DEFAULT_QUEUE_SESSION);
   const sessionRef = useRef<QueueSession>(DEFAULT_QUEUE_SESSION);
@@ -275,7 +281,7 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
     queueFilledForRef.current = sourceVideoId;
 
     let isCancelled = false;
-    void getAutoplayTracks(sessionRef.current, 10)
+    void moreLike(sessionRef.current)
       .then((tracks) => {
         if (isCancelled || tracks.length === 0) return;
         cacheTracks(tracks);
@@ -560,7 +566,7 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
   const recordIfNeeded = useCallback((track: SearchResult | null) => {
     if (!track?.videoId || recordedTrackIdRef.current === track.videoId) return;
     recordedTrackIdRef.current = track.videoId;
-    void recordPlayback(track.videoId, durationRef.current, currentTimeRef.current);
+    if (!isDeviceId(track.videoId)) void recordPlayback(track.videoId, durationRef.current, currentTimeRef.current);
     onPlaybackRecordedRef.current(track);
   }, []);
 
@@ -662,7 +668,7 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
       apply: (prev: QueueSession, first: SearchResult, rest: SearchResult[]) => QueueSession,
     ): Promise<"played" | "none" | "stale"> => {
       const playingBefore = sessionRef.current.currentTrack?.videoId;
-      const recs = await getAutoplayTracks(seed, 10);
+      const recs = await moreLike(seed);
       const now = sessionRef.current;
       if (now.currentTrack?.videoId !== playingBefore || now.upcoming.length > 0) return "stale";
       if (recs.length === 0) return "none";
@@ -1247,7 +1253,7 @@ export function usePlayback({ showToast, onPlaybackRecorded, playlistTracks, can
       if (currentTrack) onToggleLike(currentTrack);
     },
   });
-  useImmersiveBridge({ skin, upcoming: session.upcoming, history: session.history, clock, playing: playerState === "playing", videoId: currentTrack?.videoId ?? null });
+  useImmersiveBridge({ skin, upcoming: session.upcoming, history: session.history, clock, playing: playerState === "playing", videoId: currentTrack?.videoId ?? null, thumbnailUrl: currentTrack?.thumbnailUrl });
 
   // Entering a room: keep the listener's own session aside; stop a fade and the sleep timer.
   // Leaving: pause, and bring the own session back (its song cued, paused, where it was).

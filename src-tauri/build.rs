@@ -124,6 +124,12 @@ fn main() {
         "offline_extras_read_lyrics",
         "offline_extras_cover",
         "offline_extras_remove",
+        "device_library_load",
+        "device_library_scan",
+        "device_library_add_folders",
+        "device_library_add_computer",
+        "device_library_remove_folder",
+        "device_library_lyrics",
       ]),
     ),
   )

@@ -4,6 +4,7 @@ mod beat;
 mod beat_engine;
 mod credits;
 mod desktop;
+mod device_library;
 mod discord;
 mod downloads;
 mod feed;
@@ -191,6 +192,12 @@ const MAIN_WINDOW_PERMISSIONS: &[&str] = &[
     "allow-offline-extras-read-lyrics",
     "allow-offline-extras-cover",
     "allow-offline-extras-remove",
+    "allow-device-library-load",
+    "allow-device-library-scan",
+    "allow-device-library-add-folders",
+    "allow-device-library-add-computer",
+    "allow-device-library-remove-folder",
+    "allow-device-library-lyrics",
 ];
 
 /// Mirrors capabilities/aux-windows.json (a test keeps them in sync).
@@ -217,6 +224,7 @@ const AUX_WINDOW_PERMISSIONS: &[&str] = &[
     "allow-beat-sync-start",
     "allow-beat-sync-stop",
     "allow-beat-sync-status",
+    "allow-device-library-lyrics",
 ];
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -250,6 +258,7 @@ pub fn run() {
         .manage(desktop::GlobalKeys::default())
         .manage(remote::RemoteHub::default())
         .manage(downloads::DownloadState::default())
+        .manage(device_library::DeviceLibrary::default())
         // First of all plugins: a second launch hands over to the running copy and quits
         // before anything else starts.
         .plugin(desktop::single_instance_plugin())
@@ -281,6 +290,7 @@ pub fn run() {
             media_controls::init(app.handle());
             // Downloads saved in a folder the listener chose can be played.
             storage::allow_chosen_folders(app.handle());
+            device_library::open_at_launch(app.handle());
 
             #[cfg(debug_assertions)]
             let tray_url: Option<tauri::Url> = None;
@@ -450,7 +460,13 @@ pub fn run() {
             offline_extras::offline_extras_save,
             offline_extras::offline_extras_read_lyrics,
             offline_extras::offline_extras_cover,
-            offline_extras::offline_extras_remove
+            offline_extras::offline_extras_remove,
+            device_library::device_library_load,
+            device_library::device_library_scan,
+            device_library::device_library_add_folders,
+            device_library::device_library_add_computer,
+            device_library::device_library_remove_folder,
+            device_library::device_library_lyrics
         ])
         // Closing the main window keeps the music playing; the menu bar icon controls it.
         // Quit from the tray menu or with Cmd+Q.

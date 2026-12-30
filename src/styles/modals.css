@@ -357,9 +357,10 @@
 
 .im-displays-detail {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 10px 16px;
 }
 
 /* On/off switch (Nothing red when on). */

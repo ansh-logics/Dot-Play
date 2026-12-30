@@ -1,3 +1,4 @@
+import { DOWNLOADS } from "../lib/features";
 import { activateOnKey } from "../lib/a11y";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { gapAt, isRealMove } from "../lib/reorder";
@@ -412,7 +413,7 @@ export const PlaylistView = memo(function PlaylistView({
               >
                 <ListEnd size={17} />
               </button>
-              <DownloadAllButton tracks={tracks} className="album-glass-btn" />
+              {DOWNLOADS && <DownloadAllButton tracks={tracks} className="album-glass-btn" />}
               {onToggleSaved && (
                 <button
                   type="button"

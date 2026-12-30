@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { HardDriveDownload } from "lucide-react";
+import { HardDrive, HardDriveDownload } from "lucide-react";
 import { usePlaybackSource } from "../lib/playbackSource";
 import "../styles/playback-source.css";
 
@@ -33,7 +33,8 @@ export function PlaybackSourceBadge({
 }) {
   const source = usePlaybackSource(videoId);
   if (!videoId) return null;
-  const local = source.kind === "download";
+  const local = source.kind !== "youtube";
+  const FileIcon = source.kind === "device" ? HardDrive : HardDriveDownload;
   const iconSize = compact ? 11 : 13;
   return (
     <span
@@ -42,7 +43,7 @@ export function PlaybackSourceBadge({
       aria-label={source.detail}
       role="note"
     >
-      {local ? <HardDriveDownload size={iconSize} aria-hidden="true" /> : <StreamGlyph size={iconSize + 2} />}
+      {local ? <FileIcon size={iconSize} aria-hidden="true" /> : <StreamGlyph size={iconSize + 2} />}
       <span className="psrc-label">{source.label}</span>
     </span>
   );

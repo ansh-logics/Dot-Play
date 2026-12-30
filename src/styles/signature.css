@@ -745,6 +745,15 @@ html[data-app-skin="signature"][data-theme="light"] .im-display:hover {
   border-color: color-mix(in srgb, var(--sig-text) 36%, transparent);
 }
 
+/* The displays stay dark in light mode, too, so what stands on them is light. */
+html[data-app-skin="signature"][data-theme="light"] .im-display:not(.is-off) {
+  color: #f3f0e8;
+}
+
+html[data-app-skin="signature"][data-theme="light"] .im-display:not(.is-off) .im-display-name {
+  color: rgba(243, 240, 232, 0.68);
+}
+
 html[data-app-skin="signature"][data-theme="light"] .settings-switch {
   border: 1px solid color-mix(in srgb, var(--sig-text) 16%, transparent);
   background: color-mix(in srgb, var(--sig-text) 8%, transparent);

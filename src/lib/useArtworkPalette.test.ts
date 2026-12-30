@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest"
-import { choosePalette } from "./useArtworkPalette"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { choosePalette, loadArtworkPalette } from "./useArtworkPalette"
 
 function parseHsl(str: string): { h: number; s: number; l: number } {
   const match = str.match(/hsl\(\s*([\d.]+)(?:deg)?[\s,]+([\d.]+)%[\s,]+([\d.]+)%\s*\)/i)
@@ -75,5 +75,33 @@ describe("choosePalette", () => {
     ]
     const greyPalette = choosePalette(greyClusters)
     expect(parseHsl(greyPalette.base).l).toBe(9)
+  })
+})
+
+describe("loadArtworkPalette", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  // Google's picture server refuses (429) a page that says it comes from localhost, and a cover
+  // that can't be read has no colours and can't melt.
+  it("asks for covers without saying where the question comes from", async () => {
+    const asked: Array<{ crossOrigin: string; referrerPolicy: string }> = []
+    vi.stubGlobal(
+      "Image",
+      class {
+        crossOrigin = ""
+        referrerPolicy = ""
+        onerror = () => {}
+        set src(_: string) {
+          asked.push({ crossOrigin: this.crossOrigin, referrerPolicy: this.referrerPolicy })
+          queueMicrotask(() => this.onerror())
+        }
+      },
+    )
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    await loadArtworkPalette("https://example.test/cover")
+    expect(asked).toEqual([{ crossOrigin: "anonymous", referrerPolicy: "no-referrer" }])
   })
 })

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useReducedMotion } from "motion/react";
+import { isDeviceId } from "../lib/deviceId";
 import { useArtwork } from "../lib/imagePipeline";
 import { loadArtworkPalette, type ArtworkPalette } from "../lib/useArtworkPalette";
 import { firstPalette, THEME_VAR_NAMES, themeVars, useMeshBackdrop, useThemeMode } from "../lib/artworkTheme";
@@ -19,7 +20,7 @@ export function useArtworkTheme(track: { videoId: string; thumbnailUrl?: string 
     if (mode !== "artwork" || !videoId) return;
     let cancelled = false;
     // The shown artwork, then the raw thumbnail, then YouTube's standard frame (always there).
-    void firstPalette([currentUrl, raw, `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`], loadArtworkPalette).then(
+    void firstPalette([currentUrl, raw, ...(isDeviceId(videoId) ? [] : [`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`])], loadArtworkPalette).then(
       (found) => {
         if (!cancelled && found) setPalette(found);
       },

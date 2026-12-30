@@ -136,4 +136,71 @@ describe("localAwareDeck", () => {
     audio.dispatchEvent(new Event("pause"));
     expect(states).not.toContain("paused");
   });
+
+  describe("a song that is only on this computer", () => {
+    const only = { url: "asset://own.flac", label: "Your file", onlyHere: "it can't be played." };
+    function own(find: (id: string) => ReturnType<Parameters<typeof localAwareDeck>[2]>) {
+      const audio = new FakeAudio();
+      const youtube = fakeYoutube();
+      const states: PlaybackState[] = [];
+      const onError = vi.fn();
+      const deck = localAwareDeck(youtube, audio as unknown as HTMLAudioElement, find, { onStateChange: (s) => states.push(s), onError });
+      return { audio, youtube, states, onError, deck };
+    }
+    const settle = () => new Promise((done) => setTimeout(done, 5));
+
+    it("is skipped with a reason when it can't play, never sent to YouTube", async () => {
+      const { deck, audio, youtube, onError } = own(() => only);
+      deck.load({ videoId: "device:1" }, { autoplay: true });
+      audio.dispatchEvent(new Event("error"));
+      expect(onError).not.toHaveBeenCalled();
+      await settle();
+      expect(onError).toHaveBeenCalledWith(expect.objectContaining({ unplayable: true, reason: "it can't be played." }));
+      expect(youtube.load).not.toHaveBeenCalled();
+    });
+
+    it("left paused, says so only when asked to play", async () => {
+      const { deck, audio, states, onError } = own(() => only);
+      deck.load({ videoId: "device:1" }, { autoplay: false });
+      audio.dispatchEvent(new Event("error"));
+      await settle();
+      expect(onError).not.toHaveBeenCalled();
+      expect(states.at(-1)).toBe("paused");
+      deck.play();
+      await settle();
+      expect(onError).toHaveBeenCalledOnce();
+    });
+
+    it("waits for its file to be found, and starts where asked", async () => {
+      const { deck, audio, states } = own(async () => only);
+      deck.load({ videoId: "device:1" }, { startSeconds: 40, autoplay: false });
+      deck.play();
+      expect(audio.play).not.toHaveBeenCalled();
+      await settle();
+      expect(audio.src).toBe(only.url);
+      audio.ready();
+      expect(audio.currentTime).toBe(40);
+      expect(states.at(-1)).toBe("playing");
+    });
+
+    it("a file found late doesn't replace the song picked since", async () => {
+      const { deck, audio, youtube } = own((id) => (id === "device:1" ? Promise.resolve(only) : null));
+      deck.load({ videoId: "device:1" }, { autoplay: true });
+      deck.load({ videoId: "song2" }, { autoplay: true });
+      await settle();
+      expect(audio.src).toBe("");
+      expect(youtube.load).toHaveBeenCalledOnce();
+      expect(deck.isLocal()).toBe(false);
+    });
+
+    it("a file that is gone is skipped, and the next song plays", async () => {
+      const { deck, audio, onError } = own((id) => (id === "device:1" ? Promise.resolve({ missing: "it is gone." }) : only));
+      deck.load({ videoId: "device:1" }, { autoplay: true });
+      await settle();
+      expect(onError).toHaveBeenCalledWith(expect.objectContaining({ reason: "it is gone." }));
+      deck.load({ videoId: "device:2" }, { autoplay: true });
+      audio.ready();
+      expect(audio.play).toHaveBeenCalledOnce();
+    });
+  });
 });

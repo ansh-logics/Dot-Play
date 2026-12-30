@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isDeviceId } from "../deviceId";
 import type { PlaybackDeck, PlaybackState } from "../engine/deck";
 import { getAutoplayTracks } from "../search";
 import type { SearchResult } from "../search";
@@ -265,6 +266,11 @@ export function useListenTogether(options: { showToast: (message: string) => voi
         const { state: currentState, role: currentRole } = latestRef.current;
         if (!currentState || !currentRole) {
           return false;
+        }
+        const songs = "track" in intent ? [intent.track] : "tracks" in intent ? intent.tracks : [];
+        if (songs.some((song) => isDeviceId(song.videoId))) {
+          showToastRef.current("Songs on this computer can't be shared in a room.");
+          return true;
         }
         const route = routeIntent(intent, {
           role: currentRole,
