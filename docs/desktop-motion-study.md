@@ -194,7 +194,9 @@ All five are fixed by this work.
 - **Launch:** the first page fades in, 240 ms. What fades is a cover in the colour of the app's frame, not the page,
   because glass loses its blur inside a fading box. The window is there from the start, as in 2.0: hidden until the
   page was ready, it stayed empty for good when a slow start took longer than the two seconds. The test builds showed
-  it on Linux (two of four starts) and with the Intel code on a Mac.
+  it on Linux (two of four starts). The Intel code on GitHub's Mac was empty after 45 seconds too, once with the
+  hidden start and once without it, but there after 20 and 35 seconds in the next run. So that one looks slow, not
+  stuck.
 - **Immersive mode:** the windows go 350 ms after the fade starts. Opening it again during that time waits for them.
 - **Menu bar popover:** macOS fades it out in about 180 ms (measured on a small test window, not in the app). On
   Windows and Linux it opens and closes at once, as before.

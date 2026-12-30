@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core"
+import { isDeviceId } from "./deviceId"
 import { withoutBlocked } from "./blockedArtists"
 import { coverOrFirstSong, firstSongCover, isMissingCover, rememberCover, rememberedCover } from "./playlistCovers"
 
@@ -830,7 +831,7 @@ export async function getAutoplayTracks(session: QueueSession, limit = 10): Prom
   }
 
   const seeds = [session.currentTrack, ...session.history.slice().reverse()]
-    .filter((t): t is SearchResult => Boolean(t?.videoId))
+    .filter((t): t is SearchResult => Boolean(t?.videoId) && !isDeviceId(t?.videoId))
     .map((t) => t.videoId)
   const primary = seeds[0]
   if (!primary) return []

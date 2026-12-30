@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { isDeviceId } from "./deviceId";
 import type { PlaybackState } from "./engine/deck";
 import { cleanDisplayTitle } from "./displayText";
 import type { PlaybackClock } from "./playbackClock";
@@ -100,7 +101,8 @@ export interface DiscordActivity {
   /** Unix milliseconds when the song would have started at the current speed. */
   startMs: number;
   endMs: number | null;
-  url: string;
+  /** The song on YouTube Music; none for the listener's own files. */
+  url?: string;
 }
 
 /**
@@ -125,7 +127,7 @@ export function buildDiscordActivity(
     artworkUrl: art,
     startMs,
     endMs: duration > 0 ? Math.round(startMs + (duration * 1000) / speed) : null,
-    url: `https://music.youtube.com/watch?v=${encodeURIComponent(track.videoId)}`,
+    url: isDeviceId(track.videoId) ? undefined : `https://music.youtube.com/watch?v=${encodeURIComponent(track.videoId)}`,
   };
 }
 

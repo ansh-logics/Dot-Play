@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { isMinimized } from "../../lib/windowAway";
 import { createLyricClock } from "./lyricClock";
 
 /** The playback speed (1 = normal), so drawn time runs as fast as the song does. */
@@ -35,7 +36,7 @@ export function useFrameLoop(draw: () => void, running: boolean) {
     if (!running) return;
     let raf = 0;
     const tick = () => {
-      if (!document.hidden) drawRef.current();
+      if (!document.hidden && !isMinimized()) drawRef.current();
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);

@@ -27,6 +27,7 @@
     "allow-translate-lyrics",
     "allow-beat-sync-start",
     "allow-beat-sync-stop",
-    "allow-beat-sync-status"
+    "allow-beat-sync-status",
+    "allow-device-library-lyrics"
   ]
 }

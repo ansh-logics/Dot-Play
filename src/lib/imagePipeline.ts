@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { isDeviceId } from "./deviceId";
 import { getCachedArtwork, isSquareCover, markArtworkVerified } from "./trackCache";
 
 export type ArtworkVariant = "thumbnail" | "card" | "hero";
@@ -196,7 +197,7 @@ export function optimizeThumbnailUrl(
   }
 
   // Fallback if videoId exists but rawUrl is missing
-  if (videoId && !rawUrl) {
+  if (videoId && !rawUrl && !isDeviceId(videoId)) {
     return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
   }
 
@@ -210,7 +211,7 @@ export function getFallbackArtwork(
   videoId?: string,
   failedUrl?: string
 ): string {
-  if (!videoId) return "";
+  if (!videoId || isDeviceId(videoId)) return "";
 
   const hq = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
   const sd = `https://i.ytimg.com/vi/${videoId}/sddefault.jpg`;
@@ -400,7 +401,8 @@ export function queueArtworkUpgrade(
   currentUrl?: string,
   options?: QueueOptions
 ): string | null {
-  if (!videoId) return null;
+  // A song from this computer has the picture its file came with, and no other.
+  if (!videoId || isDeviceId(videoId)) return null;
 
   // 1. If already cached, return immediately (unless it's a video frame and we have a cover)
   const existing = cached.get(videoId);
@@ -631,7 +633,7 @@ export function useArtwork({
 
   const handleError = useCallback(() => {
     clearWatchdog();
-    if (effectiveId && retryCountRef.current < 2) {
+    if (effectiveId && !isDeviceId(effectiveId) && retryCountRef.current < 2) {
       retryCountRef.current += 1;
       setCurrentUrl((prev) => {
         failedUrlsRef.current.add(prev);

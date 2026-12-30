@@ -21,6 +21,8 @@ import {
   Check,
 } from "lucide-react";
 import { AnimatePresence } from "motion/react";
+import { isDeviceId } from "../lib/deviceId";
+import { DOWNLOADS } from "../lib/features";
 import { APPEAR, useAppear } from "../lib/motion";
 import { isTauriEnvironment, type SearchResult } from "../lib/search";
 import { cancelDownload, enqueueDownload, useTrackDownloadState } from "../lib/downloads";
@@ -154,7 +156,7 @@ const SongMenu: React.FC<MusicContextMenuProps & { target: MusicContextTarget }>
 
   const likeVideoId = target.track.itemType === "playlist" ? undefined : target.track.videoId;
   const likeStatus = useLikeStatus(likeVideoId, canLike);
-  const downloadState = useTrackDownloadState(likeVideoId);
+  const downloadState = useTrackDownloadState(DOWNLOADS ? likeVideoId : undefined);
   const liked = likeStatus === "LIKE";
   const disliked = likeStatus === "DISLIKE";
   const blockedArtists = useBlockedArtists();
@@ -164,8 +166,10 @@ const SongMenu: React.FC<MusicContextMenuProps & { target: MusicContextTarget }>
   const isPlaylistType = Boolean(track.playlistId && (track.itemType === "playlist" || track.itemType === "album"));
   const openLabel = track.itemType === "album" ? "Open Album" : "Open Playlist";
   const hasPlayableTrack = Boolean(track.videoId);
+  // The listener's own file: nothing on YouTube to open, rate, save or share.
+  const onDevice = isDeviceId(track.videoId);
   // A song has an album to go to; an album, playlist or artist card is already a page.
-  const isSong = hasPlayableTrack && !isPlaylistType && track.itemType !== "artist";
+  const isSong = hasPlayableTrack && !onDevice && !isPlaylistType && track.itemType !== "artist";
   const canCopyLink = shareUrl(track) !== null;
   const pinned = isPlaylistType && isPinned(track.playlistId, pinnedPlaylists);
   const blockable = isSong ? artistToBlock(track) : null;
@@ -347,7 +351,7 @@ const SongMenu: React.FC<MusicContextMenuProps & { target: MusicContextTarget }>
           </button>
         )}
 
-        {hasPlayableTrack && canLike && likeVideoId && (
+        {hasPlayableTrack && !onDevice && canLike && likeVideoId && (
           <>
             <div className="music-context-divider" />
             <button
@@ -446,7 +450,7 @@ const SongMenu: React.FC<MusicContextMenuProps & { target: MusicContextTarget }>
                 <span>Song Info</span>
               </button>
             )}
-            {isSong && isTauriEnvironment() && (
+            {DOWNLOADS && isSong && isTauriEnvironment() && (
               <button
                 type="button"
                 className="music-context-item"

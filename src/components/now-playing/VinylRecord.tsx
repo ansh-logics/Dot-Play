@@ -1,5 +1,6 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { motion, useAnimationFrame, useMotionValue } from "motion/react";
+import { frameGate } from "../../lib/windowAway";
 import { SettledArt } from "./SettledArt";
 import type { SettledArtwork } from "./useSettledArtwork";
 import type { SearchResult } from "../../lib/search";
@@ -45,7 +46,10 @@ export function VinylRecord({ track, art, isPlaying, currentTime, duration, redu
 
   // One frame loop drives both the platter and the arm. The arm eases exponentially toward
   // its target every frame (no CSS transition that would restart on each 100ms time update).
-  useAnimationFrame((_, dt) => {
+  const [gate] = useState(() => frameGate(60));
+  useAnimationFrame((_, elapsed) => {
+    const dt = gate(elapsed);
+    if (dt === null) return;
     const progress = duration > 0 ? Math.min(1, Math.max(0, now() / duration)) : 0;
     const armTarget = isPlaying ? ARM_START + progress * (ARM_END - ARM_START) : ARM_REST;
     if (reduceMotion) {
@@ -53,7 +57,8 @@ export function VinylRecord({ track, art, isPlaying, currentTime, duration, redu
       return;
     }
     const a = arm.get();
-    if (Math.abs(armTarget - a) > 0.001) arm.set(a + (armTarget - a) * (1 - Math.exp(-dt / ARM_EASE_MS)));
+    // It creeps inward over the whole song: steps too small to see, not a new drawing every frame.
+    if (Math.abs(armTarget - a) > 0.03) arm.set(a + (armTarget - a) * (1 - Math.exp(-dt / ARM_EASE_MS)));
 
     const target = isPlaying ? PLAYING_DEG_PER_MS : 0;
     speed.current += (target - speed.current) * Math.min(1, dt / SPIN_EASE_MS);

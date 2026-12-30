@@ -1,6 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { isTauriEnvironment } from "./search";
 import { DEFAULT_PROVIDERS, getPin, providerOrderArg, readProviderSettings } from "./lyricsPrefs";
+import { readDeviceLyrics } from "./deviceLyrics";
+import { isDeviceId, UNKNOWN_ARTIST } from "./deviceId";
+import { DOWNLOADS } from "./features";
 import { readOfflineLyrics } from "./offlineLyrics";
 
 export interface LyricWord {
@@ -567,11 +570,27 @@ export async function fetchLyricsMultiProvider(
 
   // A downloaded song uses the lyrics saved with it (works offline). A version the listener
   // picked by hand ("Wrong lyrics?") still comes from the providers.
-  if (videoId && !pinned) {
+  if (DOWNLOADS && videoId && !pinned) {
     const saved = await readOfflineLyrics(videoId);
     if (saved) {
       rememberLyrics(cacheKey, saved);
       return saved;
+    }
+  }
+
+  // A song from this computer: timed words that came with the file, then the providers (asked by
+  // name), then the file's plain words.
+  const onDevice = isDeviceId(videoId);
+  let plainFromFile: TrackLyrics | null = null;
+  if (videoId && onDevice && !pinned) {
+    const own = await readDeviceLyrics(videoId);
+    const fromFile = own.payload ? parsePayload(own.payload, duration) : null;
+    const timed = own.saved && own.saved.syncType !== "plain" ? own.saved : fromFile?.synced ? fromFile : null;
+    plainFromFile = own.saved ?? fromFile;
+    const answer = timed ?? (artist === UNKNOWN_ARTIST ? plainFromFile : null);
+    if (answer) {
+      rememberLyrics(cacheKey, answer);
+      return answer;
     }
   }
 
@@ -581,10 +600,10 @@ export async function fetchLyricsMultiProvider(
   // A failed lookup (offline, timeout) isn't an answer: it isn't cached, so the song tries again.
   let failed = false;
   // 1. Native Tauri multi-provider orchestrator
-  if (isTauriEnvironment()) {
+  if (isTauriEnvironment() && !(onDevice && artist === UNKNOWN_ARTIST)) {
     try {
       const payload = await invoke<LyricsPayload | null>("get_lyrics", {
-        videoId: videoId || null,
+        videoId: videoId && !isDeviceId(videoId) ? videoId : null,
         title: cleanTitle,
         artist: primaryArtist || cleanArtist,
         album: album || null,
@@ -604,6 +623,11 @@ export async function fetchLyricsMultiProvider(
       failed = true;
       console.warn("[DOT Music] Tauri multi-provider get_lyrics failed:", err);
     }
+  }
+
+  if (plainFromFile) {
+    if (!failed) rememberLyrics(cacheKey, plainFromFile);
+    return plainFromFile;
   }
 
   // Not found. Providers are intentionally called only through Tauri so the
@@ -639,7 +663,7 @@ export async function fetchLyricsCandidates(
   const providerOrder = providerOrderArg(readProviderSettings(DEFAULT_PROVIDERS));
 
   const payloads = await invoke<LyricsPayload[]>("get_lyrics_candidates", {
-    videoId: videoId || null,
+    videoId: videoId && !isDeviceId(videoId) ? videoId : null,
     title: cleanTitle,
     artist: primaryArtist || cleanArtist,
     album: album || null,

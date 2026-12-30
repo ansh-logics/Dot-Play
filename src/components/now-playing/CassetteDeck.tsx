@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { AnimatePresence, animate, motion, useAnimationFrame, useMotionValue, useTransform, type MotionValue } from "motion/react";
+import { frameGate } from "../../lib/windowAway";
 import { CassetteTape } from "./CassetteTape";
 import { ArtistLinks } from "../ArtistLinks";
 import type { SettledArtwork } from "./useSettledArtwork";
@@ -531,7 +532,10 @@ function DeckKey({
 function TapeCounter({ currentTime, isPlaying, reduceMotion }: { currentTime: number; isPlaying: boolean; reduceMotion: boolean }) {
   const now = useLyricClock(currentTime, isPlaying);
   const value = useMotionValue(now());
-  useAnimationFrame((_, dt) => {
+  const [gate] = useState(() => frameGate(30));
+  useAnimationFrame((_, elapsed) => {
+    const dt = gate(elapsed);
+    if (dt === null) return;
     const t = Math.max(0, now());
     const v = value.get();
     value.set(reduceMotion || Math.abs(t - v) < 0.01 ? t : v + (t - v) * (1 - Math.exp(-dt / COUNTER_EASE_MS)));
@@ -908,7 +912,8 @@ function ScreenSeek({
   const timeDisplayLabel = timeDisplay === "total" ? "Show time left" : "Show total time";
   const fill = useMotionValue(0);
   useAnimationFrame(() => {
-    fill.set(scrub ?? (duration > 0 ? Math.min(1, Math.max(0, now() / duration)) : 0));
+    // In steps under a pixel, so the bar is only drawn again when it has moved.
+    fill.set(scrub ?? (duration > 0 ? Math.round(Math.min(1, Math.max(0, now() / duration)) * 1500) / 1500 : 0));
   });
   const fillWidth = useTransform(fill, (f) => `${f * 100}%`);
   const fracAt = (e: ReactPointerEvent<HTMLDivElement>) => {

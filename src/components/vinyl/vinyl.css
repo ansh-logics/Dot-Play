@@ -12,6 +12,8 @@
 }
 
 .vinyl-disc {
+  /* A layer of its own: turned by the graphics card, not painted again for every frame. */
+  will-change: transform;
   position: absolute;
   inset: 4%;
   border-radius: 50%;
@@ -132,12 +134,18 @@
    CSS-only: a slow spin that pauses in place, and an arm that lifts when paused. */
 
 .vinyl--mini .vinyl-disc {
-  animation: vinyl-spin 5s linear infinite;
+  /* 30 steps a second: smooth at this size, on any screen. */
+  animation: vinyl-spin 5s steps(150) infinite;
   animation-play-state: paused;
 }
 
 .vinyl--mini.is-playing .vinyl-disc {
   animation-play-state: running;
+}
+
+/* Unseen behind the full player. */
+.music-app-layout:has(> .np-root) .vinyl--mini .vinyl-disc {
+  animation-play-state: paused;
 }
 
 .vinyl--mini .vinyl-arm {

@@ -1,5 +1,6 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { motion, useAnimationFrame, useMotionValue, useTransform } from "motion/react";
+import { frameGate } from "../../lib/windowAway";
 import { SettledArt } from "./SettledArt";
 import type { SettledArtwork } from "./useSettledArtwork";
 import type { SearchResult } from "../../lib/search";
@@ -57,7 +58,11 @@ export function CassetteTape({ track, art, isPlaying, currentTime, duration, red
   const leftScale = useTransform(leftR, (r) => r / FULL_R);
   const rightScale = useTransform(rightR, (r) => r / FULL_R);
 
-  useAnimationFrame((_, dt) => {
+  // The reels turn slowly: 30 drawings a second look the same as more.
+  const [gate] = useState(() => frameGate(30));
+  useAnimationFrame((_, elapsed) => {
+    const dt = gate(elapsed);
+    if (dt === null) return;
     const target = progressOf();
     if (reduceMotion) {
       wound.set(target);

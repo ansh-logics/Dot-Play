@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-device-library-add-folders"
+description = "Enables the device_library_add_folders command without any pre-configured scope."
+commands.allow = ["device_library_add_folders"]
+
+[[permission]]
+identifier = "deny-device-library-add-folders"
+description = "Denies the device_library_add_folders command without any pre-configured scope."
+commands.deny = ["device_library_add_folders"]

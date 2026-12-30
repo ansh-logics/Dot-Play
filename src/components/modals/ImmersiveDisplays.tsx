@@ -4,19 +4,25 @@ import {
   listDisplays,
   loadDisplayChoices,
   saveDisplayChoice,
-  type DisplayChoice,
   type ImmersiveDisplay,
+  type ImmersiveView,
 } from "../../lib/immersive";
+import { useAppSkin } from "../../lib/appTheme";
+import { defaultMode, loadModes, saveMode, SIGNATURE_MODES, type Needs, type SignatureMode } from "../../lib/signatureModes";
 
-const CHOICES: Array<{ id: DisplayChoice; label: string }> = [
+type Shown = ImmersiveView | SignatureMode | "off";
+
+const OFF = { id: "off", label: "Off" } as const;
+const GLASS_VIEWS: Array<{ id: Shown; label: string; needs?: Needs }> = [
   { id: "stage", label: "Clock" },
   { id: "lyrics", label: "Lyrics" },
   { id: "kinetic", label: "Kinetic" },
   { id: "art", label: "Artwork" },
-  { id: "off", label: "Off" },
+  OFF,
 ];
+const SIGNATURE_VIEWS: typeof GLASS_VIEWS = [...SIGNATURE_MODES, OFF];
 
-const LABEL: Record<DisplayChoice, string> = { stage: "Clock", lyrics: "Lyrics", kinetic: "Kinetic", art: "Artwork", off: "Off" };
+const isMode = (id: Shown): id is SignatureMode => SIGNATURE_MODES.some((m) => m.id === id);
 
 /** The map's drawing area; it's drawn as percentages, so it fits any modal width. */
 const MAP_W = 420;
@@ -26,11 +32,15 @@ const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
 /**
  * Settings' display picker: the displays drawn as they're arranged (like macOS Displays
- * settings). Click one, then pick what it shows, or turn it off.
+ * settings). Click one, then pick what it shows, or turn it off. Signature and Glass each have
+ * their own ways to fill a display; which displays are off is the same for both.
  */
 export function ImmersiveDisplays() {
   const [displays, setDisplays] = useState<ImmersiveDisplay[] | null>(null);
   const [choices, setChoices] = useState(loadDisplayChoices);
+  const [modes, setModes] = useState(loadModes);
+  const signature = useAppSkin() === "signature";
+  const views = signature ? SIGNATURE_VIEWS : GLASS_VIEWS;
   const [selected, setSelected] = useState(0);
 
   useEffect(() => {
@@ -66,15 +76,26 @@ export function ImmersiveDisplays() {
 
   if (!displays?.length) return null;
 
-  const choiceOf = (index: number): DisplayChoice => choices[displays[index].key] ?? defaultView(index);
+  const choiceOf = (index: number): Shown => {
+    const { key } = displays[index];
+    const view = choices[key] ?? defaultView(index);
+    return signature && view !== "off" ? (modes[key] ?? defaultMode(index)) : view;
+  };
   const onCount = displays.filter((_, i) => choiceOf(i) !== "off").length;
   const current = displays[Math.min(selected, displays.length - 1)];
   const currentIndex = displays.indexOf(current);
   const currentChoice = choiceOf(currentIndex);
 
-  const choose = (choice: DisplayChoice) => {
-    saveDisplayChoice(current.key, choice);
-    setChoices((prev) => ({ ...prev, [current.key]: choice }));
+  const choose = (choice: Shown) => {
+    const { key } = current;
+    if (isMode(choice)) {
+      saveMode(key, choice);
+      setModes((prev) => ({ ...prev, [key]: choice }));
+      if (currentChoice !== "off") return;
+    }
+    const view = isMode(choice) ? defaultView(currentIndex) : choice;
+    saveDisplayChoice(key, view);
+    setChoices((prev) => ({ ...prev, [key]: view }));
   };
 
   return (
@@ -94,7 +115,7 @@ export function ImmersiveDisplays() {
               onClick={() => setSelected(i)}
             >
               {d.isAppDisplay && <span className="im-display-dot" aria-label="dot(.)music is on this display" />}
-              <span className="im-display-view">{LABEL[choice]}</span>
+              <span className="im-display-view">{views.find((v) => v.id === choice)?.label}</span>
               {layout[i].roomy && <span className="im-display-name">{d.name}</span>}
             </button>
           );
@@ -111,7 +132,7 @@ export function ImmersiveDisplays() {
           </span>
         </div>
         <div className="settings-segmented" role="radiogroup" aria-label={`${current.name} shows`}>
-          {CHOICES.map(({ id, label }) => {
+          {views.map(({ id, label, needs }) => {
             // At least one display always shows immersive mode.
             const disabled = id === "off" && currentChoice !== "off" && onCount <= 1;
             return (
@@ -122,7 +143,15 @@ export function ImmersiveDisplays() {
                 aria-checked={currentChoice === id}
                 className={currentChoice === id ? "is-on" : undefined}
                 disabled={disabled}
-                title={disabled ? "At least one display shows immersive mode" : undefined}
+                title={
+                  disabled
+                    ? "At least one display shows immersive mode"
+                    : needs === "words"
+                      ? "River steps in for songs without a time for every word"
+                      : needs === "lines"
+                        ? "The clock steps in for songs without synced lyrics"
+                        : undefined
+                }
                 onClick={() => choose(id)}
               >
                 {label}

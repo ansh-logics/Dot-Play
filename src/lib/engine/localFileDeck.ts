@@ -1,7 +1,8 @@
 import type { DeckError, DeckStats, DeckTrack, PlaybackDeck, PlaybackState } from "./deck";
 
 /**
- * A deck that plays a downloaded file when the song has one, and the YouTube deck otherwise.
+ * A deck that plays a file when the song has one (a downloaded song, or one from the listener's
+ * own folders), and the YouTube deck otherwise.
  *
  * The file plays in an <audio> element straight from disk, so a lossless or Hi-Res FLAC is
  * decoded at its own sample rate and bit depth (no lossy re-encode on the way). Everything
@@ -9,12 +10,20 @@ import type { DeckError, DeckStats, DeckTrack, PlaybackDeck, PlaybackState } fro
  * calls, so the rest of the app doesn't know which one is playing.
  */
 
-/** A downloaded file for a song, as the downloads store knows it. */
+/** The file for a song. */
 export interface LocalFile {
   /** URL the webview can load (the file path through the asset protocol). */
   url: string;
   /** Shown in "Stats for nerds", e.g. "Lossless file · 24-bit / 96 kHz". */
   label: string;
+  /** The song exists only as this file: when it can't be played, this says why (it ends a
+   *  "Skipped …:" sentence) and YouTube is not asked. Null: play it from YouTube then. */
+  onlyHere?: string | null;
+}
+
+/** A song whose file isn't there any more, and that YouTube doesn't have. */
+export interface MissingFile {
+  missing: string;
 }
 
 export interface LocalAwareDeckEvents {
@@ -36,10 +45,12 @@ export interface LocalAwareDeck extends PlaybackDeck {
 export function localAwareDeck(
   youtube: PlaybackDeck,
   audio: HTMLAudioElement,
-  findFile: (videoId: string) => LocalFile | null,
+  findFile: (videoId: string) => LocalFile | MissingFile | null | Promise<LocalFile | MissingFile>,
   events: LocalAwareDeckEvents,
 ): LocalAwareDeck {
   let local: { videoId: string; file: LocalFile } | null = null;
+  /** Why the song loaded now can't play, kept until the listener asks to hear it. */
+  let broken: string | null = null;
   /** Where to start the file once its length is known (a seek before metadata is lost). */
   let pendingStart = 0;
   let pendingAutoplay = false;
@@ -60,7 +71,18 @@ export function localAwareDeck(
     audio.load();
   };
 
+  /** After the current call: the queue moves to this song only once `load` has returned. */
+  const reportBroken = () => {
+    const song = local;
+    setTimeout(() => {
+      if (song && local === song && broken) {
+        events.onError({ message: `Can't play this song: ${broken}`, unplayable: true, reason: broken });
+      }
+    }, 0);
+  };
+
   const playFile = () => {
+    if (broken) return reportBroken();
     void audio.play().catch(() => {
       // Autoplay refused or the file vanished: the "error" listener handles a broken file;
       // a refused play just leaves the song paused.
@@ -91,7 +113,15 @@ export function localAwareDeck(
   /** The file can't be read: play the same song from YouTube instead. */
   const onFileError = () => {
     if (!local) return;
-    const { videoId } = local;
+    const { videoId, file } = local;
+    if (file.onlyHere) {
+      if (broken) return;
+      broken = file.onlyHere;
+      loading = false;
+      if (pendingAutoplay || !audio.paused) reportBroken();
+      else emit("paused");
+      return;
+    }
     const startSeconds = audio.currentTime || pendingStart;
     const autoplay = pendingAutoplay || !audio.paused;
     local = null;
@@ -112,6 +142,18 @@ export function localAwareDeck(
     audio.muted = muted;
   };
 
+  const startFile = (file: LocalFile | MissingFile) => {
+    if ("missing" in file) {
+      broken = file.missing;
+      loading = false;
+      if (pendingAutoplay) reportBroken();
+      else emit("paused");
+      return;
+    }
+    audio.src = file.url;
+    audio.load();
+  };
+
   const deck: LocalAwareDeck = {
     source: "youtube",
     isLocal: () => local !== null,
@@ -120,27 +162,39 @@ export function localAwareDeck(
       if (!file) {
         if (local) {
           local = null;
+          broken = null;
           stopFile();
         }
         youtube.load(track, { startSeconds, autoplay });
         return;
       }
       if (!local) youtube.pause();
-      local = { videoId: track.videoId, file };
+      const known = file instanceof Promise || "missing" in file ? { url: "", label: "" } : file;
+      const song = { videoId: track.videoId, file: known };
+      // The song before goes quiet at once, not when this one's file has been found.
+      if (file instanceof Promise && local) stopFile();
+      local = song;
+      broken = null;
       bufferingEvents = 0;
       hasPlayed = false;
       pendingStart = startSeconds;
       pendingAutoplay = autoplay;
       loading = true;
       applyVolume();
-      audio.src = file.url;
-      audio.load();
+      if (file instanceof Promise) {
+        void file.then((found) => {
+          if (local !== song) return;
+          if (!("missing" in found)) song.file = found;
+          startFile(found);
+        });
+      } else startFile(file);
       emit(autoplay ? "buffering" : "unstarted");
     },
     play: () => {
       if (!local) return youtube.play();
       pendingAutoplay = true;
-      playFile();
+      // Still being found: it starts by itself then.
+      if (broken || local.file.url) playFile();
     },
     pause: () => {
       if (!local) return youtube.pause();

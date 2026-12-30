@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-device-library-remove-folder"
+description = "Enables the device_library_remove_folder command without any pre-configured scope."
+commands.allow = ["device_library_remove_folder"]
+
+[[permission]]
+identifier = "deny-device-library-remove-folder"
+description = "Denies the device_library_remove_folder command without any pre-configured scope."
+commands.deny = ["device_library_remove_folder"]

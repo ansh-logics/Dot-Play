@@ -1061,7 +1061,7 @@ html[data-theme="light"] .dlib-fan-card {
 }
 
 .dlib-bars.is-playing i {
-  animation: dlib-bar 0.9s ease-in-out infinite;
+  animation: dlib-bar 0.9s steps(9) infinite;
 }
 
 .dlib-bars.is-playing i:nth-child(2) {

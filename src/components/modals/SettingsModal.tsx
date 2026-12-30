@@ -225,7 +225,7 @@ export function SettingsModal({
             <span className="settings-section-title">Immersive mode</span>
             <div className="settings-row">
               <div className="settings-row-text">
-                <span className="settings-label">Clock and song on your displays</span>
+                <span className="settings-label">The song on your whole display</span>
                 <span className="settings-desc">Its key works anywhere in the app (Settings, Shortcuts shows it). Esc steps back to the player.</span>
               </div>
               <button

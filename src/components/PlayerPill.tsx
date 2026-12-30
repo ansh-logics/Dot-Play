@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { ListMusic, Loader2, Maximize2, MonitorPlay, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
+import { DOWNLOADS } from "../lib/features";
 import { ArtworkImage } from "./ArtworkImage";
 import { ArtistLinks } from "./ArtistLinks";
 import { LikeButton } from "./LikeButton";
@@ -133,7 +134,7 @@ export const PlayerPill = memo(function PlayerPill({
             </div>
           </div>
           <LikeButton className="player-pill-like" size={16} videoId={track.videoId} enabled={canLike} onToggle={onToggleLike} />
-          <DownloadButton className="player-pill-like" size={15} track={track} />
+          {DOWNLOADS && <DownloadButton className="player-pill-like" size={15} track={track} />}
         </div>
 
         <div className="player-pill-transport">

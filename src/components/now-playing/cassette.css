@@ -195,6 +195,8 @@
 
 /* The white plastic hub with its six drive teeth: this is what you see turning. */
 .cassette-hub {
+  /* Turned as a layer, not painted again for every frame. */
+  will-change: transform;
   position: absolute;
   top: 4.4cqw;
   width: 9.2cqw;

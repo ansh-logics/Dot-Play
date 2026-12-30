@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { emitTo, listen } from "@tauri-apps/api/event";
 import { fetchLyricsMultiProvider, type TrackLyrics } from "../lib/lyrics";
@@ -62,7 +62,10 @@ export function useImmersiveData() {
     };
   }, []);
 
-  return { np, state };
+  // A cover that is a saved file comes with the state instead.
+  const cover = np && !np.artworkUrl && state?.cover?.videoId === np.videoId ? state?.cover?.url : undefined;
+  const song = useMemo(() => (np && cover ? { ...np, artworkUrl: cover } : np), [np, cover]);
+  return { np: song, state };
 }
 
 /**
@@ -124,6 +127,35 @@ export function useDisplays(): DisplaysState {
   }, []);
 
   return { displays, off, count };
+}
+
+/** The controls and the pointer hide after this long without the mouse moving. */
+const CONTROLS_HIDE_MS = 2600;
+
+/** Shows the controls and the pointer while the mouse moves, or when `reveal` is called. */
+export function useControlsReveal() {
+  const [visible, setVisible] = useState(false);
+  const timer = useRef(0);
+  const reveal = useCallback(() => {
+    setVisible(true);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setVisible(false), CONTROLS_HIDE_MS);
+  }, []);
+  useEffect(() => {
+    // The first event is often the window appearing under a still pointer.
+    let last: { x: number; y: number } | null = null;
+    const onMove = (event: MouseEvent) => {
+      const moved = last && Math.hypot(event.clientX - last.x, event.clientY - last.y) > 3;
+      last = { x: event.clientX, y: event.clientY };
+      if (moved) reveal();
+    };
+    window.addEventListener("mousemove", onMove);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.clearTimeout(timer.current);
+    };
+  }, [reveal]);
+  return { visible, reveal };
 }
 
 /** The current time, updated on each second boundary. */

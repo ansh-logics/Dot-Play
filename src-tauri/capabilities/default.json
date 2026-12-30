@@ -30,6 +30,8 @@
     "allow-get-library-tab",
     "allow-record-playback",
     "allow-save-queue-session",
+    "allow-load-settings",
+    "allow-save-settings",
     "allow-get-queue-session",
     "allow-get-related-recommendations",
     "allow-get-song-album",
@@ -128,6 +130,12 @@
     "allow-offline-extras-save",
     "allow-offline-extras-read-lyrics",
     "allow-offline-extras-cover",
-    "allow-offline-extras-remove"
+    "allow-offline-extras-remove",
+    "allow-device-library-load",
+    "allow-device-library-scan",
+    "allow-device-library-add-folders",
+    "allow-device-library-add-computer",
+    "allow-device-library-remove-folder",
+    "allow-device-library-lyrics"
   ]
 }

@@ -90,12 +90,26 @@
     radial-gradient(60% 55% at 100% 100%, color-mix(in srgb, var(--theme-b) 30%, transparent), transparent 70%);
 }
 
+/* Soft by their gradient, not by a blur filter, and moved in small steps (about 12 a second, half a
+   pixel each): the glass above has to blur the page again after every move, which kept graphics
+   cards busy at the screen's full speed. */
 .artwork-blob {
+  --soft: 90px;
   position: absolute;
-  width: 46vmax;
-  height: 46vmax;
-  border-radius: 50%;
-  filter: blur(90px);
+  --size: 46vmax;
+  width: calc(var(--size) + 2 * var(--soft));
+  height: calc(var(--size) + 2 * var(--soft));
+  background: radial-gradient(
+    closest-side,
+    var(--blob) calc(100% - 4 * var(--soft)),
+    color-mix(in srgb, var(--blob) 93%, transparent) calc(100% - 3 * var(--soft)),
+    color-mix(in srgb, var(--blob) 80%, transparent) calc(100% - 2.5 * var(--soft)),
+    color-mix(in srgb, var(--blob) 62%, transparent) calc(100% - 2 * var(--soft)),
+    color-mix(in srgb, var(--blob) 38%, transparent) calc(100% - 1.4 * var(--soft)),
+    color-mix(in srgb, var(--blob) 15%, transparent) calc(100% - 0.8 * var(--soft)),
+    color-mix(in srgb, var(--blob) 4%, transparent) calc(100% - 0.3 * var(--soft)),
+    transparent
+  );
   opacity: 0;
   transition: opacity 0.8s ease;
   will-change: transform;
@@ -106,36 +120,34 @@
 }
 
 .artwork-blob--a {
-  background: var(--theme-a);
-  top: -18vmax;
-  left: -10vmax;
-  animation: artwork-drift-a 46s ease-in-out infinite alternate;
+  --blob: var(--theme-a);
+  top: calc(-18vmax - var(--soft));
+  left: calc(-10vmax - var(--soft));
+  animation: artwork-drift-a 46s steps(552) infinite alternate;
 }
 
 .artwork-blob--b {
-  background: var(--theme-b);
-  bottom: -20vmax;
-  right: -12vmax;
-  animation: artwork-drift-b 54s ease-in-out infinite alternate;
+  --blob: var(--theme-b);
+  bottom: calc(-20vmax - var(--soft));
+  right: calc(-12vmax - var(--soft));
+  animation: artwork-drift-b 54s steps(648) infinite alternate;
 }
 
 .artwork-blob--c {
-  background: var(--theme-c);
-  top: 30%;
-  left: 40%;
-  width: 34vmax;
-  height: 34vmax;
-  animation: artwork-drift-c 62s ease-in-out infinite alternate;
+  --blob: var(--theme-c);
+  --size: 34vmax;
+  top: calc(30% - var(--soft));
+  left: calc(40% - var(--soft));
+  animation: artwork-drift-c 62s steps(744) infinite alternate;
 }
 
 .artwork-blob--d {
-  background: var(--accent-red);
-  top: 55%;
-  left: -8vmax;
-  width: 26vmax;
-  height: 26vmax;
+  --blob: var(--accent-red);
+  --size: 26vmax;
+  top: calc(55% - var(--soft));
+  left: calc(-8vmax - var(--soft));
   opacity: 0;
-  animation: artwork-drift-b 70s ease-in-out infinite alternate-reverse;
+  animation: artwork-drift-b 70s steps(840) infinite alternate-reverse;
 }
 
 .artwork-backdrop.has-mesh .artwork-blob--d {
@@ -165,7 +177,8 @@
 }
 
 /* They hold still when there is no music, when the full player covers them, and when they are
-   switched off (and so unseen). */
+   switched off (and so unseen), or another window is in use. */
+html.is-away .artwork-blob,
 .artwork-backdrop.is-paused .artwork-blob,
 .artwork-backdrop:not(.has-mesh) .artwork-blob {
   animation-play-state: paused;

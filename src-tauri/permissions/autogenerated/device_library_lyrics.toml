@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-device-library-lyrics"
+description = "Enables the device_library_lyrics command without any pre-configured scope."
+commands.allow = ["device_library_lyrics"]
+
+[[permission]]
+identifier = "deny-device-library-lyrics"
+description = "Denies the device_library_lyrics command without any pre-configured scope."
+commands.deny = ["device_library_lyrics"]

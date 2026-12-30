@@ -273,6 +273,8 @@ export function loadArtworkPalette(url: string): Promise<ArtworkPalette | null> 
   const promise = new Promise<ArtworkPalette | null>((resolve) => {
     const img = new Image()
     img.crossOrigin = "anonymous"
+    // Google's picture server refuses pages that say they come from localhost.
+    img.referrerPolicy = "no-referrer"
     img.decoding = "async"
     img.onload = () => {
       let palette: ArtworkPalette | null = null

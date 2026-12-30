@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen as listenEvent } from "@tauri-apps/api/event";
+import { isDeviceId, UNKNOWN_ARTIST } from "./deviceId";
 import type { PlaybackState } from "./engine/deck";
 import { cleanDisplayTitle } from "./displayText";
 import { cleanArtistName } from "./lyrics";
@@ -74,7 +75,7 @@ export function buildListen(track: Pick<SearchResult, "videoId" | "title" | "art
     track: cleanDisplayTitle(track.title),
     duration: duration > 0 ? Math.round(duration) : undefined,
     startedAt: Math.round(startedAt),
-    videoId: track.videoId,
+    videoId: isDeviceId(track.videoId) ? undefined : track.videoId,
   };
 }
 
@@ -142,6 +143,8 @@ export function useScrobbler({ track, playerState, clock, duration }: ScrobblerO
   const onTick = useEffectEvent(() => {
     const current = play.current;
     if (!on || !track || !current || current.videoId !== track.videoId) return;
+    // A file with no artist in it isn't a listen the services could place.
+    if (isDeviceId(track.videoId) && track.artist === UNKNOWN_ARTIST) return;
     const position = clock.get();
     if (tracker.update(position, playing)) {
       startPlay(track.videoId);

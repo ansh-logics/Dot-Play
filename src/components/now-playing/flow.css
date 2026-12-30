@@ -256,18 +256,20 @@
 
 .flow-card-live i {
   width: 3px;
-  height: 40%;
+  height: 100%;
   border-radius: 2px;
   background: #fff;
+  transform: scaleY(0.4);
+  transform-origin: bottom;
 }
 
-.flow-card-live.is-playing i { animation: flow-eq 0.9s ease-in-out infinite; }
+.flow-card-live.is-playing i { animation: flow-eq 0.9s steps(9) infinite; }
 .flow-card-live.is-playing i:nth-child(2) { animation-delay: -0.3s; }
 .flow-card-live.is-playing i:nth-child(3) { animation-delay: -0.6s; }
 
 @keyframes flow-eq {
-  0%, 100% { height: 30%; }
-  50% { height: 100%; }
+  0%, 100% { transform: scaleY(0.3); }
+  50% { transform: scaleY(1); }
 }
 
 .flow-card:focus-visible .flow-card-frame { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: 3px; }
