@@ -55,7 +55,7 @@ look() {
   sleep 22
   shot "$name-1-home"
   check_filled "$name-1-home"
-  click 107 447
+  click 107 532
   sleep 6
   shot "$name-2-settings"
   pkill dot-music || true

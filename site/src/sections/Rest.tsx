@@ -333,8 +333,12 @@ export const FAQ = [
     a: "The installer isn't code-signed yet, so SmartScreen doesn't recognise it. Click More info, then Run anyway. You only need to do this once; updates install themselves.",
   },
   {
+    q: "Can it play my own music files?",
+    a: "Yes, on the desktop. Open On device in the sidebar and add your folders: the songs are sorted by folder, song, album and artist, and hi-res files play straight from your disk. Apple Lossless and AIFF files play on the Mac, but may not on Windows or Linux.",
+  },
+  {
     q: "What is immersive mode?",
-    a: "A full-screen clock with the song that's playing, on as many displays as you like. Each display shows the clock, big synced lyrics or the artwork, in your player style. Press I in the app to start it; Esc takes you back to the player.",
+    a: "The song that's playing in full screen, on as many displays as you like. In the Signature look the lyrics are part of the picture, in six modes: River, Wave, Orbit, Mercury, Bounce and Clock. In Glass each display shows a clock, big synced lyrics or the artwork. Press I in the app to start it; Esc takes you back to the player.",
   },
   {
     q: "Can it run as a screensaver?",

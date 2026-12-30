@@ -26,4 +26,5 @@ credited in the release notes, unless you'd rather not be.
 ## Supported versions
 
 Only the latest release gets security fixes. Installed apps update themselves, so a fix reaches
-everyone on macOS and Windows within hours of the release.
+everyone on macOS, Windows and Linux (AppImage) within hours of the release. The Linux `.deb` and
+the Android app are updated by hand.

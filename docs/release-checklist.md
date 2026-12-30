@@ -29,7 +29,12 @@ when you have the machine, or ask a tester in the Discord (#windows, #linux) to 
 ## Around playback
 
 - [ ] Lyrics appear and follow the song; the lyrics view in Now Playing and in immersive mode.
-- [ ] The player styles (Apple, Nothing, Vinyl, Cassette) switch and look right.
+- [ ] The player styles switch and look right: Signature, S-Curve, Orbit and Wave in Signature; Flow,
+      Apple, Nothing, Vinyl and Cassette in Glass.
+- [ ] The look, the player style and other settings are still there after quitting and opening the
+      app twice (in a finished build, not `tauri dev`).
+- [ ] On device: a folder can be added, its songs are listed and one plays.
+- [ ] The immersive modes open in both looks.
 - [ ] The menu bar / tray player shows the song and its controls work.
 - [ ] System-wide keys (Settings → Shortcuts) work with the app in the background.
 - [ ] Last.fm: Settings → Scrobbling shows Connect (not "Not available in this build"), and a

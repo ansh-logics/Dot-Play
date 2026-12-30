@@ -30,6 +30,7 @@ body:
         - Windows 10
         - Windows 11
         - Linux
+        - Android
     validations:
       required: true
   - type: input
@@ -37,7 +38,7 @@ body:
     attributes:
       label: dot(.)music version
       description: Settings → About shows it.
-      placeholder: "1.8.1"
+      placeholder: "2.2.0"
     validations:
       required: true
   - type: input
