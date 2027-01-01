@@ -434,6 +434,21 @@ object QueueStore {
         startCurrent()
     }
 
+    /** Plays one song at once and leaves what is waiting as it is. */
+    fun playAlone(song: Song) {
+        if (!QueueManager.isValid(song)) return
+        cancelCrossfade()
+        radioPlayJob?.cancel()
+        consecutiveErrors = 0
+        updateSession(QueueManager.playAlone(_session.value, song))
+        startCurrent()
+    }
+
+    /** Plays a song out of the queue. The others stay where they are. */
+    fun playQueued(index: Int) {
+        playAlone(_session.value.upcoming.getOrNull(index)?.song ?: return)
+    }
+
     fun playNext(song: Song) {
         val result = QueueManager.playNext(_session.value, song)
         if (!result.accepted) {
@@ -1031,7 +1046,7 @@ object QueueStore {
                         if (latest.current?.videoId == current.videoId && latest.upcoming.isEmpty()) {
                             updateSession(
                                 latest.copy(
-                                    upcoming = songs.map { QueuedSong(it, userQueued = false) },
+                                    upcoming = songs.map { QueuedSong(it, suggested = true) },
                                 ),
                             )
                             syncUpcoming()
@@ -1061,8 +1076,8 @@ object QueueStore {
         }
     }
 
-    internal fun Song.toMediaItem(): MediaItem =
-        MediaItem.Builder()
+    internal fun Song.toMediaItem(): MediaItem {
+        return MediaItem.Builder()
             .setUri(Uri.parse("dotmusic://watch?v=$videoId"))
             .setMediaId(videoId)
             .setMediaMetadata(
@@ -1073,6 +1088,7 @@ object QueueStore {
                     .build(),
             )
             .build()
+    }
 
     private fun Song.toJson(): JsonObject = buildJsonObject {
         put("videoId", videoId)
@@ -1095,6 +1111,7 @@ object QueueStore {
                     addJsonObject {
                         put("song", q.song.toJson())
                         put("userQueued", q.userQueued)
+                        put("suggested", q.suggested)
                     }
                 }
             }
@@ -1158,7 +1175,8 @@ object QueueStore {
                     val obj = elem as? JsonObject ?: return@mapNotNull null
                     val song = (obj["song"] as? JsonObject)?.toSong() ?: return@mapNotNull null
                     val userQueued = (obj["userQueued"] as? JsonPrimitive)?.booleanOrNull ?: false
-                    QueuedSong(song = song, userQueued = userQueued)
+                    val suggested = (obj["suggested"] as? JsonPrimitive)?.booleanOrNull ?: false
+                    QueuedSong(song = song, userQueued = userQueued, suggested = suggested)
                 }
                 .orEmpty()
             val isAutoplay = (root["isAutoplay"] as? JsonPrimitive)?.booleanOrNull ?: false

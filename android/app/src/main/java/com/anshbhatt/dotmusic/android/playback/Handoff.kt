@@ -4,6 +4,7 @@ import com.anshbhatt.dotmusic.android.data.Song
 import com.anshbhatt.dotmusic.android.data.link.RemoteNowPlaying
 import com.anshbhatt.dotmusic.android.data.link.RemoteQueueItem
 import com.anshbhatt.dotmusic.android.data.link.RemoteSearchResult
+import com.anshbhatt.dotmusic.android.local.PhoneId
 
 sealed interface Device {
     val id: String
@@ -72,6 +73,7 @@ object Handoff {
         val rest = ArrayList<Song>(minOf(QUEUE_CAP, songs.size - index - 1))
         for (i in (index + 1) until songs.size) {
             val s = songs[i]
+            if (PhoneId.isSong(s.videoId)) continue // A file on this phone can't be played anywhere else.
             if (seen.add(s.videoId)) {
                 rest.add(s)
                 if (rest.size >= QUEUE_CAP) break

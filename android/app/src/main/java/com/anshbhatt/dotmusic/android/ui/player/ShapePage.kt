@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.isUnspecified
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -71,16 +72,17 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.anshbhatt.dotmusic.android.data.lyrics.Lyrics
 import com.anshbhatt.dotmusic.android.data.lyrics.LyricsStore
 import com.anshbhatt.dotmusic.android.data.lyrics.SyncType
 import com.anshbhatt.dotmusic.android.ui.CardCorners
 import com.anshbhatt.dotmusic.android.ui.CoverWash
 import com.anshbhatt.dotmusic.android.ui.DotType
+import com.anshbhatt.dotmusic.android.ui.FINE_COVER
 import com.anshbhatt.dotmusic.android.ui.Geist
 import com.anshbhatt.dotmusic.android.ui.LandsPoster
 import com.anshbhatt.dotmusic.android.ui.LoadState
-import com.anshbhatt.dotmusic.android.ui.LocalReduceEffects
 import com.anshbhatt.dotmusic.android.ui.PosterCut
 import com.anshbhatt.dotmusic.android.ui.SquircleShape
 import com.anshbhatt.dotmusic.android.ui.cardOn
@@ -111,9 +113,6 @@ private const val THUMB = 80f
 /** The gap between two covers while a finger moves them. */
 private const val COVER_GAP = 12f
 
-/** Pixels of the finer cover: enough for a whole screen, and still a small download. */
-private const val FINE = 1400
-
 /** Fainter than this is nothing. */
 private const val UNSEEN = 0.004f
 
@@ -134,6 +133,7 @@ internal fun <P : ShapePlan> ShapePage(
     actions: PlayerActions,
     plan: (PageRoom) -> P,
     modifier: Modifier = Modifier,
+    look: @Composable () -> PlayerLook = { pageLook() },
     page: @Composable BoxScope.(P, LyricsPull) -> Unit,
 ) {
     val screen = LocalDensity.current
@@ -172,8 +172,8 @@ internal fun <P : ShapePlan> ShapePage(
                 throw e
             }
         }
-        // Nothing here is on a card, so it has the page's own colours.
-        CompositionLocalProvider(LocalPlayerLook provides pageLook(), LocalLyricsPull provides pull, LocalDensity provides density) {
+        // Nothing here is on a card, so it has the page's own colours, or the ones for a cover that is the page.
+        CompositionLocalProvider(LocalPlayerLook provides look(), LocalLyricsPull provides pull, LocalDensity provides density) {
             LeftToRight { Box(Modifier.fillMaxSize().playerDrag(pull, actions.close)) { page(place, pull) } }
         }
     }
@@ -343,9 +343,9 @@ internal fun ShapeCover(
     CoverTouch(actions, deck, w, height.shut, pull) { pressed = it }
 }
 
-/** The covers of the deck next to each other; a finger or the next song moves them on. */
+/** The covers of the deck next to each other; a finger or the next song moves them on. [px] is how fine the one in front gets. */
 @Composable
-internal fun Covers(deck: SongDeck, w: Float, picture: @Composable BoxScope.() -> Modifier) {
+internal fun Covers(deck: SongDeck, w: Float, px: Int = FINE_COVER, picture: @Composable BoxScope.(DeckCard) -> Modifier) {
     val empty = LocalPlayerLook.current.soft
     val rested = rememberRested()
     deck.cards.forEachIndexed { i, card ->
@@ -359,22 +359,22 @@ internal fun Covers(deck: SongDeck, w: Float, picture: @Composable BoxScope.() -
                     }
                     .background(empty),
             ) {
-                DeckCover(card.song, 800, picture())
-                val art = card.song.thumbnail
-                if (rested && i == deck.front && thumb(art, FINE) != thumb(art, 800)) DeckCover(card.song, FINE, picture())
+                val place = picture(card)
+                DeckCover(card.song, 800, place)
+                if (rested && i == deck.front) FinerCover(card.song.thumbnail, px, place)
             }
         }
     }
 }
 
 /**
- * Over a whole screen the usual cover is a little soft. This turns true once the page is at rest: then the one in front
+ * The usual cover is a little soft on a large screen. This turns true once the page is at rest: then the one in front
  * gets a finer one over it.
  */
 @Composable
 internal fun rememberRested(): Boolean {
     var rested by remember { mutableStateOf(false) }
-    val finer = !LocalPlayerPreview.current && !LocalReduceEffects.current
+    val finer = !LocalPlayerPreview.current
     LaunchedEffect(finer) {
         delay(700)
         rested = finer
@@ -382,9 +382,16 @@ internal fun rememberRested(): Boolean {
     return rested
 }
 
+/** The same cover with more pixels, to lie over the usual one. Nothing where there is none. */
+@Composable
+internal fun FinerCover(url: String?, px: Int = FINE_COVER, modifier: Modifier = Modifier) {
+    val fine = thumb(url, px)
+    if (fine != thumb(url, 800)) AsyncImage(model = fine, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
+}
+
 /** The lights go down in the picture as the lyrics come up into it: its own colours, soft and dark. */
 @Composable
-private fun Dusk(imageUrl: String?, pull: LyricsPull) {
+internal fun Dusk(imageUrl: String?, pull: LyricsPull) {
     // On glass the page behind is the same soft picture, so inside the shape it is darker still.
     val dim = if (LocalPlayerLook.current.glass) 0.42f else 0.26f
     CoverWash(imageUrl, Modifier.fillMaxSize().shown { smooth(pull.value) }, dim)

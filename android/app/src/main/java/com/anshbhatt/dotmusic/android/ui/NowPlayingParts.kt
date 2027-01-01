@@ -73,6 +73,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import coil.compose.AsyncImage
+import com.anshbhatt.dotmusic.android.ui.player.FinerCover
+import com.anshbhatt.dotmusic.android.ui.player.rememberRested
 import com.anshbhatt.dotmusic.android.data.lyrics.Lyrics
 import com.anshbhatt.dotmusic.android.playback.RepeatMode
 import kotlin.math.abs
@@ -102,6 +104,7 @@ fun NowPlayingSleeve(
     }
     val shape = RoundedCornerShape(16.dp)
     val maxCap = if (sizeCap.isSpecified) sizeCap else 560.dp
+    val rested = rememberRested()
 
     Box(
         modifier = modifier
@@ -149,6 +152,7 @@ fun NowPlayingSleeve(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
+            if (rested && url == imageUrl) FinerCover(url, modifier = Modifier.fillMaxSize())
         }
     }
 }

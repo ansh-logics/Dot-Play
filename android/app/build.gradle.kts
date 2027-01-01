@@ -13,8 +13,8 @@ android {
         applicationId = "com.anshbhatt.dotmusic.android"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.2.1"
+        versionCode = 8
+        versionName = "1.3.0"
         ndk {
             // Real phones only: 64-bit and 32-bit ARM. Drops x86 emulator libraries from the APK.
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")

@@ -51,13 +51,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.anshbhatt.dotmusic.android.ui.Dot
+import com.anshbhatt.dotmusic.android.ui.FINEST_COVER
 import com.anshbhatt.dotmusic.android.ui.LandsPoster
 import com.anshbhatt.dotmusic.android.ui.LyricSetting
 import com.anshbhatt.dotmusic.android.ui.PosterCut
 import com.anshbhatt.dotmusic.android.ui.away
 import com.anshbhatt.dotmusic.android.ui.ownCover
 import com.anshbhatt.dotmusic.android.ui.posterPlace
-import com.anshbhatt.dotmusic.android.ui.thumb
 import kotlin.math.PI
 import kotlin.math.acos
 import kotlin.math.asin
@@ -78,9 +78,6 @@ import kotlin.math.sqrt
 
 private const val HALF = PI.toFloat()
 private fun degrees(a: Float) = a * 180f / HALF
-
-/** Pixels of the finer cover: this one is as high as the screen. */
-private const val FINEST = 2048
 
 /** The light edge along the cut on glass. */
 private const val RIM = 0.30f
@@ -392,7 +389,7 @@ private fun FlowCover(ui: PlayerUi, actions: PlayerActions, deck: SongDeck, plan
     val cut = remember(plan, dp) { FlowCut(plan, dp) }
     LandsPoster {
         remember(cut, glass, pull) {
-            PosterCut(fromTop = true, aside = plan.aside * dp) { share, ground -> with(cut) { come(share, plan.curve(plan.lead(pull.value)), glass, ground) } }
+            PosterCut(fromTop = true, aside = { plan.aside * dp }) { share, ground -> with(cut) { come(share, plan.curve(plan.lead(pull.value)), glass, ground) } }
         }
     }
     var pressed by remember { mutableStateOf(false) }
@@ -447,8 +444,7 @@ private fun FlowCovers(deck: SongDeck, plan: FlowPlan, pull: LyricsPull, press: 
                     transformOrigin = TransformOrigin(0.5f, 0.3f)
                 }
                 DeckCover(card.song, 800, picture)
-                val art = card.song.thumbnail
-                if (rested && i == deck.front && thumb(art, FINEST) != thumb(art, 800)) DeckCover(card.song, FINEST, picture)
+                if (rested && i == deck.front) FinerCover(card.song.thumbnail, FINEST_COVER, picture)
             }
         }
     }

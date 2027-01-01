@@ -2,16 +2,20 @@ package com.anshbhatt.dotmusic.android.data.lyrics
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.anshbhatt.dotmusic.android.local.PhoneId
+import com.anshbhatt.dotmusic.android.local.PhoneLyrics
 import java.io.File
 import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -36,6 +40,9 @@ object LyricsStore {
     private const val PREFS_NAME = "dot_lyrics"
     private const val KEY_OFFSETS = "offsets"
     private const val PRUNE_EVERY = 50
+
+    /** How long to look for words with times when a song already has some without. */
+    private const val PATIENCE_MS = 6_000L
 
     private val VIDEO_ID_REGEX = Regex("^[A-Za-z0-9_-]{11}$")
 
@@ -188,7 +195,31 @@ object LyricsStore {
         }
     }
 
-    suspend fun lyricsFor(q: LyricsQuery): LyricsPayload? = withContext(Dispatchers.IO) {
+    suspend fun lyricsFor(q: LyricsQuery): LyricsPayload? =
+        if (PhoneId.isSong(q.videoId)) forPhoneSong(q) else fetched(q)
+
+    /**
+     * A song on this phone can have its words in its file, so they are there without internet. Words
+     * without times are only used when nobody has them with times.
+     */
+    private suspend fun forPhoneSong(q: LyricsQuery): LyricsPayload? = withContext(Dispatchers.IO) {
+        val own = PhoneLyrics.of(q.videoId)
+        if (own?.syncedLyrics != null || q.artist.isBlank()) return@withContext own
+        val asked: suspend () -> LyricsPayload? = { fetched(q.copy(videoId = null)) }
+        if (own == null) return@withContext asked()
+        val found = withTimeoutOrNull(PATIENCE_MS) {
+            try {
+                asked()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+        }
+        found?.takeIf { it.syncedLyrics != null || it.ttml != null || it.richSyncJson != null } ?: own
+    }
+
+    private suspend fun fetched(q: LyricsQuery): LyricsPayload? = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         val key = cacheKey(q.videoId, q.title, q.artist)
         val dir = cacheDir

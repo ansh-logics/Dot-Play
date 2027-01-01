@@ -150,6 +150,8 @@ fun LyricsPanel(
     setting: LyricSetting? = null,
     /** Asked when another line is sung: whether the lyrics glide there or are there at once. */
     glides: () -> Boolean = { true },
+    /** Put away, they go back to the line being sung, however far somebody has read on. */
+    shown: Boolean = true,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         when {
@@ -174,6 +176,7 @@ fun LyricsPanel(
                         modifier = Modifier.weight(1f),
                         setting = setting,
                         glides = glides,
+                        shown = shown,
                     )
                 }
             }
@@ -246,6 +249,7 @@ private fun SyncedLyricsBody(
     modifier: Modifier = Modifier,
     setting: LyricSetting? = null,
     glides: () -> Boolean = { true },
+    shown: Boolean = true,
 ) {
     // Words light up frame by frame; whole lines only need to change on time.
     val nowMs by rememberLyricClock(position, isPlaying, restMs = if (lyrics.syncType == SyncType.WORD) 0L else 40L)
@@ -286,8 +290,9 @@ private fun SyncedLyricsBody(
     /** How far a row (its top and its height) still is from there. */
     fun farFromRest(top: Int, height: Int): Float = if (rest != null) top - rest else top + height / 2f - viewportPx * anchorFrac
 
-    // Follow the song: when the line changes, the view resizes (rotation) or new lyrics arrive.
-    LaunchedEffect(focus, viewportPx, rows) {
+    // Follow the song: when the line changes, the view resizes (rotation), new lyrics arrive or they are put away.
+    LaunchedEffect(focus, viewportPx, rows, shown) {
+        if (!shown) pauseUntil = 0L
         if (focus < 0 || focus !in rows.indices || viewportPx == 0) return@LaunchedEffect
         while (true) {
             val remaining = pauseUntil - System.currentTimeMillis()

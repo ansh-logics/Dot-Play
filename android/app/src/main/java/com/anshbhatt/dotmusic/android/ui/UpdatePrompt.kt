@@ -87,7 +87,7 @@ fun UpdatePrompt() {
             ?.lines()
             ?.take(4)
             ?.joinToString("\n")
-            ?: "A new beta is ready."
+            ?: "A new version is ready."
     }
 
     DotDialog(

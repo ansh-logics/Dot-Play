@@ -3,6 +3,7 @@ package com.anshbhatt.dotmusic.android.playback
 import com.anshbhatt.dotmusic.android.data.link.RemoteClient
 import com.anshbhatt.dotmusic.android.data.link.RemoteProtocol
 import com.anshbhatt.dotmusic.android.data.link.RemoteStatus
+import com.anshbhatt.dotmusic.android.local.PhoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -97,7 +98,8 @@ object Devices {
                 }
             }
 
-            _messages.tryEmit("Playing on ${Handoff.deviceName(_active.value)}")
+            val where = Handoff.deviceName(_active.value)
+            _messages.tryEmit(if (PhoneId.isSong(cur?.videoId)) "Connected to $where. Songs on this phone stay here." else "Playing on $where")
             _switching.value = false
         }
     }

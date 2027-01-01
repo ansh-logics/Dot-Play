@@ -117,6 +117,7 @@ private class LibraryActions(
     val currentVideoId: String?,
     val onOpen: (MusicItem) -> Unit,
     val onPlayList: (List<Song>, Int) -> Unit,
+    val onPlaySong: (List<Song>, Int) -> Unit,
     val onPlayNext: (Song) -> Unit,
     val onAddToQueue: (Song) -> Unit,
 )
@@ -136,10 +137,11 @@ fun LibraryScreen(
     onSignIn: () -> Unit,
     onOpen: (MusicItem) -> Unit,
     onPlayList: (List<Song>, Int) -> Unit,
+    onPlaySong: (List<Song>, Int) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
 ) {
-    val actions = LibraryActions(currentVideoId, onOpen, onPlayList, onPlayNext, onAddToQueue)
+    val actions = LibraryActions(currentVideoId, onOpen, onPlayList, onPlaySong, onPlayNext, onAddToQueue)
     if (!signedIn) {
         // What was played on this phone is there without an account.
         LaunchedEffect(Unit) { onSelectHistory() }
@@ -155,11 +157,14 @@ fun LibraryScreen(
     TitleAway(
         scroll = title,
         title = {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = TabEdge, end = TabEdge, top = 4.dp)) {
-                BigTitle("Library", PlainTitleLook, Modifier.weight(1f))
-                AnimatedVisibility(visible = shown.isCollection, enter = fadeIn(tween(200)), exit = fadeOut(tween(150))) {
-                    LayoutSwitch(layout, LibraryLayoutPref::set)
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = TabEdge, end = TabEdge, top = 4.dp)) {
+                    BigTitle("Library", PlainTitleLook, Modifier.weight(1f))
+                    AnimatedVisibility(visible = shown.isCollection, enter = fadeIn(tween(200)), exit = fadeOut(tween(150))) {
+                        LayoutSwitch(layout, LibraryLayoutPref::set)
+                    }
                 }
+                OnThisPhoneCard(onOpen, Modifier.padding(start = TabEdge, end = TabEdge, top = 12.dp, bottom = 4.dp))
             }
         },
         pinned = { Chips(tab, showingHistory, onSelectTab, onSelectHistory) },
@@ -456,7 +461,7 @@ private fun LazyListScope.songRows(items: List<MusicItem>, songs: List<Song>, so
                 song = song,
                 number = null,
                 isCurrent = song.videoId == actions.currentVideoId,
-                onClick = { actions.onPlayList(songs, places[index]) },
+                onClick = { actions.onPlaySong(songs, places[index]) },
                 onPlayNext = { actions.onPlayNext(song) },
                 onAddToQueue = { actions.onAddToQueue(song) },
                 edge = TabEdge,
@@ -511,6 +516,9 @@ private fun SignedOut(history: LoadState<List<HistoryShelf>>, onSignIn: () -> Un
         modifier = Modifier.meltTop(list).fillMaxSize(),
     ) {
         item(key = "title", contentType = "title") { BigTitle("Library", PlainTitleLook, Modifier.padding(horizontal = TabEdge)) }
+        item(key = "phone", contentType = "phone") {
+            OnThisPhoneCard(actions.onOpen, Modifier.padding(start = TabEdge, end = TabEdge, top = 14.dp))
+        }
         item(key = "sign-in", contentType = "sign-in") {
             Column(
                 Modifier

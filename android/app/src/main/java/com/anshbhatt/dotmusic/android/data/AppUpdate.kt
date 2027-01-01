@@ -24,7 +24,7 @@ object AppUpdate {
     const val TAG_PREFIX = "android-v"
 
     /** Pure: parse the GitHub releases JSON array (as returned by GET /repos/{REPO}/releases) and return the newest
-     *  non-draft release whose tag starts with TAG_PREFIX (pre-releases count — this is a beta), or null.
+     *  non-draft release whose tag starts with TAG_PREFIX (pre-releases count too), or null.
      *  version = tag without the prefix. apkUrl = browser_download_url of the first asset whose name ends with ".apk".
      *  pageUrl = html_url. notes = body (first 600 chars). Newest = highest version by compareVersions, not list order. */
     fun pickLatest(json: String): AppRelease? {

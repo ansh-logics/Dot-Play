@@ -50,7 +50,7 @@ fun HomeScreen(
     loadingMore: Boolean,
     currentVideoId: String?,
     isPlaying: Boolean,
-    onPlayList: (List<Song>, Int) -> Unit,
+    onPlaySong: (List<Song>, Int) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     onMood: (MoodTile) -> Unit,
@@ -101,7 +101,7 @@ fun HomeScreen(
                             items = picks,
                             currentVideoId = currentVideoId,
                             isPlaying = isPlaying,
-                            onPlay = { onPlayList(picks, picks.indexOf(it)) },
+                            onPlay = { onPlaySong(picks, picks.indexOf(it)) },
                             onFocus = { focused = it },
                             onTogglePlay = onTogglePlay,
                         )
@@ -125,10 +125,10 @@ fun HomeScreen(
             if (recent.isNotEmpty()) {
                 section("jump_back_in", "Jump back in", "See all", onSeeAll) {
                     if (skin.tiled) {
-                        JumpBackTiles(recent, currentVideoId, onPlayList)
+                        JumpBackTiles(recent, currentVideoId, onPlaySong)
                     } else {
                         val last = remember(recent) { Shelf("Jump back in", recent.take(12)) }
-                        CardShelf(last, currentVideoId, onPlayList, onOpen)
+                        CardShelf(last, currentVideoId, onPlaySong, onOpen)
                     }
                 }
             }
@@ -139,9 +139,9 @@ fun HomeScreen(
                 val columns = skin.tiled && standsInColumns(shelf)
                 section("shelf-$i-${shelf.title}", shelf.title, if (history) "History" else null, onHistory, type = if (columns) "columns" else "cards") {
                     if (columns) {
-                        SongColumns(shelf.items, currentVideoId, onPlayList, onPlayNext, onAddToQueue)
+                        SongColumns(shelf.items, currentVideoId, onPlaySong, onPlayNext, onAddToQueue)
                     } else {
-                        CardShelf(shelf, currentVideoId, onPlayList, onOpen)
+                        CardShelf(shelf, currentVideoId, onPlaySong, onOpen)
                     }
                     if (i == below.lastIndex) LaunchedEffect(shelves.size) { onNearEnd() }
                 }
@@ -150,9 +150,9 @@ fun HomeScreen(
             if (feed !is FeedState.Ready && quickPicks.isNotEmpty()) {
                 section("quick_picks", "Picked for you", "History", onHistory) {
                     if (skin.tiled) {
-                        SongColumns(quickPicks, currentVideoId, onPlayList, onPlayNext, onAddToQueue)
+                        SongColumns(quickPicks, currentVideoId, onPlaySong, onPlayNext, onAddToQueue)
                     } else {
-                        PickedCards(quickPicks, onPlayList)
+                        PickedCards(quickPicks, onPlaySong)
                     }
                 }
             }
@@ -188,7 +188,7 @@ private fun LazyListScope.section(
 
 /** Songs that go with what was on last, while there are no shelves: soft cards in Signature's own shape. */
 @Composable
-private fun PickedCards(songs: List<Song>, onPlayList: (List<Song>, Int) -> Unit) {
+private fun PickedCards(songs: List<Song>, onPlaySong: (List<Song>, Int) -> Unit) {
     CardStrip {
         itemsIndexed(songs, key = { i, song -> "${song.videoId}-$i" }) { i, song ->
             PickCard(
@@ -196,7 +196,7 @@ private fun PickedCards(songs: List<Song>, onPlayList: (List<Song>, Int) -> Unit
                 subtitle = song.artist,
                 image = song.thumbnail,
                 index = i,
-                onClick = { onPlayList(songs, i) },
+                onClick = { onPlaySong(songs, i) },
                 modifier = Modifier.alsoHold(holdForMenu(song)),
             )
         }

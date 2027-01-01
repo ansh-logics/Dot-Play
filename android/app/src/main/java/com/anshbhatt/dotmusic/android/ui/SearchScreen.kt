@@ -52,7 +52,7 @@ private class SearchPage(val body: SearchBody, val results: LoadState<SearchResu
 fun SearchScreen(
     vm: SearchViewModel,
     currentVideoId: String?,
-    onPlayList: (List<Song>, Int) -> Unit,
+    onPlaySong: (List<Song>, Int) -> Unit,
     onOpen: (MusicItem) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
@@ -153,7 +153,7 @@ fun SearchScreen(
                 SearchBody.RESULTS -> {
                     val res = (page.results as? LoadState.Ready)?.value ?: return@AnimatedContent
                     if (page.filter == SearchFilter.ALL) {
-                        AllResults(res, found, currentVideoId, onPlayList, onOpen, onPlayNext, onAddToQueue, onShowAll = vm::setFilter)
+                        AllResults(res, found, currentVideoId, onPlaySong, onOpen, onPlayNext, onAddToQueue, onShowAll = vm::setFilter)
                     } else {
                         ResultsOfOneKind(
                             items = res.of(page.filter),
@@ -161,7 +161,7 @@ fun SearchScreen(
                             hasMore = res.continuation != null,
                             loadingMore = loadingMore,
                             currentVideoId = currentVideoId,
-                            onPlayList = onPlayList,
+                            onPlaySong = onPlaySong,
                             onOpen = onOpen,
                             onPlayNext = onPlayNext,
                             onAddToQueue = onAddToQueue,
@@ -218,7 +218,7 @@ private fun AllResults(
     res: SearchResults,
     list: LazyListState,
     currentVideoId: String?,
-    onPlayList: (List<Song>, Int) -> Unit,
+    onPlaySong: (List<Song>, Int) -> Unit,
     onOpen: (MusicItem) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
@@ -237,7 +237,7 @@ private fun AllResults(
                 BestResult(
                     item = best,
                     isCurrent = song != null && song.videoId == currentVideoId,
-                    onClick = { if (song != null) onPlayList(listOf(song), 0) else onOpen(best) },
+                    onClick = { if (song != null) onPlaySong(listOf(song), 0) else onOpen(best) },
                     onPlayNext = { if (song != null) onPlayNext(song) },
                 )
             }
@@ -251,10 +251,10 @@ private fun AllResults(
             if (group.filter.asCards) {
                 item(key = "cards:${group.filter}", contentType = "cards") {
                     val shelf = remember(group) { Shelf(group.title, emptyList(), group.items) }
-                    CardShelf(shelf, currentVideoId, onPlayList, onOpen, size = if (group.filter == SearchFilter.ARTISTS) 116.dp else 148.dp)
+                    CardShelf(shelf, currentVideoId, onPlaySong, onOpen, size = if (group.filter == SearchFilter.ARTISTS) 116.dp else 148.dp)
                 }
             } else {
-                resultRows(group.title, group.items, currentVideoId, onPlayList, onOpen, onPlayNext, onAddToQueue)
+                resultRows(group.title, group.items, currentVideoId, onPlaySong, onOpen, onPlayNext, onAddToQueue)
             }
         }
     }
@@ -268,7 +268,7 @@ private fun ResultsOfOneKind(
     hasMore: Boolean,
     loadingMore: Boolean,
     currentVideoId: String?,
-    onPlayList: (List<Song>, Int) -> Unit,
+    onPlaySong: (List<Song>, Int) -> Unit,
     onOpen: (MusicItem) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
@@ -279,7 +279,7 @@ private fun ResultsOfOneKind(
         contentPadding = PaddingValues(top = 4.dp, bottom = barRoom(170.dp)),
         modifier = Modifier.fillMaxSize().meltAtTop(list),
     ) {
-        resultRows("all", items, currentVideoId, onPlayList, onOpen, onPlayNext, onAddToQueue)
+        resultRows("all", items, currentVideoId, onPlaySong, onOpen, onPlayNext, onAddToQueue)
         if (hasMore) {
             item(key = "more") {
                 LaunchedEffect(items.size) { onLoadMore() }
@@ -294,7 +294,7 @@ private fun LazyListScope.resultRows(
     group: String,
     items: List<MusicItem>,
     currentVideoId: String?,
-    onPlayList: (List<Song>, Int) -> Unit,
+    onPlaySong: (List<Song>, Int) -> Unit,
     onOpen: (MusicItem) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
@@ -305,7 +305,7 @@ private fun LazyListScope.resultRows(
         MusicItemRow(
             item = item,
             isCurrent = song != null && song.videoId == currentVideoId,
-            onClick = { if (song != null) onPlayList(songs, songs.indexOf(song)) else onOpen(item) },
+            onClick = { if (song != null) onPlaySong(songs, songs.indexOf(song)) else onOpen(item) },
             onPlayNext = song?.let { { onPlayNext(it) } },
             onAddToQueue = song?.let { { onAddToQueue(it) } },
             edge = Dot.SpaceEdge,

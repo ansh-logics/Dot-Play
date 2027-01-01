@@ -1,5 +1,7 @@
 package com.anshbhatt.dotmusic.android.data
 
+import com.anshbhatt.dotmusic.android.local.PhoneId
+import com.anshbhatt.dotmusic.android.local.PhoneStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -109,6 +111,8 @@ object Radio {
         limit: Int = 10,
     ): List<Song> = withContext(Dispatchers.Default) {
         val max = limit.coerceIn(1, 20)
+        // After a song from this phone come others from this phone: YouTube doesn't know it, and there may be no internet.
+        if (PhoneId.isSong(seed.videoId)) return@withContext PhoneStore.library().more(seed, heard.mapTo(HashSet()) { it.videoId }, max)
         val excludeIds = buildSet {
             add(seed.videoId)
             heard.forEach { add(it.videoId) }

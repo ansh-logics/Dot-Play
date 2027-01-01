@@ -451,7 +451,8 @@ private fun LazyItemScope.QueueRowView(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = song.artist,
+                    text = artistLine(song, links = false),
+                    inlineContent = phoneSign(song, Dot.Text2),
                     fontFamily = Geist,
                     fontSize = DotType.Md,
                     color = Dot.Text2,

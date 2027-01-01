@@ -40,7 +40,7 @@ import com.anshbhatt.dotmusic.android.data.Song
 
 /** The last songs as small panes, two in a row: the likeliest next tap, without scrolling. */
 @Composable
-internal fun JumpBackTiles(recent: List<Song>, currentVideoId: String?, onPlayList: (List<Song>, Int) -> Unit) {
+internal fun JumpBackTiles(recent: List<Song>, currentVideoId: String?, onPlaySong: (List<Song>, Int) -> Unit) {
     val columns = if (LocalConfiguration.current.screenWidthDp >= 600) 3 else 2
     val songs = remember(recent, columns) { jumpBackSongs(recent, columns) }
     Column(
@@ -53,7 +53,7 @@ internal fun JumpBackTiles(recent: List<Song>, currentVideoId: String?, onPlayLi
                     JumpBackTile(
                         song = song,
                         isCurrent = song.videoId == currentVideoId,
-                        onClick = { onPlayList(songs, r * columns + c) },
+                        onClick = { onPlaySong(songs, r * columns + c) },
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                 }
@@ -109,7 +109,7 @@ private fun Modifier.withoutAir(air: Dp): Modifier = layout { measurable, constr
 internal fun SongColumns(
     songs: List<Song>,
     currentVideoId: String?,
-    onPlayList: (List<Song>, Int) -> Unit,
+    onPlaySong: (List<Song>, Int) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
 ) {
@@ -131,9 +131,9 @@ internal fun SongColumns(
                 column.forEachIndexed { r, song ->
                     SongRow(
                         song = song,
-                        subtitle = artistLinks(song.artist),
+                        subtitle = artistLine(song),
                         isCurrent = song.videoId == currentVideoId,
-                        onClick = { onPlayList(songs, c * rows + r) },
+                        onClick = { onPlaySong(songs, c * rows + r) },
                         onSwipe = { side -> if (side == SwipeSide.PLAY_NEXT) onPlayNext(song) else onAddToQueue(song) },
                         swipes = false,
                         edge = 8.dp,

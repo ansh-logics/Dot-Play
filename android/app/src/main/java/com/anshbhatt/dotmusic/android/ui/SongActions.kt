@@ -140,7 +140,7 @@ private fun SongSheetContent(song: Song, extra: List<SongMenuEntry>) {
                     close()
                 }
             }
-            DotSheetRow("Save to playlist", {
+            if (!song.isOnPhone) DotSheetRow("Save to playlist", {
                 actions.saveToPlaylist(song)
                 close()
             }, icon = Icons.Rounded.PlaylistAdd)
@@ -149,7 +149,7 @@ private fun SongSheetContent(song: Song, extra: List<SongMenuEntry>) {
             val names = remember(song.artist) { artistsToOpen(song.artist) }
             names.forEach { name ->
                 DotSheetRow(if (names.size == 1) "Go to artist" else "Go to $name", {
-                    openArtist(name)
+                    openArtist(artistToOpen(song, name))
                     close()
                 }, icon = Icons.Rounded.Person)
             }
@@ -201,6 +201,8 @@ internal fun artistsToOpen(credit: String): List<String> =
 /** "Night Swim by Low Harbour" and its link. */
 internal fun shareText(song: Song): String {
     val by = if (song.artist.isBlank()) "" else " by ${song.artist}"
+    // A file on this phone has no address that would open anywhere else.
+    if (song.isOnPhone) return "${song.title}$by"
     return "${song.title}$by\nhttps://music.youtube.com/watch?v=${song.videoId}"
 }
 

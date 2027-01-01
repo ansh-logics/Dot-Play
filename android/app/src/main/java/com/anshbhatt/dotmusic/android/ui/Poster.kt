@@ -64,7 +64,7 @@ import androidx.compose.ui.graphics.layer.CompositingStrategy as LayerStrategy
  * even colour: laid over a part of the poster it looks the same as taking that part away, and the poster needn't be a
  * picture of its own for it, as large as the screen and made anew in every frame. Where [paints] is false that can't be.
  *
- * [aside] is how far the design moves the picture sideways in that box, in the same pixels.
+ * [aside] is how far the design moves the picture sideways in that box, in the same pixels; it is asked while drawing.
  */
 @Stable
 internal class PosterCut(
@@ -73,7 +73,7 @@ internal class PosterCut(
     val fromTop: Boolean = false,
     /** So many pixels it reaches under the card around it, so that no seam shows there. */
     val lap: Float = 0f,
-    val aside: Float = 0f,
+    val aside: () -> Float = { 0f },
     val paints: Boolean = true,
     val draw: (DrawScope.(share: Float, ground: Color) -> Unit)? = null,
 )
@@ -334,7 +334,7 @@ internal fun Poster(art: PosterArt, ground: (() -> Color)?) {
                         r.inflate(cut?.lap ?: 0f),
                         start.width,
                         fromTop = cut?.fromTop == true,
-                        aside = if (cut == null) 0f else cut.aside * r.width / own.width * Flight.cutShare,
+                        aside = if (cut == null) 0f else cut.aside() * r.width / own.width * Flight.cutShare,
                     )
                 }
                 val draw = cut?.draw ?: return@drawBehind

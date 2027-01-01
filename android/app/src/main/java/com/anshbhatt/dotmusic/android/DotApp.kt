@@ -6,10 +6,13 @@ import androidx.media3.common.util.UnstableApi
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import com.anshbhatt.dotmusic.android.auth.AuthStore
+import com.anshbhatt.dotmusic.android.local.PhoneCovers
+import com.anshbhatt.dotmusic.android.local.PhoneStore
 import com.anshbhatt.dotmusic.android.data.innertube.InnerTubeXResolver
 import com.anshbhatt.dotmusic.android.data.innertube.StreamResolver
 import com.anshbhatt.dotmusic.android.data.innertube.YouTubeSession
 import com.anshbhatt.dotmusic.android.playback.AudioCache
+import com.anshbhatt.dotmusic.android.ui.VideoFrames
 
 class DotApp : Application(), ImageLoaderFactory {
     lateinit var authStore: AuthStore
@@ -18,6 +21,7 @@ class DotApp : Application(), ImageLoaderFactory {
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
+        PhoneStore.init(this)
         authStore = AuthStore(this)
         if (authStore.isSignedIn) {
             YouTubeSession.adoptSession(
@@ -34,5 +38,11 @@ class DotApp : Application(), ImageLoaderFactory {
         InnerTubeXResolver.init(this)
     }
 
-    override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this).crossfade(220).build()
+    override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
+        .components {
+            add(VideoFrames())
+            add(PhoneCovers.Factory())
+        }
+        .crossfade(220)
+        .build()
 }

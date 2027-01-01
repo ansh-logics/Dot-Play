@@ -293,7 +293,8 @@ internal fun DeckNowPlaying(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = artistLinks(song.artist),
+                            text = artistLine(song),
+                            inlineContent = phoneSign(song, Dot.Text.copy(alpha = 0.55f)),
                             fontFamily = Geist,
                             fontSize = DotType.Base,
                             color = Dot.Text.copy(alpha = 0.55f),
@@ -412,7 +413,8 @@ internal fun DeckNowPlaying(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
-                                        text = artistLinks(song.artist),
+                                        text = artistLine(song),
+                                        inlineContent = phoneSign(song, Dot.Text.copy(alpha = 0.55f)),
                                         fontFamily = Geist,
                                         fontSize = DotType.Base,
                                         color = Dot.Text.copy(alpha = 0.55f),

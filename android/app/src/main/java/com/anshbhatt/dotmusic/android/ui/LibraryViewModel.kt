@@ -18,6 +18,10 @@ import com.anshbhatt.dotmusic.android.data.PlaylistEdit
 import com.anshbhatt.dotmusic.android.data.PlaylistPage
 import com.anshbhatt.dotmusic.android.data.Privacy
 import com.anshbhatt.dotmusic.android.data.Song
+import com.anshbhatt.dotmusic.android.local.PhoneId
+import com.anshbhatt.dotmusic.android.local.PhoneLibrary
+import com.anshbhatt.dotmusic.android.local.PhoneStore
+import java.io.IOException
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -165,7 +169,23 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         HistoryStore.clearYoutube()
     }
 
+    /** Albums and artists on this phone are known at once, so their pages never show a page that is loading. */
+    private fun openPhonePage(key: String, missing: String = "These songs are no longer on your phone.", page: (PhoneLibrary) -> Any?) {
+        val ready = PhoneStore.here?.let(page)
+        if (ready != null) {
+            pageJobs[key]?.cancel()
+            _pages.update { it + (key to LoadState.Ready(ready)) }
+        } else {
+            openPage(key, force = true) { _, _ -> page(PhoneStore.library()) ?: throw IOException(missing) }
+        }
+    }
+
     fun openPlaylist(id: String, force: Boolean = false) {
+        if (PhoneId.isAlbum(id)) return openPhonePage("playlist:$id") { it.albumPage(id) }
+        if (id == PhoneId.EVERYTHING) {
+            val missing = if (PhoneStore.isAllowed) "No music files on this phone yet." else "dot(.)music may not see the music on this phone. You can allow it in the phone's settings."
+            return openPhonePage("playlist:$id", missing) { it.everything() }
+        }
         openPage("playlist:$id", force) { cookie, authUser ->
             val page = Pages.playlist(id, cookie, authUser)
             if (PlaylistEdit.isEditable(id) && authStore.isSignedIn && page.tracks.isNotEmpty()) {
@@ -206,7 +226,8 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         pageJobs[key] = viewModelScope.launch {
             val (cookie, authUser) = auth()
             try {
-                val local = HistoryStore.plays.value
+                // YouTube doesn't know the songs that are files on this phone.
+                val local = HistoryStore.plays.value.filterNot { PhoneId.isSong(it.song.videoId) }
                 val youtube = HistoryStore.youtube.value
                 val page = if (moodId == "for-you") {
                     val taste = Moods.taste(local, youtube, likedIds, now, Moods.AvoidMode.ALL)
@@ -227,6 +248,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun openArtist(id: String, force: Boolean = false) {
+        if (PhoneId.isArtist(id)) return openPhonePage("artist:$id") { it.artistPage(id) }
         openPage("artist:$id", force) { cookie, authUser ->
             Pages.artist(id, cookie, authUser)
         }

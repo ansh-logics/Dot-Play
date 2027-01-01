@@ -48,6 +48,7 @@ import com.anshbhatt.dotmusic.android.data.MusicItem
 import com.anshbhatt.dotmusic.android.data.PlaylistPage
 import com.anshbhatt.dotmusic.android.data.Privacy
 import com.anshbhatt.dotmusic.android.data.Song
+import com.anshbhatt.dotmusic.android.local.PhoneId
 import com.anshbhatt.dotmusic.android.ui.player.OnArtButton
 
 /*
@@ -63,6 +64,7 @@ fun PlaylistPageScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onPlayList: (List<Song>, Int) -> Unit,
+    onPlaySong: (List<Song>, Int) -> Unit,
     onShuffle: (List<Song>) -> Unit,
     onRadio: (String) -> Unit,
     onPlayNext: (Song) -> Unit,
@@ -152,7 +154,7 @@ fun PlaylistPageScreen(
                 is LoadState.Loading -> loadingRows(pulse)
                 is LoadState.Failed -> failed("This didn't load", state.message, onRetry)
                 is LoadState.Ready -> {
-                    playlistSongs(state.value, currentVideoId, owned, onPlayList, onPlayNext, onAddToQueue, onRemoveTrack, onMoveTrack)
+                    playlistSongs(state.value, currentVideoId, owned, onPlaySong, onPlayNext, onAddToQueue, onRemoveTrack, onMoveTrack)
                     about(state.value.description)
                 }
             }
@@ -174,7 +176,7 @@ fun ArtistPageScreen(
     currentVideoId: String?,
     onBack: () -> Unit,
     onRetry: () -> Unit,
-    onPlayList: (List<Song>, Int) -> Unit,
+    onPlaySong: (List<Song>, Int) -> Unit,
     onShuffle: (List<Song>) -> Unit,
     onRadio: (playlistId: String, videoId: String?) -> Unit,
     onOpen: (MusicItem) -> Unit,
@@ -253,7 +255,7 @@ fun ArtistPageScreen(
                 }
                 is LoadState.Failed -> failed("This didn't load", state.message, onRetry)
                 is LoadState.Ready -> {
-                    artistMusic(state.value, currentVideoId, onPlayList, onOpen, onPlayNext, onAddToQueue)
+                    artistMusic(state.value, currentVideoId, onPlaySong, onOpen, onPlayNext, onAddToQueue)
                     about(state.value.description)
                 }
             }
@@ -300,7 +302,7 @@ private fun LazyListScope.playlistSongs(
     page: PlaylistPage,
     currentVideoId: String?,
     owned: Boolean,
-    onPlayList: (List<Song>, Int) -> Unit,
+    onPlaySong: (List<Song>, Int) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     onRemoveTrack: (Int) -> Unit,
@@ -315,7 +317,7 @@ private fun LazyListScope.playlistSongs(
                 song = song,
                 number = if (numbered) index + 1 else null,
                 isCurrent = song.videoId == currentVideoId,
-                onClick = { onPlayList(tracks, index) },
+                onClick = { onPlaySong(tracks, index) },
                 onPlayNext = { onPlayNext(song) },
                 onAddToQueue = { onAddToQueue(song) },
                 extra = if (owned) ownerEntries(index, tracks.lastIndex, onRemoveTrack, onMoveTrack) else emptyList(),
@@ -348,7 +350,7 @@ private fun Quiet(text: String) {
 private fun LazyListScope.artistMusic(
     page: ArtistPage,
     currentVideoId: String?,
-    onPlayList: (List<Song>, Int) -> Unit,
+    onPlaySong: (List<Song>, Int) -> Unit,
     onOpen: (MusicItem) -> Unit,
     onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
@@ -358,7 +360,7 @@ private fun LazyListScope.artistMusic(
         item(key = "top-songs", contentType = "title") {
             val all = page.songsPlaylistId
             Arriving {
-                PageSection("Top songs", action = if (all != null) "See all" else null) {
+                PageSection(if (PhoneId.isArtist(page.id)) "Songs" else "Top songs", action = if (all != null) "See all" else null) {
                     if (all != null) onOpen(MusicItem(ItemKind.PLAYLIST, all, "Top songs", "Playlist • ${page.name}", page.thumbnail))
                 }
             }
@@ -370,7 +372,7 @@ private fun LazyListScope.artistMusic(
                     song = song,
                     number = null,
                     isCurrent = song.videoId == currentVideoId,
-                    onClick = { onPlayList(songs, index) },
+                    onClick = { onPlaySong(songs, index) },
                     onPlayNext = { onPlayNext(song) },
                     onAddToQueue = { onAddToQueue(song) },
                 )
@@ -379,7 +381,7 @@ private fun LazyListScope.artistMusic(
     }
     cardShelf("albums", "Albums", page.albums, onOpen)
     cardShelf("singles", "Singles & EPs", page.singles, onOpen)
-    page.sections.forEachIndexed { i, (title, items) -> cardShelf("section-$i", title, items, onOpen, onPlayList) }
+    page.sections.forEachIndexed { i, (title, items) -> cardShelf("section-$i", title, items, onOpen, onPlaySong) }
 }
 
 /** A titled row of cards. Songs among them play as a list of their own ([onPlay]); the rest opens. */

@@ -97,6 +97,7 @@ import com.anshbhatt.dotmusic.android.ui.SquircleShape
 import com.anshbhatt.dotmusic.android.ui.pressScale
 import com.anshbhatt.dotmusic.android.ui.rememberHaptics
 import kotlin.math.absoluteValue
+import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -111,7 +112,7 @@ fun PlayerStyleRow(selected: PlayerStyle, onPick: (PlayerStyle) -> Unit, modifie
             }
         }
         BoxWithConstraints {
-            val each = if (maxWidth < 560.dp) 4 else PlayerStyle.entries.size
+            val each = if (maxWidth < 560.dp) (PlayerStyle.entries.size + 1) / 2 else PlayerStyle.entries.size
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 PlayerStyle.entries.chunked(each).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -347,6 +348,29 @@ private fun DrawScope.sketch(style: PlayerStyle, ink: Color, accent: Color) {
             drawCircle(accent, w * 0.055f, Offset(w * 0.5f, y))
             bar(h * 0.78f, 0.12f, 0.62f, art, w * 0.08f)
             bar(h * 0.88f, 0.12f, 0.42f)
+        }
+        PlayerStyle.DRIFT -> {
+            // The cover is all of the screen and goes on beside it; the rest stands on it.
+            drawRect(art)
+            drawCircle(soft, w * 0.42f, Offset(w * 0.98f, h * 0.27f))
+            drawCircle(soft, w * 0.17f, Offset(w * 0.12f, h * 0.40f))
+            fun rail(to: Float, color: Color) = drawPath(
+                Path().apply {
+                    for (i in 0..24) {
+                        val x = 0.12f + (to - 0.12f) * i / 24f
+                        val y = h * 0.735f + w * 0.018f * sin(x * 8.2f + 0.6f)
+                        if (i == 0) moveTo(w * x, y) else lineTo(w * x, y)
+                    }
+                },
+                color,
+                style = line,
+            )
+            bar(h * 0.60f, 0.12f, 0.66f, ink, w * 0.08f)
+            bar(h * 0.665f, 0.12f, 0.42f, ink.copy(alpha = 0.6f))
+            rail(0.88f, ink.copy(alpha = 0.35f))
+            rail(0.50f, accent)
+            drawCircle(ink, w * 0.1f, Offset(w / 2f, h * 0.87f))
+            for (side in listOf(-1f, 1f)) drawCircle(ink.copy(alpha = 0.6f), w * 0.045f, Offset(w / 2f + side * w * 0.24f, h * 0.87f))
         }
     }
 }

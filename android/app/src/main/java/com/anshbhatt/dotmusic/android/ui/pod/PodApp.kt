@@ -10,6 +10,8 @@ import android.os.Build
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -46,6 +48,8 @@ import com.anshbhatt.dotmusic.android.data.Moods
 import com.anshbhatt.dotmusic.android.data.MusicItem
 import com.anshbhatt.dotmusic.android.data.PlaylistPage
 import com.anshbhatt.dotmusic.android.data.Song
+import com.anshbhatt.dotmusic.android.local.PhoneId
+import com.anshbhatt.dotmusic.android.local.PhoneStore
 import com.anshbhatt.dotmusic.android.ui.AvailableSkins
 import com.anshbhatt.dotmusic.android.ui.Dot
 import com.anshbhatt.dotmusic.android.ui.FeedState
@@ -227,8 +231,8 @@ fun PodApp(
                 page.id,
                 likeStatuses.filterValues { it == LikeStatus.LIKE }.keys,
             )
-            is PodPage.SongActions -> if (signedIn) likesVm.ensure(page.song.videoId)
-            PodPage.NowPlaying -> if (signedIn) current?.videoId?.let(likesVm::ensure)
+            is PodPage.SongActions -> if (signedIn || PhoneId.isSong(page.song.videoId)) likesVm.ensure(page.song.videoId)
+            PodPage.NowPlaying -> if (signedIn || PhoneId.isSong(current?.videoId)) current?.videoId?.let(likesVm::ensure)
             else -> Unit
         }
     }
@@ -241,15 +245,37 @@ fun PodApp(
         }
     }
 
-    fun playAndOpen(songs: List<Song>, index: Int) {
-        if (songs.isEmpty()) return
-        val safeIdx = index.coerceIn(0, songs.lastIndex)
-        playedQueue = songs
-        vm.playFrom(songs, safeIdx)
+    fun openPlayer() {
         npMode = NowPlayingMode.NORMAL
         scrubMs = null
         stack = stack.push(PodPage.NowPlaying)
     }
+
+    fun playAndOpen(songs: List<Song>, index: Int) {
+        if (songs.isEmpty()) return
+        playedQueue = songs
+        vm.playFrom(songs, index.coerceIn(0, songs.lastIndex))
+        openPlayer()
+    }
+
+    /** One song out of a list: the queue stays as it is. */
+    fun playSongAndOpen(songs: List<Song>, index: Int) {
+        if (songs.isEmpty()) return
+        playedQueue = songs
+        vm.playSongInList(songs, index.coerceIn(0, songs.lastIndex))
+        openPlayer()
+    }
+
+    fun playQueuedAndOpen(index: Int) {
+        vm.playQueued(index)
+        openPlayer()
+    }
+
+    fun openPhoneSongs() {
+        stack = stack.push(PodPage.Playlist(PhoneId.EVERYTHING, "On This Phone"))
+    }
+    // After a no the page still opens: it says what is missing.
+    val askForMusic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { openPhoneSongs() }
 
     fun startShuffleSongs() {
         val songsState = libTabs[LibraryTab.SONGS]
@@ -313,7 +339,7 @@ fun PodApp(
                     song = song,
                     onSelect = {
                         val idx = songsOnPage.indexOf(song).coerceAtLeast(0)
-                        playAndOpen(songsOnPage, idx)
+                        playSongAndOpen(songsOnPage, idx)
                     },
                 )
             } else {
@@ -357,7 +383,7 @@ fun PodApp(
                     chevron = false,
                 ),
                 song = song,
-                onSelect = { playAndOpen(songs, idx) },
+                onSelect = { playSongAndOpen(songs, idx) },
             )
         }
 
@@ -393,6 +419,7 @@ fun PodApp(
                 PodEntry(PodRow("Artists", chevron = true)) { stack = stack.push(PodPage.Artists) },
                 PodEntry(PodRow("Albums", chevron = true)) { stack = stack.push(PodPage.Albums) },
                 PodEntry(PodRow("History", chevron = true)) { stack = stack.push(PodPage.History) },
+                PodEntry(PodRow("On This Phone", chevron = true)) { if (PhoneStore.isAllowed) openPhoneSongs() else askForMusic.launch(PhoneStore.permission) },
             ),
         )
 
@@ -577,7 +604,7 @@ fun PodApp(
             val s = p.song
             val liked = likeStatuses[s.videoId] == LikeStatus.LIKE
             PodPageData(
-                entries = listOf(
+                entries = listOfNotNull(
                     PodEntry(PodRow("Play Next")) {
                         vm.playNext(s)
                         Toast.makeText(context, "Done", Toast.LENGTH_SHORT).show()
@@ -588,7 +615,7 @@ fun PodApp(
                         Toast.makeText(context, "Done", Toast.LENGTH_SHORT).show()
                         stack = stack.pop()
                     },
-                    PodEntry(PodRow("Save to Playlist")) {
+                    if (PhoneId.isSong(s.videoId)) null else PodEntry(PodRow("Save to Playlist")) {
                         playlistActions.openSaveSheet(s)
                     },
                     PodEntry(PodRow(if (liked) "Unlike" else "Like")) {
@@ -725,7 +752,7 @@ fun PodApp(
                     PodPage.NowPlaying -> {
                         if (latestNpMode == NowPlayingMode.UP_NEXT && latestUpNext.isNotEmpty()) {
                             val idx = latestUpNextFrame.selected.coerceIn(0, latestUpNext.lastIndex)
-                            playAndOpen(latestUpNext, idx)
+                            playQueuedAndOpen(idx)
                         } else {
                             scrubMs = null
                             npMode = latestNpMode.next()
@@ -897,7 +924,7 @@ fun PodApp(
                                 onUpNextVisibleRows = { visibleRows = it },
                                 onTapUpNext = { idx ->
                                     if (idx in upNext.indices) {
-                                        playAndOpen(upNext, idx)
+                                        playQueuedAndOpen(idx)
                                     }
                                 },
                                 onScrollUpNext = { delta ->

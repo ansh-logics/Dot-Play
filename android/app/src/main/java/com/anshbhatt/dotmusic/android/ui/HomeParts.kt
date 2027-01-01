@@ -99,7 +99,7 @@ internal fun cardSize(): Dp = if (LocalSkin.current.tiled) 168.dp else 148.dp
 internal fun CardShelf(
     shelf: Shelf,
     currentVideoId: String?,
-    onPlayList: (List<Song>, Int) -> Unit,
+    onPlaySong: (List<Song>, Int) -> Unit,
     onOpen: (MusicItem) -> Unit,
     size: Dp = cardSize(),
 ) {
@@ -126,7 +126,7 @@ internal fun CardShelf(
                         onOpen(item)
                     } else {
                         val at = shelf.items.indexOfFirst { it.videoId == song.videoId }
-                        if (at >= 0) onPlayList(shelf.items, at) else onPlayList(listOf(song), 0)
+                        if (at >= 0) onPlaySong(shelf.items, at) else onPlaySong(listOf(song), 0)
                     }
                 },
             )

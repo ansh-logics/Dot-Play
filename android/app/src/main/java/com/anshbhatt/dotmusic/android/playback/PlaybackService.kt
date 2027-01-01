@@ -22,6 +22,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ShuffleOrder
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
@@ -34,6 +35,7 @@ import com.anshbhatt.dotmusic.android.data.BlockedArtists
 import com.anshbhatt.dotmusic.android.data.innertube.StreamResolver
 import com.anshbhatt.dotmusic.android.data.party.PartyClient
 import com.anshbhatt.dotmusic.android.data.scrobble.Scrobbler
+import com.anshbhatt.dotmusic.android.local.PhoneAudio
 import com.anshbhatt.dotmusic.android.ui.AppLinks
 import com.anshbhatt.dotmusic.android.widget.DotWidgets
 import kotlinx.coroutines.CoroutineScope
@@ -74,6 +76,8 @@ class PlaybackService : MediaLibraryService() {
         player.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
                 val uri = player.currentMediaItem?.localConfiguration?.uri ?: return
+                // Music files on the phone are never in the streaming cache.
+                if (uri.scheme == "file" || uri.scheme == "content") return
                 AudioCache.discard(uri)
             }
         })
@@ -108,7 +112,11 @@ class PlaybackService : MediaLibraryService() {
             streamResolver,
         )
         val dataSourceFactory = DefaultDataSource.Factory(this, resolvingFactory)
-        mediaSourceFactory = DefaultMediaSourceFactory(AudioCache.playbackFactory(dataSourceFactory))
+        mediaSourceFactory = DefaultMediaSourceFactory(
+            PhoneAudio.Factory(this, AudioCache.playbackFactory(dataSourceFactory)),
+            // Some music files don't say where each second is; without this nobody could skip ahead in them.
+            DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true),
+        )
             .setLoadErrorHandlingPolicy(PermanentAwareLoadErrorPolicy())
 
         val player = buildPlayer()

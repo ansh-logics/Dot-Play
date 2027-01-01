@@ -16,10 +16,11 @@ enum class PlayerStyle(val label: String, val line: String) {
     LOOP("Loop", "The song turns once round play"),
     HORIZON("Horizon", "The song runs along a planet"),
     DOTS("Dots", "The cover comes loose in dots"),
+    DRIFT("Drift", "The cover glides past as the song plays"),
     ;
 
     /** While somebody sings, the line takes the title's place on the page. */
-    val hasWords: Boolean get() = this == SCURVE || this == LOOP || this == HORIZON || this == DOTS
+    val hasWords: Boolean get() = this == SCURVE || this == LOOP || this == HORIZON || this == DOTS || this == DRIFT
 }
 
 /** The chosen player design, and whether it shows the line being sung. */

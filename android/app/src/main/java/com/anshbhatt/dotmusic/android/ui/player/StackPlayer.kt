@@ -219,6 +219,7 @@ private fun CardPile(ui: PlayerUi, actions: PlayerActions, deck: SongDeck, place
     val queue by rememberUpdatedState(actions.queue)
     var pressed by remember { mutableStateOf(false) }
     val press by animateFloatAsState(if (pressed) 0.98f else 1f, spring(dampingRatio = 0.65f, stiffness = 800f), label = "cardPress")
+    val rested = rememberRested()
     val more = deck.front < deck.cards.lastIndex
     // With nothing behind it the front card stands in the middle; a big one goes on to the screen's right edge.
     val alone by animateFloatAsState(if (more) 0f else 1f, spring(dampingRatio = 0.9f, stiffness = 260f), label = "pileAlone")
@@ -261,6 +262,7 @@ private fun CardPile(ui: PlayerUi, actions: PlayerActions, deck: SongDeck, place
                         card = song,
                         lies = place.cards,
                         sharp = i <= deck.front + 1,
+                        finer = rested && i == deck.front,
                         fan = fan,
                         press = { if (i == deck.front) press else 1f },
                         away = { !preview && i == deck.front && Flight.hidePlayerCover },
@@ -399,6 +401,7 @@ private fun PileCard(
     card: DeckCard,
     lies: Pile,
     sharp: Boolean,
+    finer: Boolean,
     fan: () -> Float,
     press: () -> Float,
     away: () -> Boolean,
@@ -443,6 +446,7 @@ private fun PileCard(
     ) {
         DeckCover(card.song, 480, Modifier.fillMaxSize())
         if (sharp) DeckCover(card.song, 800, Modifier.fillMaxSize())
+        if (finer) FinerCover(card.song.thumbnail, modifier = Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = lies.shade(deck.placeOf(card)) }.background(Color.Black))
     }
 }

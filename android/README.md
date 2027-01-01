@@ -1,8 +1,8 @@
 # dot(.)music for Android
 
-The source of the Android app, version 1.2.1. It is a native app written in Kotlin with Jetpack Compose; the desktop app in the rest of this repository is separate.
+The source of the Android app, version 1.3.0. It is a native app written in Kotlin with Jetpack Compose; the desktop app in the rest of this repository is separate.
 
-[Download the APK](https://github.com/ansh-logics/Dot-Play/releases/tag/android-v1.2.1) · [Website](https://dot-music.anshbhatt.space/#android) · [Discord](https://discord.gg/G9HAeT9eV)
+[Download the APK](https://github.com/ansh-logics/Dot-Play/releases/tag/android-v1.3.0) · [Website](https://dot-music.anshbhatt.space/#android) · [Discord](https://discord.gg/G9HAeT9eV)
 
 ## Build
 

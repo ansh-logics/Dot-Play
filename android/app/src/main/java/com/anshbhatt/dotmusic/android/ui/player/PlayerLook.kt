@@ -62,6 +62,8 @@ class PlayerLook(
     val mark: Color,
     private val accentNow: State<Color>,
     private val filmNow: State<Color>,
+    /** It lies on the cover itself, where quiet text needs more light. */
+    private val picture: Boolean = false,
 ) {
     /** The progress line, its knob and the play button. */
     val accent: Color get() = accentNow.value
@@ -70,11 +72,14 @@ class PlayerLook(
     val film: Color get() = filmNow.value
 
     val glass: Boolean get() = kind == CardKind.GLASS
-    val ink2: Color get() = ink.copy(alpha = if (glass) 0.87f else 0.66f)
-    val ink3: Color get() = ink.copy(alpha = if (glass) 0.5f else 0.4f)
+    val ink2: Color get() = ink.copy(alpha = if (glass || picture) 0.87f else 0.66f)
+    val ink3: Color get() = ink.copy(alpha = if (glass || picture) 0.5f else 0.4f)
+
+    /** Whether the page's own second ink is right for quiet text. */
+    val onPage: Boolean get() = kind == CardKind.SOLID && !picture
 
     /** The part of the progress line still to come. */
-    val track: Color get() = ink.copy(alpha = if (glass) 0.24f else 0.16f)
+    val track: Color get() = ink.copy(alpha = if (picture) 0.36f else if (glass) 0.24f else 0.16f)
 
     /** A quiet round button. */
     val soft: Color get() = ink.copy(alpha = if (glass) 0.14f else 0.09f)
@@ -85,6 +90,9 @@ class PlayerLook(
     /** This look in other colours; [turn] makes the new accent from each of the old one's. Remember the result. */
     fun with(fill: Color, ink: Color, onAccent: Color, mark: Color, turn: (Color) -> Color): PlayerLook =
         PlayerLook(kind, fill, ink, onAccent, mark, derivedStateOf { turn(accentNow.value) }, filmNow)
+
+    /** This look for what lies on the cover itself: white on every theme. Remember the result. */
+    fun onPicture(): PlayerLook = PlayerLook(kind, fill, Color.White, onAccent, mark, accentNow, filmNow, picture = true)
 }
 
 val LocalPlayerLook = staticCompositionLocalOf<PlayerLook> { error("No PlayerLook: wrap the player in DotPlayer") }
@@ -154,8 +162,15 @@ fun pageLook(): PlayerLook {
     }
 }
 
+/** The player's colours for a design whose page is the cover. */
+@Composable
+fun pictureLook(): PlayerLook {
+    val look = LocalPlayerLook.current
+    return remember(look) { look.onPicture() }
+}
+
 /** Quiet text on the page itself: in the solid looks the page has its own second ink. */
-val PlayerLook.quietOnPage: Color @Composable get() = if (kind == CardKind.SOLID) Dot.Text2 else ink2
+val PlayerLook.quietOnPage: Color @Composable get() = if (onPage) Dot.Text2 else ink2
 
 /**
  * A cover's accent, made deep enough to stand out on a light [page]. A cover without a colour

@@ -45,6 +45,7 @@ fun DotPlayer(ui: PlayerUi, actions: PlayerActions, style: PlayerStyle, landscap
                 PlayerStyle.LOOP -> LoopPlayer(ui, actions, landscape)
                 PlayerStyle.HORIZON -> HorizonPlayer(ui, actions, landscape)
                 PlayerStyle.DOTS -> DotsPlayer(ui, actions, landscape)
+                PlayerStyle.DRIFT -> DriftPlayer(ui, actions, landscape)
             }
         }
     }

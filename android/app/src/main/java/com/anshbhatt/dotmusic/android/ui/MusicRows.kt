@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Icon
@@ -62,7 +63,7 @@ fun SongListRow(
 ) {
     SongRow(
         song = song,
-        subtitle = artistLinks(song.artist),
+        subtitle = artistLine(song),
         isCurrent = isCurrent,
         onClick = onClick,
         onSwipe = { side -> if (side == SwipeSide.PLAY_NEXT) onPlayNext() else onAddToQueue() },
@@ -86,7 +87,7 @@ fun MusicItemRow(
     if (song != null && onPlayNext != null && onAddToQueue != null) {
         SongRow(
             song = song,
-            subtitle = if (item.subtitle.isBlank() || item.subtitle == song.artist) artistLinks(song.artist) else AnnotatedString(item.subtitle),
+            subtitle = if (item.subtitle.isBlank() || item.subtitle == song.artist) artistLine(song) else AnnotatedString(item.subtitle),
             isCurrent = isCurrent,
             onClick = onClick,
             onSwipe = { side -> if (side == SwipeSide.PLAY_NEXT) onPlayNext() else onAddToQueue() },
@@ -162,7 +163,7 @@ internal fun SongRow(
             } else {
                 SmallCover(song.thumbnail, ItemKind.SONG, size = cover)
             }
-            RowText(song.title, subtitle, isCurrent, dot = isCurrent && number == null)
+            RowText(song.title, subtitle, isCurrent, dot = isCurrent && number == null, signs = phoneSign(song, Dot.Text2))
             if (time && song.durationSec > 0 && roomForTime()) {
                 DotTime(formatTime(song.durationSec * 1000L), color = Dot.Text2, size = DotType.Md)
             }
@@ -173,7 +174,7 @@ internal fun SongRow(
 
 /** Title over subtitle, taking the room that is left. The song that is on has its dot in front. */
 @Composable
-private fun RowScope.RowText(title: String, subtitle: AnnotatedString, strong: Boolean, dot: Boolean) {
+private fun RowScope.RowText(title: String, subtitle: AnnotatedString, strong: Boolean, dot: Boolean, signs: Map<String, InlineTextContent> = emptyMap()) {
     Column(
         verticalArrangement = Arrangement.spacedBy(2.dp),
         modifier = Modifier.weight(1f).padding(start = 14.dp, end = 12.dp),
@@ -196,6 +197,7 @@ private fun RowScope.RowText(title: String, subtitle: AnnotatedString, strong: B
                 style = DotText.Body.copy(fontSize = DotType.Md, color = Dot.Text2),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                inlineContent = signs,
             )
         }
     }

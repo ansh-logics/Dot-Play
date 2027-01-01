@@ -38,6 +38,57 @@ class QueueManagerTest {
     }
 
     @Test
+    fun aTappedSongPlaysAndTheQueueStays() {
+        val waiting = listOf(QueuedSong(song("a")), QueuedSong(song("b"), userQueued = true), QueuedSong(song("c"), suggested = true))
+        val next = QueueManager.playAlone(QueueSession(current = song("x"), upcoming = waiting), song("new"))
+        assertEquals("new", next.current?.videoId)
+        assertEquals(waiting, next.upcoming)
+        assertEquals(listOf("x"), songIds(next.history))
+    }
+
+    @Test
+    fun aSongTappedInTheQueueLeavesTheOthersInTheirOrder() {
+        val base = QueueSession(current = song("x"), upcoming = listOf("a", "b", "c", "d").map { QueuedSong(song(it)) })
+        val next = QueueManager.playAlone(base, song("c"))
+        assertEquals("c", next.current?.videoId)
+        assertEquals(listOf("a", "b", "d"), upcomingIds(next))
+    }
+
+    @Test
+    fun aTapOnTheSongThatPlaysChangesNothing() {
+        val base = QueueSession(history = listOf(song("h")), current = song("x"), upcoming = listOf(QueuedSong(song("a"))))
+        assertEquals(base, QueueManager.playAlone(base, song("x")))
+    }
+
+    @Test
+    fun onlyAnEmptyQueueOrSuggestionsGiveWayToATap() {
+        val empty = QueueSession(current = song("x"))
+        val suggested = empty.copy(upcoming = listOf(QueuedSong(song("a"), suggested = true)))
+        val chosen = suggested.copy(upcoming = suggested.upcoming + QueuedSong(song("b")))
+        assertFalse(QueueManager.tapKeepsQueue(empty, wholeList = false))
+        assertFalse(QueueManager.tapKeepsQueue(empty, wholeList = true))
+        assertTrue(QueueManager.tapKeepsQueue(suggested, wholeList = false))
+        assertFalse(QueueManager.tapKeepsQueue(suggested, wholeList = true))
+        assertTrue(QueueManager.tapKeepsQueue(chosen, wholeList = false))
+        assertTrue(QueueManager.tapKeepsQueue(chosen, wholeList = true))
+    }
+
+    @Test
+    fun autoplaySongsAreMarkedAsSuggestions() {
+        val list = listOf("a", "b", "c").map(::song)
+        assertTrue(QueueManager.playTrack(QueueSession(), list[0], context = list, isAutoplay = true).upcoming.all { it.suggested })
+        assertTrue(QueueManager.playTrack(QueueSession(), list[0], context = list).upcoming.none { it.suggested })
+    }
+
+    @Test
+    fun aStepBackKeepsSuggestionsSuggestions() {
+        val base = QueueSession(history = listOf(song("h")), current = song("x"), upcoming = listOf(QueuedSong(song("a"), suggested = true)))
+        val back = QueueManager.rewind(base, song("h"))
+        assertEquals(listOf("x", "a"), upcomingIds(back))
+        assertTrue(back.upcoming.all { it.suggested })
+    }
+
+    @Test
     fun addToUpcomingAppendsOnceAndMarksUserQueued() {
         val base = QueueSession(upcoming = listOf(QueuedSong(song("a"))))
         val first = QueueManager.addToUpcoming(base, song("b"))

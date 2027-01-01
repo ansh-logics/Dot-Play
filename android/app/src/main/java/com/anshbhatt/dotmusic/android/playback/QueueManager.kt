@@ -6,6 +6,8 @@ import kotlin.random.Random
 data class QueuedSong(
     val song: Song,
     val userQueued: Boolean = false,
+    /** Nobody chose it: autoplay put it there because nothing else was waiting. */
+    val suggested: Boolean = false,
 )
 
 enum class RepeatMode {
@@ -171,7 +173,7 @@ object QueueManager {
             val combined = (kept ?: emptyList()).toMutableList()
             for (candidate in candidates) {
                 if (isValid(candidate) && seen.add(candidate.videoId)) {
-                    combined.add(QueuedSong(candidate))
+                    combined.add(QueuedSong(candidate, suggested = isAutoplay))
                 }
             }
             combined
@@ -190,6 +192,17 @@ object QueueManager {
     }
 
     /**
+     * Whether a tap on a song leaves the queue as it is. An empty queue is filled from the list the song
+     * is in. A playlist or an album ([wholeList]) also takes the place of songs that were only suggested.
+     */
+    fun tapKeepsQueue(session: QueueSession, wholeList: Boolean): Boolean =
+        if (wholeList) session.upcoming.any { !it.suggested } else session.upcoming.isNotEmpty()
+
+    /** Plays [song] at once. What is waiting stays in its order, only the song itself isn't in it twice. */
+    fun playAlone(session: QueueSession, song: Song): QueueSession =
+        if (session.current?.videoId == song.videoId) session else playTrack(session, song)
+
+    /**
      * Steps back to a song that was already played. What played after it, and the song that was
      * on, go back to the front of the queue in the order they were played, so "next" returns to
      * them. History keeps only what came before it. Nothing changes if the song isn't there.
@@ -200,11 +213,12 @@ object QueueManager {
 
         val replay = session.history.drop(index + 1) + listOfNotNull(session.current?.takeIf { isValid(it) })
         val back = replay.map { it.videoId }.toSet() + song.videoId
+        val onlySuggested = session.upcoming.isNotEmpty() && session.upcoming.all { it.suggested }
         return session.copy(
             history = session.history.take(index),
             current = session.history[index],
             // A song can't be queued twice: what goes back in front replaces any later copy.
-            upcoming = replay.distinctBy { it.videoId }.filter { it.videoId != song.videoId }.map { QueuedSong(it) } +
+            upcoming = replay.distinctBy { it.videoId }.filter { it.videoId != song.videoId }.map { QueuedSong(it, suggested = onlySuggested) } +
                 session.upcoming.filter { it.song.videoId !in back },
         )
     }

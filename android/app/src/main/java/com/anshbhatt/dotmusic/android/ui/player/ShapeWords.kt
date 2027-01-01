@@ -65,9 +65,11 @@ import com.anshbhatt.dotmusic.android.ui.LyricRows
 import com.anshbhatt.dotmusic.android.ui.LyricSetting
 import com.anshbhatt.dotmusic.android.ui.Motion
 import com.anshbhatt.dotmusic.android.ui.SyncedLyricLine
-import com.anshbhatt.dotmusic.android.ui.artistLinks
+import com.anshbhatt.dotmusic.android.ui.artistLine
 import com.anshbhatt.dotmusic.android.ui.lyricWords
+import com.anshbhatt.dotmusic.android.ui.phoneSign
 import com.anshbhatt.dotmusic.android.ui.rememberLyricClock
+import com.anshbhatt.dotmusic.android.ui.songArtistLinks
 import com.anshbhatt.dotmusic.android.ui.styleOf
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -260,7 +262,8 @@ private fun Heading(words: PageWords, deck: SongDeck, plan: ShapePlan, pull: Lyr
                 .then(turning),
         )
         Text(
-            text = artistLinks(song.artist),
+            text = artistLine(song),
+            inlineContent = phoneSign(song, look.quietOnPage),
             fontFamily = Geist,
             fontSize = WordsPlace.SMALL.sp,
             color = look.quietOnPage,
@@ -346,7 +349,7 @@ internal object TimesRow {
 /** The title and the artist beside each other in one small row. */
 @Composable
 internal fun TitleRow(song: Song, ink: Color, ink2: Color, centered: Boolean, moves: Boolean, modifier: Modifier = Modifier) {
-    val artist = artistLinks(song.artist)
+    val artist = songArtistLinks(song)
     val text = remember(song.title, artist, ink, ink2) {
         buildAnnotatedString {
             withStyle(SpanStyle(color = ink, fontWeight = FontWeight.SemiBold)) { append(song.title) }

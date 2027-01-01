@@ -16,16 +16,19 @@ import com.anshbhatt.dotmusic.android.data.MusicRepository
 import com.anshbhatt.dotmusic.android.data.Song
 import com.anshbhatt.dotmusic.android.data.innertube.StreamResolver
 import com.anshbhatt.dotmusic.android.data.innertube.YouTubeSession
+import com.anshbhatt.dotmusic.android.data.innertube.potoken.PoTokenGenerator
 import com.anshbhatt.dotmusic.android.data.link.RemoteClient
 import com.anshbhatt.dotmusic.android.data.link.RemoteProtocol
 import com.anshbhatt.dotmusic.android.data.party.PartyClient
 import com.anshbhatt.dotmusic.android.data.party.PartyStatus
 import com.anshbhatt.dotmusic.android.data.party.Track
+import com.anshbhatt.dotmusic.android.local.PhoneId
 import com.anshbhatt.dotmusic.android.playback.Device
 import com.anshbhatt.dotmusic.android.playback.Devices
 import com.anshbhatt.dotmusic.android.playback.Handoff
 import com.anshbhatt.dotmusic.android.playback.PlaybackService
 import com.anshbhatt.dotmusic.android.playback.QueueSession
+import com.anshbhatt.dotmusic.android.playback.QueueManager
 import com.anshbhatt.dotmusic.android.playback.QueueStore
 import com.anshbhatt.dotmusic.android.playback.QueuedSong
 import com.anshbhatt.dotmusic.android.playback.RepeatMode
@@ -217,7 +220,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         override fun onPlayerError(error: PlaybackException) {
             if (!Devices.isRemote()) {
                 _isBuffering.value = false
-                _error.value = permanentErrorMessage(error) ?: "Couldn't play this song"
+                _error.value = permanentErrorMessage(error)
+                    ?: if (PoTokenGenerator.webViewTooOld) "Couldn't play this song. Update Android System WebView in the Play Store and try again." else "Couldn't play this song"
             }
         }
     }
@@ -330,8 +334,16 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         playFrom(listOf(song), 0)
     }
 
+    /** A file on this phone can't be heard in a room or on a computer: says so instead of sending it there. */
+    private fun staysHere(song: Song?): Boolean {
+        if (!PhoneId.isSong(song?.videoId) || !(PartyClient.inRoom() || Devices.isRemote())) return false
+        _roomMessages.tryEmit("Songs on this phone only play on this phone.")
+        return true
+    }
+
     fun playFrom(songs: List<Song>, index: Int) {
         _error.value = null
+        if (staysHere(songs.getOrNull(index))) return
         if (PartyClient.inRoom()) {
             if (!requireRoomControl()) return
             Handoff.queuePlan(songs, index)?.let { (first, rest) ->
@@ -354,10 +366,53 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             }
             return
         }
-        QueueStore.playFrom(songs, index)
+        if (PhoneId.isSong(songs.getOrNull(index)?.videoId)) {
+            // A phone can hold thousands of songs. The queue gets the next ones; more follow by themselves when it runs out.
+            QueueStore.playFrom(songs.drop(index).take(PHONE_QUEUE), 0)
+        } else {
+            QueueStore.playFrom(songs, index)
+        }
+    }
+
+    /** A tap on a song: it plays, and the queue stays as it is. */
+    fun playSong(songs: List<Song>, index: Int) = playTapped(songs, index, wholeList = false)
+
+    /** The same in a playlist or an album: with nothing but suggestions waiting, it goes on from that song. */
+    fun playSongInList(songs: List<Song>, index: Int) = playTapped(songs, index, wholeList = true)
+
+    private fun playTapped(songs: List<Song>, index: Int, wholeList: Boolean) {
+        val song = songs.getOrNull(index) ?: return
+        if (!QueueManager.tapKeepsQueue(session.value, wholeList)) return playFrom(songs, index)
+        _error.value = null
+        if (staysHere(song)) return
+        when {
+            PartyClient.inRoom() -> if (requireRoomControl()) PartyClient.setTrack(track(song))
+            Devices.isRemote() -> RemoteClient.playTrack(Handoff.toRemoteTrack(song))
+            else -> QueueStore.playAlone(song)
+        }
+    }
+
+    /** A tap on a song in the queue: it plays, the others stay in their order. */
+    fun playQueued(index: Int) {
+        _error.value = null
+        if (PartyClient.inRoom()) {
+            if (!requireRoomControl()) return
+            val s = PartyClient.state.value ?: return
+            val entry = s.queue.getOrNull(s.current + 1 + index) ?: return
+            // A room goes on after the song that plays, so it comes to the front first: those before it aren't skipped.
+            if (index > 0) PartyClient.queueMove(entry.entryId, s.current + 1)
+            PartyClient.playEntry(entry.entryId)
+            return
+        }
+        if (Devices.isRemote()) {
+            RemoteClient.state.value?.upcoming?.getOrNull(index)?.let { RemoteClient.playQueueItem(it.videoId) }
+            return
+        }
+        QueueStore.playQueued(index)
     }
 
     fun playNext(song: Song) {
+        if (staysHere(song)) return
         if (PartyClient.inRoom()) {
             if (!requireRoomControl()) return
             PartyClient.queueAdd(listOf(track(song)), next = true)
@@ -371,6 +426,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun addToQueue(song: Song) {
+        if (staysHere(song)) return
         if (PartyClient.inRoom()) {
             if (!requireRoomControl()) return
             PartyClient.queueAdd(listOf(track(song)), next = false)
@@ -593,3 +649,6 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         return null
     }
 }
+
+/** How many songs from this phone go into the queue at once. */
+private const val PHONE_QUEUE = 300

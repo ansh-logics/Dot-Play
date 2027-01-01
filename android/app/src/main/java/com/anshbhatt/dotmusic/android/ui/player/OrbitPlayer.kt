@@ -340,6 +340,7 @@ private fun OrbitCover(ui: PlayerUi, actions: PlayerActions, seek: SeekState, de
     val press by animateFloatAsState(if (pressed) 0.975f else 1f, spring(dampingRatio = 0.65f, stiffness = 800f), label = "coverPress")
     val dim by animateFloatAsState(if (seek.dragging) 1f else 0f, tween(180), label = "coverDim")
     val timeOn by remember { derivedStateOf { dim > 0f } }
+    val rested = rememberRested()
     LandsPoster { orbitCut(sizes, cut.path) }
     Box(
         modifier = modifier
@@ -358,14 +359,15 @@ private fun OrbitCover(ui: PlayerUi, actions: PlayerActions, seek: SeekState, de
     ) {
         deck.cards.forEachIndexed { i, card ->
             if (i <= deck.front + 1) key(card) {
-                DeckCover(
-                    song = card.song,
-                    px = 800,
-                    modifier = Modifier
+                Box(
+                    Modifier
                         .fillMaxSize()
                         .graphicsLayer { translationX = deck.placeOf(card) * distance.toPx() }
                         .background(look.soft),
-                )
+                ) {
+                    DeckCover(card.song, 800, Modifier.fillMaxSize())
+                    if (rested && i == deck.front) FinerCover(card.song.thumbnail, modifier = Modifier.fillMaxSize())
+                }
             }
         }
         if (timeOn) {

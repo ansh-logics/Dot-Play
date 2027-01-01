@@ -83,8 +83,9 @@ import com.anshbhatt.dotmusic.android.ui.DotLoader
 import com.anshbhatt.dotmusic.android.ui.DotType
 import com.anshbhatt.dotmusic.android.ui.Geist
 import com.anshbhatt.dotmusic.android.ui.SquircleShape
-import com.anshbhatt.dotmusic.android.ui.artistLinks
+import com.anshbhatt.dotmusic.android.ui.artistLine
 import com.anshbhatt.dotmusic.android.ui.formatTime
+import com.anshbhatt.dotmusic.android.ui.phoneSign
 import com.anshbhatt.dotmusic.android.ui.pressScale
 import com.anshbhatt.dotmusic.android.ui.thumb
 
@@ -339,7 +340,8 @@ fun PlayerTitle(
             align = if (centered) Alignment.CenterHorizontally else Alignment.Start,
         )
         Text(
-            text = artistLinks(song.artist),
+            text = artistLine(song),
+            inlineContent = phoneSign(song, ink2),
             fontFamily = Geist,
             fontSize = artistSize,
             color = ink2,
@@ -430,6 +432,7 @@ fun SeekLine(seek: SeekState, modifier: Modifier = Modifier, thickness: Dp = 5.d
 /** The cover, filling its space; the next song's fades in over it. [shape] cuts it. */
 @Composable
 fun PlayerCover(imageUrl: String?, modifier: Modifier = Modifier, shape: Shape? = null) {
+    val rested = rememberRested()
     Crossfade(
         targetState = imageUrl,
         animationSpec = tween(360),
@@ -444,6 +447,7 @@ fun PlayerCover(imageUrl: String?, modifier: Modifier = Modifier, shape: Shape? 
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
         )
+        if (rested && url == imageUrl) FinerCover(url, modifier = Modifier.fillMaxSize())
     }
 }
 

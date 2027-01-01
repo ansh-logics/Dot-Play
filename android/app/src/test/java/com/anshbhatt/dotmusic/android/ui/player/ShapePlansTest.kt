@@ -194,6 +194,33 @@ class ShapePlansTest {
         assertEquals(385f, print.x(15, 0), 0.01f)
     }
 
+    @Test fun driftHasRoomForEverythingOnEveryPhone() {
+        for (room in rooms) {
+            val p = DriftPlan(room)
+            val t = room.text
+            val line = p.line - DriftPlan.WAVE - 3f
+            assertFalse("$room", p.tooLow)
+            assertTrue("$room: the next line is above the song's", p.words.next + 7f * t <= line)
+            assertTrue("$room: the artist is above the song's line", p.words.artist + 6f * t <= line)
+            assertTrue("$room: the times are under it", p.times - 10f * t >= p.line + DriftPlan.WAVE + 3f)
+            assertTrue("$room: play is under the times", p.buttons - p.play >= p.times + 4f)
+            assertTrue("$room: the quiet row is under play", p.row - 14f >= p.buttons + p.play)
+            assertTrue("$room: all of it is on the screen", p.row + 22f <= room.bottom)
+            assertTrue("$room: the lyrics end above the song's line", p.list.bottom <= line)
+            assertTrue("$room: the words are pulled up", p.carry > 0f)
+        }
+        assertTrue(DriftPlan(PageRoom(412f, 450f, 44f, 0f)).tooLow)
+    }
+
+    @Test fun driftShowsTheWholeCoverInOneSong() {
+        for (room in phones) {
+            val p = DriftPlan(room)
+            fun left(song: Float) = (p.w - p.side) / 2f + p.aside(song)
+            assertEquals("the left side at the start", 0f, left(0f), 0.01f)
+            assertEquals("the right side at the end", p.w, left(1f) + p.side, 0.01f)
+        }
+    }
+
     @Test fun softSteps() {
         for (f in listOf(::smooth, ::glide)) {
             assertEquals(0f, f(-1f), 0f)

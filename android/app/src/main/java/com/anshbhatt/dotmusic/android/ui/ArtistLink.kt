@@ -26,8 +26,8 @@ fun Modifier.artistLink(name: String): Modifier {
  * tapping "Arijit Singh" opens Arijit Singh. The text looks the same; only taps change.
  */
 @Composable
-fun artistLinks(text: String): AnnotatedString {
-    val open = LocalOpenArtist.current ?: return AnnotatedString(text)
+fun artistLinks(text: String, open: ((String) -> Unit)? = LocalOpenArtist.current): AnnotatedString {
+    if (open == null) return AnnotatedString(text)
     return buildAnnotatedString {
         for ((part, isName) in ArtistLookup.creditParts(text)) {
             if (isName) {

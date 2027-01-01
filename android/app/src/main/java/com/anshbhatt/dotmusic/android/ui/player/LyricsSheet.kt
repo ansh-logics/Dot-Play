@@ -113,6 +113,9 @@ class LyricsPull(private val scope: CoroutineScope, private val haptics: Haptics
     /** How much of the way a slow finger has to go for the lyrics to go the rest by themselves. */
     var share = 0.5f
 
+    /** How fast, in pixels a second, a finger has to leave lyrics that are being read to put them away. */
+    var flick = Float.MAX_VALUE
+
     /** Which end they are nearer to, seen from where they were. */
     private val nearTop: Boolean get() = raw > if (up) 1f - share else share
 
@@ -132,6 +135,13 @@ class LyricsPull(private val scope: CoroutineScope, private val haptics: Haptics
         },
         velocity = velocity,
     )
+
+    /** A finger that was reading lets go: quickly down, and the cover comes back. Says whether it does. */
+    fun flicked(velocity: Float): Boolean {
+        if (velocity < flick) return false
+        settle(up = false, velocity = velocity)
+        return true
+    }
 
     fun settle(up: Boolean, velocity: Float = 0f) {
         this.up = up
@@ -166,7 +176,8 @@ internal val LocalLyricsPull = staticCompositionLocalOf<LyricsPull?> { null }
 fun rememberLyricsPull(): LyricsPull {
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
-    return remember { LyricsPull(scope, haptics) }
+    val flick = with(LocalDensity.current) { 800.dp.toPx() }
+    return remember { LyricsPull(scope, haptics) }.also { it.flick = flick }
 }
 
 /** Drags the lyrics card itself. */
@@ -263,6 +274,7 @@ internal fun SheetLyrics(ui: PlayerUi, actions: PlayerActions, active: Boolean, 
         modifier = modifier,
         setting = setting,
         glides = glides,
+        shown = active,
     )
 }
 
@@ -367,7 +379,10 @@ private fun LyricsHeader(ui: PlayerUi, pull: LyricsPull?) {
     }
 }
 
-/** Dragging the lyrics down when they are already at their top brings the card down. */
+/**
+ * What a finger on the lyrics does to the card: slowly it reads, and only from their very top it brings the card down;
+ * a quick flick down brings it down from anywhere in the song.
+ */
 internal fun Modifier.pullDownAtTop(pull: LyricsPull): Modifier = nestedScroll(
     object : NestedScrollConnection {
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -384,7 +399,7 @@ internal fun Modifier.pullDownAtTop(pull: LyricsPull): Modifier = nestedScroll(
         }
 
         override suspend fun onPreFling(available: Velocity): Velocity {
-            if (pull.value >= 1f) return Velocity.Zero
+            if (pull.value >= 1f) return if (pull.flicked(available.y)) available else Velocity.Zero
             pull.release(available.y)
             return available
         }

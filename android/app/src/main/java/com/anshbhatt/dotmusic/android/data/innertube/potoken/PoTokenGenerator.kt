@@ -43,6 +43,7 @@ class PoTokenGenerator(
         } catch (e: BadWebViewException) {
             Log.e(TAG, "Could not obtain PO token because WebView is unavailable", e)
             webViewBadImpl = true
+            webViewTooOld = true
             null
         } catch (e: Exception) {
             Log.e(TAG, "PO token generation failed: ${e::class.simpleName}", e)
@@ -121,8 +122,13 @@ class PoTokenGenerator(
         }
     }
 
-    private companion object {
-        const val TAG = "PoTokenGenerator"
-        const val POTOKEN_TIMEOUT_MS = 8_000L
+    companion object {
+        private const val TAG = "PoTokenGenerator"
+        private const val POTOKEN_TIMEOUT_MS = 8_000L
+
+        /** The phone's own web view can't run what YouTube asks for: without that most songs don't play. */
+        @Volatile
+        var webViewTooOld = false
+            private set
     }
 }

@@ -1,5 +1,6 @@
 package com.anshbhatt.dotmusic.android.data
 
+import com.anshbhatt.dotmusic.android.local.PhoneId
 import java.security.MessageDigest
 import java.time.Instant
 import java.time.LocalDate
@@ -287,7 +288,7 @@ object History {
         authUser: String?,
     ) {
         try {
-            if (cookie.isNullOrBlank() || videoId.isBlank()) return
+            if (cookie.isNullOrBlank() || videoId.isBlank() || PhoneId.isSong(videoId)) return
             withContext(Dispatchers.IO) {
                 val playerJson = Ytm.post(
                     "player",

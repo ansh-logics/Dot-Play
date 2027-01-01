@@ -73,6 +73,7 @@ import com.anshbhatt.dotmusic.android.data.Song
 import com.anshbhatt.dotmusic.android.data.lyrics.Lyrics
 import com.anshbhatt.dotmusic.android.data.party.PartyClient
 import com.anshbhatt.dotmusic.android.data.scrobble.Scrobbler
+import com.anshbhatt.dotmusic.android.local.PhoneId
 import com.anshbhatt.dotmusic.android.playback.Device
 import com.anshbhatt.dotmusic.android.playback.Handoff
 import com.anshbhatt.dotmusic.android.playback.QueueSession
@@ -123,7 +124,7 @@ fun DotScreen(vm: PlayerViewModel) {
     val openItem: (MusicItem) -> Unit = { item ->
         val preview = PagePreview(item.title, item.thumbnail.ifBlank { null }, item.subtitle)
         when (item.kind) {
-            ItemKind.SONG -> item.song?.let { vm.playFrom(listOf(it), 0) }
+            ItemKind.SONG -> item.song?.let { vm.playSong(listOf(it), 0) }
             ItemKind.ALBUM, ItemKind.PLAYLIST -> openPage(Route.Playlist(item.id, preview))
             ItemKind.ARTIST -> openPage(Route.Artist(item.id, preview))
         }
@@ -148,7 +149,7 @@ fun DotScreen(vm: PlayerViewModel) {
     }
     LaunchedEffect(current?.videoId, account) {
         val id = current?.videoId
-        if (id != null && account != null) likesVm.ensure(id)
+        if (id != null && (account != null || PhoneId.isSong(id))) likesVm.ensure(id)
     }
     val premiumAudio by vm.premiumAudio.collectAsStateWithLifecycle()
     val verifyingSession by vm.verifyingSession.collectAsStateWithLifecycle()
@@ -194,7 +195,11 @@ fun DotScreen(vm: PlayerViewModel) {
     val openArtistByName: (String) -> Unit = { name ->
         expanded = false
         val here = nav.page.route as? Route.Artist
-        if (!here?.name.equals(name, ignoreCase = true)) openPage(Route.Artist(null, PagePreview(name)))
+        val onPhone = PhoneId.artistName(name)
+        when {
+            onPhone != null -> if (!here?.id.equals(name, ignoreCase = true)) openPage(Route.Artist(name, PagePreview(onPhone)))
+            !here?.name.equals(name, ignoreCase = true) -> openPage(Route.Artist(null, PagePreview(name)))
+        }
     }
     val artistIds = remember { mutableStateMapOf<String, String>() }
     var fanOpen by remember { mutableStateOf(false) }
@@ -347,7 +352,15 @@ fun DotScreen(vm: PlayerViewModel) {
                 val top = page.route
                 if (top != null) {
                     when (top) {
-                        is Route.Playlist -> {
+                        is Route.Playlist -> if (top.id == PhoneId.EVERYTHING) OnThisPhoneScreen(
+                            currentVideoId = current?.videoId,
+                            onBack = back,
+                            onOpen = openItem,
+                            onPlayList = vm::playFrom,
+                            onPlaySong = vm::playSongInList,
+                            onPlayNext = vm::playNext,
+                            onAddToQueue = vm::addToQueue,
+                        ) else PhonePage(PhoneId.isAlbum(top.id), reload = { libVm.openPlaylist(top.id) }) {
                         // The page loads what it shows, so it also does when it comes back from a saved state.
                         LaunchedEffect(top.id, accountId) {
                             if (top.id.startsWith("mood:")) {
@@ -372,6 +385,7 @@ fun DotScreen(vm: PlayerViewModel) {
                                 }
                             },
                             onPlayList = vm::playFrom,
+                            onPlaySong = vm::playSongInList,
                             onShuffle = { songs -> vm.playFrom(songs.shuffled(), 0) },
                             onRadio = { id -> libVm.radio(id, null) { vm.playFrom(it, 0) } },
                             onPlayNext = vm::playNext,
@@ -385,7 +399,7 @@ fun DotScreen(vm: PlayerViewModel) {
                             preview = top.preview,
                         )
                         }
-                        is Route.Artist -> {
+                        is Route.Artist -> PhonePage(PhoneId.isArtist(top.id), reload = { top.id?.let(libVm::openArtist) }) {
                         // From a tap on a name the page is open while the artist is being found.
                         val id = top.id ?: artistIds[top.name]
                         LaunchedEffect(id, accountId) {
@@ -406,7 +420,7 @@ fun DotScreen(vm: PlayerViewModel) {
                             currentVideoId = current?.videoId,
                             onBack = back,
                             onRetry = { id?.let { libVm.openArtist(it, force = true) } },
-                            onPlayList = vm::playFrom,
+                            onPlaySong = vm::playSongInList,
                             onShuffle = { songs -> vm.playFrom(songs.shuffled(), 0) },
                             onRadio = { id, videoId -> libVm.radio(id, videoId) { vm.playFrom(it, 0) } },
                             onOpen = openItem,
@@ -432,7 +446,7 @@ fun DotScreen(vm: PlayerViewModel) {
                         loadingMore = loadingMore,
                         currentVideoId = current?.videoId,
                         isPlaying = isPlaying,
-                        onPlayList = vm::playFrom,
+                        onPlaySong = vm::playSong,
                         onPlayNext = vm::playNext,
                         onAddToQueue = vm::addToQueue,
                         onTogglePlay = vm::togglePlay,
@@ -472,6 +486,7 @@ fun DotScreen(vm: PlayerViewModel) {
                         onSignIn = { loginMode = WebSessionMode.SIGN_IN },
                         onOpen = openItem,
                         onPlayList = vm::playFrom,
+                        onPlaySong = vm::playSongInList,
                         onPlayNext = vm::playNext,
                         onAddToQueue = vm::addToQueue,
                     )
@@ -479,7 +494,7 @@ fun DotScreen(vm: PlayerViewModel) {
                     SearchScreen(
                         vm = searchVm,
                         currentVideoId = current?.videoId,
-                        onPlayList = vm::playFrom,
+                        onPlaySong = vm::playSong,
                         onOpen = openItem,
                         onPlayNext = vm::playNext,
                         onAddToQueue = vm::addToQueue,
@@ -647,7 +662,7 @@ fun DotScreen(vm: PlayerViewModel) {
                 onSeekTo = vm::seekTo,
                 onPrevious = vm::previous,
                 onNext = vm::next,
-                onPlay = { s -> vm.playFrom(upNext, upNext.indexOf(s)) },
+                onPlay = { s -> vm.playQueued(upNext.indexOf(s)) },
                 onDismiss = { expanded = false },
                 shuffle = shuffle,
                 repeat = repeat,
@@ -709,7 +724,7 @@ fun DotScreen(vm: PlayerViewModel) {
             if (showQueue) {
                 QueueSheet(
                     upNext = upNext,
-                    onPlay = { s -> vm.playFrom(upNext, upNext.indexOf(s)) },
+                    onPlay = { s -> vm.playQueued(upNext.indexOf(s)) },
                     onRemove = removeUpNext,
                     onDismiss = { showQueue = false },
                     onMove = moveUpNext,
