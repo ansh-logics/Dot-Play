@@ -24,7 +24,7 @@ const FEATURES = [
   "Word-synced lyrics",
   "Kinetic lyrics that move on the beat",
   "Nine player styles on the desktop: Signature, S-Curve, Orbit, Wave, Flow, Apple, Nothing, Vinyl and Cassette",
-  "Eight player designs on Android: Cards, S-Curve, Orbit, Wave, Stack, Loop, Horizon and Dots",
+  "Nine player designs on Android: Cards, S-Curve, Orbit, Wave, Stack, Loop, Horizon, Dots and Drift",
   "Listening stats that stay on your device",
   "Listen Together rooms for up to 15 people, across Mac, Windows, Linux and Android",
   "Phone Remote over any network, end-to-end encrypted",

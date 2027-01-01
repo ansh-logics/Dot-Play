@@ -65,7 +65,7 @@ For 64-bit systems. Get it from the newest `linux-v*` entry on the [releases pag
 
 ### Android
 
-A native app for phones with Android 8 or newer, with eight player designs of its own. Download the APK from the newest `android-v*` entry on the [releases page](https://github.com/ansh-logics/Dot-Play/releases); the app tells you when a new version is out. Its source is in the [`android` branch](https://github.com/ansh-logics/Dot-Play/tree/android).
+A native app for phones with Android 8 or newer, with nine player designs of its own. Download the APK from the newest `android-v*` entry on the [releases page](https://github.com/ansh-logics/Dot-Play/releases); the app tells you when a new version is out. Its source is in the [`android` branch](https://github.com/ansh-logics/Dot-Play/tree/android).
 
 ## FAQ
 

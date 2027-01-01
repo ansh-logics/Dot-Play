@@ -18,7 +18,7 @@ const PLAYERS = [
 
 const POINTS = [
   "Your YouTube Music library, playlists and search",
-  "Eight player designs, four of them with the lyrics built in",
+  "Nine player designs, five of them with the lyrics built in",
   "Three colour themes in light and dark, or glass, a cassette deck and a click wheel",
   "Listen Together rooms, Last.fm, and a note when an update is out",
 ];
